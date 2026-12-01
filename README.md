@@ -11,6 +11,13 @@ Pure SQL over messy files. The structural cleaning — title blocks, two-row
 headers, merged cells, regional number formats, subtotal rows, log-line regexes —
 lives in an auditable, versionable *parsing spec*, never in your query.
 
+It is for people who receive data as exports — monthly spreadsheets, CSVs
+from three systems, logs — and need one typed table they can query, re-run
+and defend: every decision about how a file was read is plain text on disk,
+and a file that cannot be read safely is refused, not guessed.
+
+tdy is developed at [QAME Lab](https://qamelab.org).
+
 ```sql
 SELECT region, month, sum(amount) AS revenue
 FROM messy('sales_2025.xlsx')
@@ -22,15 +29,30 @@ ORDER BY region, month
 tdy query "SELECT ... FROM messy('sales_2025.xlsx') ..." -o sales.parquet
 ```
 
+## Install
+
+```bash
+cargo install tdy       # puts `tdy` on your PATH (Rust ≥ 1.88)
+cargo install tdy-tui   # the workbench that bare `tdy` and `tdy ui` open (optional, separate binary)
+```
+
+From a source checkout (e.g. to run the quick start on the repo's example
+data), `cargo install --path .` and `cargo install --path tdy-tui` do the
+same.
+
+`tdy` with no arguments opens the console (batteries included, no second
+install) on a real terminal without `tdy-tui`; with it installed, bare `tdy`
+opens the workbench instead, and `tdy console` still reaches the plain
+console explicitly — see [The console](#the-console) and
+[For humans: `tdy ui`](#for-humans-tdy-ui).
+
 ## Quick start
 
 Five minutes, no API key, on data that ships with the repo.
 
 ```bash
-git clone https://github.com/umatter/tdy.git
+git clone https://github.com/umatter/tdy.git    # for the example data
 cd tdy
-cargo install --path .          # `tdy` on your PATH (Rust ≥ 1.88)
-cargo install --path tdy-tui    # optional: the workbench that bare `tdy` and `tdy ui` open
 ```
 
 The example is `testdata/drifting_exports/`: twelve monthly sales exports
@@ -1625,28 +1647,11 @@ the claim would reject almost every `.ods` ever written.
 costs ~122 bytes and a delimited one ~46 — so 50M is a ceiling of roughly
 6 GB. Raise it if you have the RAM and mean it.
 
-## Install
-
-```bash
-cargo install tdy       # puts `tdy` on your PATH
-cargo install tdy-tui   # the workbench that bare `tdy` and `tdy ui` open (optional, separate binary)
-```
-
-From a source checkout (e.g. to run the quick start on the repo's example
-data), `cargo install --path .` and `cargo install --path tdy-tui` do the
-same.
-
-`tdy` with no arguments opens the console (batteries included, no second
-install) on a real terminal without `tdy-tui`; with it installed, bare `tdy`
-opens the workbench instead, and `tdy console` still reaches the plain
-console explicitly — see [The console](#the-console) and
-[For humans: `tdy ui`](#for-humans-tdy-ui).
-
 ## Build & test
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests    # 685 tests; plain `cargo test` also runs doc-tests
+cargo test --workspace --lib --tests    # 1,088 tests; plain `cargo test` also runs doc-tests
 python3 gen_fixtures.py                 # regenerate every fixture (needs openpyxl + xlwt)
 ```
 

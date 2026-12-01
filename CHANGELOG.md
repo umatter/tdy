@@ -2,9 +2,27 @@
 
 Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
 
-## Unreleased
+## 0.4.1 — 2026-12-01
+
+### Security
+
+- **Dependencies upgraded for 21 RustSec advisories.** The one that concerns
+  what tdy reads: a malformed `.xls` could make calamine's OLE2 parser panic
+  or allocate without bound (RUSTSEC-2026-0436), fixed by calamine 0.38. With
+  it come zip 9 and quick-xml 0.42, and the lockfile moves rustls,
+  rustls-webpki, webpki-roots, tokio, zstd and url past theirs. Nothing in
+  tdy's behaviour changes. `cargo install tdy` resolves dependencies afresh,
+  so an install of 0.4.0 made today already had the newer rustls, tokio, zstd
+  and url; calamine and zip were held back by 0.4.0's own requirements.
+- Four advisories stay, each ignored in `deny.toml` with its reason: chrono,
+  chrono-tz and humantime are declared unmaintained with no upgrade to move
+  to, and thrift's is in a protocol Parquet does not use.
 
 ### Changed
+
+- **`tdy ui` without `tdy-tui` names the install that exists.** The message
+  said `cargo install tdy-tui` would work "once it is published"; it is, and
+  has been since 0.1.0.
 
 - **A member the magnitude check cannot judge says so.** The check compares
   a member's typical value with the pile's only from five values in the

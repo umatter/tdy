@@ -100,8 +100,8 @@ fn money_columns_from_tally(tally: &BTreeMap<usize, (u32, u32)>) -> HashSet<usiz
 fn attr(e: &BytesStart, key: &[u8]) -> Option<String> {
     e.attributes()
         .flatten()
-        .find(|a| a.key.as_ref() == key)
-        .map(|a| String::from_utf8_lossy(&a.value).into_owned())
+        .find(|a| a.key.as_ref().as_bytes() == key)
+        .map(|a| a.value.into_owned())
 }
 
 /// `<cellXfs><xf numFmtId="164" .../>...</cellXfs>` in document order — the
@@ -115,10 +115,10 @@ fn parse_cellxfs(xml: &str) -> Vec<u32> {
     let mut out = Vec::new();
     loop {
         match reader.read_event_into(&mut buf) {
-            Ok(Event::Start(ref e)) if e.name().as_ref() == b"cellXfs" => in_cell_xfs = true,
-            Ok(Event::End(ref e)) if e.name().as_ref() == b"cellXfs" => in_cell_xfs = false,
+            Ok(Event::Start(ref e)) if e.name().as_ref().as_bytes() == b"cellXfs" => in_cell_xfs = true,
+            Ok(Event::End(ref e)) if e.name().as_ref().as_bytes() == b"cellXfs" => in_cell_xfs = false,
             Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e))
-                if in_cell_xfs && e.name().as_ref() == b"xf" =>
+                if in_cell_xfs && e.name().as_ref().as_bytes() == b"xf" =>
             {
                 let id = attr(e, b"numFmtId").and_then(|v| v.parse::<u32>().ok()).unwrap_or(0);
                 out.push(id);
@@ -143,7 +143,7 @@ fn parse_custom_numfmts(xml: &str) -> HashMap<u32, String> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e))
-                if e.name().as_ref() == b"numFmt" =>
+                if e.name().as_ref().as_bytes() == b"numFmt" =>
             {
                 if let (Some(id), Some(code)) =
                     (attr(e, b"numFmtId").and_then(|v| v.parse::<u32>().ok()), attr(e, b"formatCode"))
@@ -206,7 +206,7 @@ fn parse_sheet_entries(workbook_xml: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     loop {
         match reader.read_event_into(&mut buf) {
-            Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) if e.name().as_ref() == b"sheet" => {
+            Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) if e.name().as_ref().as_bytes() == b"sheet" => {
                 if let (Some(name), Some(rid)) = (attr(e, b"name"), attr(e, b"r:id")) {
                     out.push((name, rid));
                 }
@@ -228,7 +228,7 @@ fn rel_target(rels_xml: &str, rid: &str) -> Option<String> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e))
-                if e.name().as_ref() == b"Relationship" =>
+                if e.name().as_ref().as_bytes() == b"Relationship" =>
             {
                 if attr(e, b"Id").as_deref() == Some(rid) {
                     found = attr(e, b"Target");
@@ -309,7 +309,7 @@ fn tally_from_reader<R: Read>(
             break;
         }
         match xml.read_event_into(&mut buf) {
-            Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) if e.name().as_ref() == b"c" => {
+            Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) if e.name().as_ref().as_bytes() == b"c" => {
                 let Some(r) = attr(e, b"r") else { buf.clear(); continue };
                 let Some((col, row)) = parse_cell_ref(&r) else { buf.clear(); continue };
                 if row <= 1 {
