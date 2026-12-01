@@ -169,7 +169,7 @@ fn scan_ods_cells<R: Read>(reader: R) -> Result<u64> {
         match ev {
             Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) => {
                 let empty = matches!(ev, Ok(Event::Empty(_)));
-                match e.name().as_ref() {
+                match e.name().as_ref().as_bytes() {
                     b"table:table" => {
                         row_cursor = 0;
                         last_content_row = 0;
@@ -197,13 +197,13 @@ fn scan_ods_cells<R: Read>(reader: R) -> Result<u64> {
                     _ => {}
                 }
             }
-            Ok(Event::End(ref e)) if e.name().as_ref() == b"table:table-row" => {
+            Ok(Event::End(ref e)) if e.name().as_ref().as_bytes() == b"table:table-row" => {
                 if row_has_content {
                     last_content_row = row_cursor.saturating_add(row_repeats);
                 }
                 row_cursor = row_cursor.saturating_add(row_repeats);
             }
-            Ok(Event::End(ref e)) if e.name().as_ref() == b"table:table" => {
+            Ok(Event::End(ref e)) if e.name().as_ref().as_bytes() == b"table:table" => {
                 worst = worst.max(last_content_row.saturating_mul(max_col));
             }
             Ok(Event::Eof) => break,
@@ -222,14 +222,14 @@ fn scan_ods_cells<R: Read>(reader: R) -> Result<u64> {
 fn has_attr(e: &quick_xml::events::BytesStart, key: &[u8]) -> bool {
     e.attributes()
         .flatten()
-        .any(|a| a.key.as_ref() == key)
+        .any(|a| a.key.as_ref().as_bytes() == key)
 }
 
 fn repeat_of(e: &quick_xml::events::BytesStart, key: &[u8]) -> u64 {
     e.attributes()
         .flatten()
-        .find(|a| a.key.as_ref() == key)
-        .and_then(|a| String::from_utf8(a.value.to_vec()).ok())
+        .find(|a| a.key.as_ref().as_bytes() == key)
+        .map(|a| a.value.into_owned())
         .and_then(|v| v.trim().parse::<u64>().ok())
         // A repeat count of zero would make a bomb invisible to this scan.
         .map(|n| n.max(1))
