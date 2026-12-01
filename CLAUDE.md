@@ -29,22 +29,23 @@ OPENROUTER_API_KEY=... TDY_LIVE_MODEL=google/gemini-2.5-flash \
 ```
 
 Every test runs with `backend = none`; nothing needs a network or a model.
-**CI runs `cargo clippy --all-targets -- -D warnings`, and clippy is not installed here** (no
-rustup on this machine), so its lints are found by CI rather than locally. The one that has
+**CI runs `cargo clippy --all-targets -- -D warnings`**; run it locally before pushing (clippy
+is installed here through rustup; it was not until late 2026). The one that has
 actually bitten: `too_many_arguments` fires at 8, and `src/engine.rs::extract_delimited`
 carries an explicit `#[allow]` for it. Group parameters into a context struct rather than
 adding the allow — that is what `fit::Ctx` is.
 CI also runs `cargo deny check advisories bans sources` (config in `deny.toml`; licenses
 deliberately ungated — the reasoning is in that file). A new RUSTSEC advisory therefore
 turns CI red: fix it by upgrading the crate, and keep tdy's direct `zip`/`quick-xml` pins
-matching calamine's own so the tree builds one copy of each. `paste` (unmaintained, via
-datafusion's proc-macros) is the one documented ignore; re-check it when datafusion is
-upgraded.
+matching calamine's own so the tree builds one copy of each. `deny.toml` documents five
+ignores, each with its reason — `paste`, `chrono`, `chrono-tz` and `humantime` (unmaintained,
+nothing to upgrade to) and `thrift` (a protocol Parquet does not use); re-check them when
+datafusion or calamine is upgraded.
 
 On this machine plain `cargo test` ends with a spurious doc-test failure (`rustdoc` cannot
 load `libLLVM.so...` — a toolchain install issue, not code); `--lib --tests` avoids it.
 Rust ≥ 1.88 (DataFusion 46), a floor set by reqwest → url → icu_* and now also sat on
-exactly by calamine 0.36 and zip 8, checked in CI. `[profile.dev] debug = false` is deliberate (slow builds) —
+exactly by calamine 0.38 (zip 9 is held at 9.7.x: 9.9 needs 1.89), checked in CI. `[profile.dev] debug = false` is deliberate (slow builds) —
 flip it locally when you need a debugger, don't commit it.
 
 ## Where this is going
