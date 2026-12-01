@@ -13,6 +13,25 @@ ignore = [
     # the tree whenever datafusion is next upgraded — re-check this ignore
     # then.
     "RUSTSEC-2024-0436",
+    # `chrono`, `chrono-tz` and `humantime` were declared unmaintained
+    # (advisories, not vulnerabilities; "no safe upgrade is available").
+    # chrono is this crate's own date parser and arrow's, datafusion's and
+    # calamine's; chrono-tz comes with arrow-array and humantime with
+    # object_store. None can leave the tree before those crates move off
+    # chrono. Re-check all three when datafusion or calamine is upgraded, and
+    # drop an entry the day its crate has a maintained successor in the tree.
+    "RUSTSEC-2026-0543",
+    "RUSTSEC-2026-0555",
+    "RUSTSEC-2026-0542",
+    # `thrift` 0.17: an unbounded allocation in the *binary* protocol's
+    # `read_bytes`, reached by reading thrift data from an untrusted peer.
+    # thrift is here only through parquet 54 (datafusion 46), and Parquet
+    # metadata is thrift's *compact* protocol, a different reader. tdy itself
+    # only writes Parquet: `messy()` and `dataset()` open delimited text,
+    # workbooks, JSON, lines and fixed-width files. The fix (thrift >= 0.23)
+    # arrives with a parquet that depends on it, i.e. with the next datafusion
+    # upgrade — re-check then.
+    "RUSTSEC-2026-0435",
 ]
 
 [bans]

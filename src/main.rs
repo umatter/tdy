@@ -660,9 +660,9 @@ async fn run() -> Result<()> {
             if !workbench_on_path() {
                 anyhow::bail!(
                     "`tdy-tui` is not on PATH. It ships as its own binary so that the \
-                     terminal UI's dependencies stay out of tdy. From a source checkout:\n  \
-                     cargo install --path tdy-tui\n\
-                     (or `cargo install tdy-tui` once it is published)"
+                     terminal UI's dependencies stay out of tdy. Install it with:\n  \
+                     cargo install tdy-tui\n\
+                     (from a source checkout: `cargo install --path tdy-tui`)"
                 );
             }
             exec_workbench(target)?;
