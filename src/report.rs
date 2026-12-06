@@ -200,12 +200,16 @@ pub struct SourceBinding {
     /// member's spec opens it with a `pointer`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pointer: Option<String>,
+    /// `header` or `cells` when the column is one an `unpivot` makes: it has
+    /// no file column, and `source` is then a description, not a header cell.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unpivot: Option<&'static str>,
 }
 
 /// One reason a member does not fit, with every field a caller could act on.
 #[derive(Debug, Serialize)]
 pub struct Problem {
-    /// no_candidate | long_form | ambiguous | untypable | ambiguous_separator |
+    /// no_candidate | long_form | wide | ambiguous | untypable | ambiguous_separator |
     /// ambiguous_format | collides | nothing_at_pointer | ambiguous_frame | contradicts | error
     pub kind: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -288,9 +292,10 @@ fn problem_of_gap(g: &Gap) -> Problem {
             want: Some(want.clone()),
             tried: tried.clone(),
             header: header.clone(),
-            long_form: long_form.clone(),
+            long_form: long_form.as_deref().map(str::to_string),
             ..base
         },
+        Gap::Wide { .. } => Problem { kind: "wide".into(), ..base },
         Gap::Ambiguous { candidates, .. } => Problem {
             kind: "ambiguous".into(),
             choices: candidates.iter().map(|(i, n)| format!("{n} (column {})", i + 1)).collect(),
@@ -766,6 +771,7 @@ fn shown_notes(m: &MemberReport) -> impl Iterator<Item = &String> {
                 || is_read_anyway_note(n)
                 || is_refusal_note(n)
                 || n.starts_with(LIKE_DATA_PREFIX)
+                || n.starts_with(crate::fit::NOT_UNPIVOTED)
                 || n.starts_with(crate::magnitude::UNCHECKED_PREFIX)
         })
 }
@@ -1059,6 +1065,19 @@ pub async fn fit_pile(
                     pre_planned = Some(planned);
                 }
             }
+        }
+        // A tool-written unpivot under a declared wide reading is the
+        // declaration's own consequence over this file's header, and only a
+        // plan sees the header: `keys` gaining an entry the file has leaves a
+        // conforming sidecar that reads one column too few. Re-planned every
+        // fit; a person's sidecar is theirs and is held to conformance.
+        if target.wide().is_some()
+            && fresh.as_ref().is_some_and(|plan| {
+                plan.method == InferenceMethod::Heuristic
+                    && plan.spec.transforms.iter().any(|t| matches!(t, crate::spec::Transform::Unpivot { .. }))
+            })
+        {
+            fresh = None;
         }
         if let Some(plan) = fresh {
             let manual = plan.method == InferenceMethod::Manual;
@@ -1764,10 +1783,28 @@ fn identity_for(
 }
 
 /// Declared column -> the file column that supplies it.
+///
+/// The two columns an `unpivot` makes have no file column: one is the header
+/// cells of the unpivoted columns and the other the cells under them, and
+/// naming the transform's own output (`jahr<-"jahr"`) would read as a column
+/// the file has.
 fn bindings(spec: &ParseSpec) -> Vec<SourceBinding> {
+    let unpivot = spec.transforms.iter().find_map(|t| match t {
+        crate::spec::Transform::Unpivot { value_columns, variable_name, value_name, .. } => {
+            Some((value_columns.len(), variable_name, value_name))
+        }
+        _ => None,
+    });
     spec.columns
         .iter()
-        .map(|c| SourceBinding { column: c.name.clone(), source: c.source_name().to_string(), pointer: c.pointer.clone() })
+        .map(|c| {
+            let (source, unpivot) = match unpivot {
+                Some((n, key, _)) if c.source_name() == key => (format!("the header of {n} columns"), Some("header")),
+                Some((n, _, value)) if c.source_name() == value => (format!("the cells of {n} columns"), Some("cells")),
+                _ => (c.source_name().to_string(), None),
+            };
+            SourceBinding { column: c.name.clone(), source, pointer: c.pointer.clone(), unpivot }
+        })
         .collect()
 }
 
@@ -1841,7 +1878,11 @@ pub fn render_pile_text(r: &PileReport) -> String {
                 let sources: Vec<String> = m
                     .sources
                     .iter()
-                    .map(|s| format!("{}<-{:?}{}", s.column, s.source, s.pointer.as_deref().unwrap_or("")))
+                    .map(|s| match s.unpivot {
+                        // Not a header cell of the file, so not quoted as one.
+                        Some(_) => format!("{}<-{}", s.column, s.source),
+                        None => format!("{}<-{:?}{}", s.column, s.source, s.pointer.as_deref().unwrap_or("")),
+                    })
                     .collect();
                 let word = match (m.review.is_some(), m.accepted) {
                     (true, true) => "accepted",

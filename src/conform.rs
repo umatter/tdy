@@ -50,6 +50,9 @@ pub enum Mismatch {
     /// reads it another way. Same Arrow type, different values: a declared
     /// reading that is not enforced is the one thing a target must not be.
     Reading { column: String, declared: String, got: Option<String> },
+    /// The target declares a wide reading and the spec's unpivot takes a
+    /// column that declaration does not make a key.
+    Wide { column: String, why: String },
     /// The target declares where inside a JSON value the column lives
     /// (`pointer`) and the spec reads it from somewhere else, or from the
     /// value whole. Same Arrow type, different values — enforced, as `epoch`.
@@ -83,6 +86,11 @@ impl Mismatch {
             Mismatch::Underivable { column, reason } => format!(
                 "`{column}`: the spec's own type cannot be built, so it produces no schema \
                  to compare — {reason}"
+            ),
+            Mismatch::Wide { column, why } => format!(
+                "`{column}`: the target declares a wide reading (from = 'header'), and {why}. \
+                 A declared reading is enforced, not advised: unpivot only the declared keys, \
+                 or change the declaration"
             ),
             Mismatch::Reading { column, declared, got } => format!(
                 "`{column}`: the target declares epoch = '{declared}', the spec reads it {}. \
@@ -173,6 +181,10 @@ pub fn conforms(spec: &ParseSpec, target: &Target) -> Result<(), Vec<Mismatch>> 
 /// of that name must read it exactly so. Still no I/O: both are declarations.
 fn readings(spec: &ParseSpec, target: &Target) -> Vec<Mismatch> {
     let mut out = epochs(spec, target);
+    out.extend(
+        crate::fit::wide_contradiction(spec, target)
+            .map(|(column, why)| Mismatch::Wide { column, why }),
+    );
     out.extend(target.columns.iter().filter_map(|tc| {
         let declared = tc.pointer.as_ref()?;
         let c = spec.columns.iter().find(|c| c.name == tc.name)?;

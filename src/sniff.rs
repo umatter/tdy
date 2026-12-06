@@ -2184,6 +2184,9 @@ fn looks_monetary(name: &str) -> bool {
     WORDS.iter().any(|w| n.contains(w))
 }
 
+/// The words of the layout note a draft looks for.
+pub const WIDE_LAYOUT: &str = "laid out for reading rather than analysis";
+
 /// Notice a table whose *header* holds values and whose first column holds
 /// names — `Kennzahl | 2021 | 2022 | 2023` over `Umsatz | 100 | 120 | 140`.
 ///
@@ -2216,7 +2219,7 @@ fn note_reading_layout(table: &RawTable, doubts: &mut Doubts) {
         0.05,
         format!(
             "the header is {periods} period label(s) and the first column holds names: this \
-             file is laid out for reading rather than analysis. `unpivot` reads it into long \
+             file is {WIDE_LAYOUT}. `unpivot` reads it into long \
              form as it stands; `transpose` (before promote_header) reads it the other way \
              round, if its variables are the ones running down the first column"
         ),

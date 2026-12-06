@@ -236,6 +236,17 @@ pub fn target_hash(t: &Target) -> String {
         if let Some(p) = &c.pointer {
             h.update(format!("p{p:?}").as_bytes());
         }
+        // A declared wide reading decides which members can be planned at all
+        // and what their header cells and cells mean.
+        if let Some(w) = c.from {
+            h.update(format!("w{w:?}").as_bytes());
+        }
+        for k in &c.keys {
+            // Its own separator: `\x1f` + "k2021" is also how a `matches`
+            // entry spelled `k2021` hashes.
+            h.update(b"\x1e");
+            h.update(k.as_bytes());
+        }
         for m in &c.matches {
             h.update(b"\x1f");
             h.update(m.as_bytes());

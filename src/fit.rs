@@ -54,6 +54,7 @@ use crate::engine::{self, ExtractOpts};
 use crate::numfmt;
 use crate::sniff;
 use crate::spec::{Rounding, ColumnSpec, DType, EpochUnit, Extraction, InferenceMethod, ParseSpec, Transform, ValueParsing};
+use crate::target::Wide;
 use crate::target::{DateOrder, MatchMode, Target, Verify};
 
 /// A declared column this file cannot supply, and why.
@@ -76,8 +77,19 @@ pub enum Gap {
         /// form, and the name is one row's worth of it. tdy has no pivot, so
         /// this cannot be planned; saying which column holds the names is the
         /// difference between "no column binds" and an answer.
-        long_form: Option<String>,
+        long_form: Option<Box<str>>,
+        /// Header cells of this file that read as this column's type, when
+        /// there are two or more and the target declares no wide reading:
+        /// the file may hold one column per value of this column. Empty
+        /// otherwise. A hint naming the declaration, never a plan. Boxed:
+        /// it is rare, and every fallible step of the planner returns a
+        /// `Gap`.
+        wide: Option<Box<Vec<String>>>,
     },
+    /// The target declares a wide reading (`from = 'header'` / `'cells'`)
+    /// and this member, which has neither column by name, cannot be read
+    /// through it.
+    Wide { column: String, why: String },
     /// More than one header cell binds, and tdy will not choose.
     Ambiguous {
         column: String,
@@ -121,6 +133,7 @@ impl Gap {
     pub fn column(&self) -> &str {
         match self {
             Gap::NoCandidate { column, .. }
+            | Gap::Wide { column, .. }
             | Gap::Ambiguous { column, .. }
             | Gap::Untypable { column, .. }
             | Gap::AmbiguousSeparator { column, .. }
@@ -133,7 +146,11 @@ impl Gap {
     /// What a user reads, ending in the edit that fixes it.
     pub fn message(&self) -> String {
         match self {
-            Gap::NoCandidate { column, want, tried, header, long_form } => {
+            Gap::Wide { column, why } => format!(
+                "`{column}`: the target declares a wide reading (from = 'header' / 'cells'), \
+                 and this file has no column by that name\n    {why}"
+            ),
+            Gap::NoCandidate { column, want, tried, header, long_form, wide } => {
                 let shown: Vec<String> =
                     header.iter().take(12).map(|h| format!("{h:?}")).collect();
                 let more = header.len().saturating_sub(shown.len());
@@ -147,6 +164,17 @@ impl Gap {
                          form and the declared columns are its rows.\n    \
                          tdy has no pivot: reshape it before tdy sees it, or declare the \
                          long shape instead (one row per {holder}, with a value column)."
+                    ),
+                    None if wide.is_some() => format!(
+                        "but {} header cell(s) read as {want}: {}\n    \
+                         If this file is laid out wide — one column per `{column}` — declare \
+                         the reading:\n      \
+                         {column} {want} OPTIONS(from = 'header')\n      \
+                         and OPTIONS(from = 'cells') on the column the cells under them hold.\n    \
+                         If one of the file's columns supplies it instead, say so with \
+                         OPTIONS(matches = '…').",
+                        wide.as_ref().map_or(0, |w| w.len()),
+                        quoted(wide.as_deref().map_or(&[][..], |w| w.as_slice()), 8),
                     ),
                     None => format!(
                         "If one of those supplies it, say so:\n      \
@@ -278,6 +306,11 @@ pub fn review_reasons(spec: &ParseSpec) -> Vec<String> {
             ));
         }
     }
+    for t in &spec.transforms {
+        if let Transform::Unpivot { value_columns, variable_name, value_name, .. } = t {
+            out.push(unpivot_reason(value_columns.len(), variable_name, value_name));
+        }
+    }
     for c in &spec.columns {
         // A two-digit year lands in a century the file never states — the
         // window decides it, and whether 45 is 1945 or 2045 is a fact about
@@ -312,6 +345,17 @@ pub fn review_reasons(spec: &ParseSpec) -> Vec<String> {
         }
     }
     out
+}
+
+/// Why an unpivot waits on a person: the value column's name is nowhere in
+/// the file. The cells are numbers under headers; that they are *revenue* is
+/// said by the spec alone — or by the target, which then authorises it.
+fn unpivot_reason(n: usize, variable: &str, value: &str) -> String {
+    format!(
+        "`{value}` is read from the cells under {n} column(s) unpivoted into `{variable}` — \
+         no column of the file is named `{value}`, so what those cells are is asserted by \
+         whoever wrote the spec"
+    )
 }
 
 fn epoch_reason(column: &str, unit: EpochUnit) -> String {
@@ -353,10 +397,28 @@ pub fn review_reasons_for(spec: &ParseSpec, target: &Target) -> Vec<String> {
         })
         .map(|c| format!("`{}` reads two-digit years as ", c.name))
         .collect();
+    // An unpivot into exactly the two columns the target declares wide
+    // (`from = 'header'` / `'cells'`) is the reading the declaration states.
+    let unpivots: Vec<String> = spec
+        .transforms
+        .iter()
+        .filter_map(|t| {
+            let Transform::Unpivot { value_columns, variable_name, value_name, .. } = t else {
+                return None;
+            };
+            let (key, value) = target.wide()?;
+            let col = |n: &str, tc: &crate::target::TargetColumn| {
+                spec.columns.iter().any(|c| c.name == tc.name && c.source_name() == n)
+            };
+            (col(variable_name, key) && col(value_name, value))
+                .then(|| unpivot_reason(value_columns.len(), variable_name, value_name))
+        })
+        .collect();
     review_reasons(spec)
         .into_iter()
         .filter(|r| !authorised.iter().any(|a| r.starts_with(a.as_str())))
         .filter(|r| !epochs.contains(r))
+        .filter(|r| !unpivots.contains(r))
         .collect()
 }
 
@@ -1639,8 +1701,93 @@ fn unbound(e: &FitError) -> usize {
     }
 }
 
+/// [`unbound`], not counting the declared wide pair.
+fn unbound_by_name(e: &FitError, target: &Target) -> usize {
+    let wide = |c: &str| target.wide().is_some_and(|(k, v)| k.name == c || v.name == c);
+    match e {
+        FitError::Gaps(g) => g
+            .iter()
+            .filter(|g| match g {
+                Gap::NoCandidate { column, .. } => !wide(column),
+                // The wide pair is satisfied by any row promoted to a
+                // header; only a column bound *by name* says the row is one.
+                _ => false,
+            })
+            .count(),
+        FitError::Unreadable(_) => usize::MAX,
+        FitError::Rejected(_) | FitError::DryRun(_) | FitError::AmbiguousFrame { .. } => 0,
+    }
+}
+
 /// Plan a spec onto `target` given the frame to read the file with.
+///
+/// One frame is retried: under a declared wide reading, a frame that
+/// promoted no header. A wide table's header cells are *values* — years,
+/// dates — and over a body of numbers the sniffer reads such a row as data
+/// ("every column it heads holds the same kind of value it does"). With no
+/// header nothing binds by name, so the first row is tried as the header, and
+/// that reading stands only if the declared columns then bind by name and
+/// the whole plan passes: a row of data does not spell `Kanton`.
 fn fit_framed(
+    path: &Path,
+    target: &Target,
+    limits: Limits,
+    draft: ParseSpec,
+    rigour: Rigour,
+) -> Result<Fitted, FitError> {
+    let retry = target.wide().is_some() && !promotes_header(&draft) && target.names_a_column();
+    if !retry {
+        return fit_with_frame(path, target, limits, draft, rigour);
+    }
+    let first = match fit_with_frame(path, target, limits, draft.clone(), rigour) {
+        Err(FitError::Gaps(g)) if g.iter().all(|g| matches!(g, Gap::NoCandidate { .. })) => {
+            FitError::Gaps(g)
+        }
+        other => return other,
+    };
+    let mut headed = draft;
+    let at = headed
+        .transforms
+        .iter()
+        .take_while(|t| matches!(t, Transform::SkipRows { .. } | Transform::Transpose {}))
+        .count();
+    headed.transforms.insert(at, Transform::PromoteHeader { rows: 1, join: " ".into() });
+    match fit_with_frame(path, target, limits, headed, rigour) {
+        // A row of data promoted to a header satisfies the wide pair by
+        // itself (its cells become the keys); what says the row *is* a header
+        // is a declared column bound there by name. Without one — every other
+        // column null-filled, or none declared — the reading rests on nothing.
+        Ok(fitted) if !binds_by_name(&fitted.spec, target) => Err(first),
+        Ok(mut fitted) => {
+            let note = "the first row is read as the header: the declared columns bind by name \
+                        there, and its other cells are the keys of the declared wide reading \
+                        (the sniffer had read it as data)"
+                .to_string();
+            fitted.notes.push(note.clone());
+            fitted.spec.notes.push(note);
+            Ok(fitted)
+        }
+        // The headed reading got further only if it bound something; else
+        // the report is the file as the sniffer framed it.
+        Err(e) if unbound_by_name(&e, target) < unbound_by_name(&first, target) => Err(e),
+        Err(_) => Err(first),
+    }
+}
+
+/// Does a column other than the declared wide pair read a column of the file?
+fn binds_by_name(spec: &ParseSpec, target: &Target) -> bool {
+    let Some((key, value)) = target.wide() else { return true };
+    spec.columns.iter().any(|c| {
+        c.name != key.name
+            && c.name != value.name
+            && !spec.transforms.iter().any(
+                |t| matches!(t, Transform::Constant { name, .. } if name == c.source_name()),
+            )
+    })
+}
+
+/// [`fit_framed`], for exactly the frame given.
+fn fit_with_frame(
     path: &Path,
     target: &Target,
     limits: Limits,
@@ -1679,8 +1826,33 @@ fn fit_framed(
         .filter(|tc| bind(tc, &origin, target.match_mode).is_empty())
         .collect();
     let long_form = long_form_holders(&unbound, &origin, &rows, target.match_mode);
+    // The declared wide reading, tried only for a member that has neither of
+    // its two columns by name and whose frame found a header to read keys
+    // from. One shape step, after the file as it stands left both unbound.
+    let table = Probe { header: header.clone(), origin: origin.clone(), rows };
+    let Probe { rows, .. } = &table;
+    let mut wide = if promotes_header(&draft) { plan_wide(target, &table) } else { None };
+    // Header cells no declared column claims, for the undeclared-wide hint.
+    let unclaimed = unclaimed_cells(target, &origin);
 
     for tc in &target.columns {
+        match (&mut wide, tc.from) {
+            (Some(Ok(w)), Some(part)) => {
+                columns.push(match part {
+                    Wide::Header => w.key.clone(),
+                    Wide::Cells => w.value.clone(),
+                });
+                if part == Wide::Header {
+                    notes.append(&mut w.notes);
+                }
+                continue;
+            }
+            (Some(Err(g)), Some(_)) => {
+                gaps.append(g);
+                continue;
+            }
+            _ => {}
+        }
         // Matching is done against the *file's* spelling, so two columns the
         // file calls `Betrag` are two candidates rather than one — the dedupe
         // that renames the second to `Betrag_2` exists so a spec can address
@@ -1717,7 +1889,11 @@ fn fit_framed(
                         .chain(tc.matches.iter().cloned())
                         .collect(),
                     header: origin.clone(),
-                    long_form: long_form.get(&tc.name).cloned(),
+                    long_form: long_form.get(&tc.name).cloned().map(String::into_boxed_str),
+                    wide: (target.wide().is_none() && promotes_header(&draft))
+                        .then(|| reads_as(tc, &unclaimed, target))
+                        .filter(|w| !w.is_empty())
+                        .map(Box::new),
                 });
                 continue;
             }
@@ -1807,11 +1983,52 @@ fn fit_framed(
         }
     }
 
+    // A file has one header, so the hint that an unbound column may *be* it
+    // goes on one column: the first whose type is a key's (a count, a date)
+    // rather than a measure's — `2021` reads as a DECIMAL too.
+    let hinted: Vec<usize> = gaps
+        .iter()
+        .enumerate()
+        .filter(|(_, g)| matches!(g, Gap::NoCandidate { wide: Some(_), .. }))
+        .map(|(i, _)| i)
+        .collect();
+    if hinted.len() > 1 {
+        let keyish = |g: &Gap| {
+            target.columns.iter().find(|tc| tc.name == g.column()).is_some_and(|tc| {
+                !matches!(tc.dtype, ArrowType::Decimal128(..) | ArrowType::Float64)
+            })
+        };
+        let keep = hinted.iter().copied().find(|&i| keyish(&gaps[i])).unwrap_or(hinted[0]);
+        for i in hinted.into_iter().filter(|&i| i != keep) {
+            if let Gap::NoCandidate { wide, .. } = &mut gaps[i] {
+                *wide = None;
+            }
+        }
+    }
+
     if !gaps.is_empty() {
         return Err(FitError::Gaps(gaps));
     }
 
     let mut transforms = draft.transforms;
+    if let Some(Ok(w)) = &wide {
+        // Every bound column is carried through: unpivot's output is its id
+        // columns, then the key, then the value, and nothing else.
+        let mut id_columns: Vec<String> = Vec::new();
+        for c in columns.iter().filter(|c| c.name != w.key.name && c.name != w.value.name) {
+            if let Some(s) = &c.source {
+                if !id_columns.contains(s) {
+                    id_columns.push(s.clone());
+                }
+            }
+        }
+        transforms.push(Transform::Unpivot {
+            id_columns,
+            value_columns: w.value_columns.clone(),
+            variable_name: w.key.name.clone(),
+            value_name: w.value.name.clone(),
+        });
+    }
     // After every structural transform, so the header the constants extend is
     // the final one.
     transforms.extend(
@@ -1889,6 +2106,278 @@ fn fit_framed(
         (!rs.is_empty()).then(|| rs.join("; "))
     };
     Ok(Fitted { spec, notes, review })
+}
+
+/// Up to `max` strings, each quoted, with a count of the rest.
+fn quoted(items: &[String], max: usize) -> String {
+    let shown: Vec<String> = items.iter().take(max).map(|h| format!("{h:?}")).collect();
+    let more = items.len().saturating_sub(shown.len());
+    format!("{}{}", shown.join(", "), if more > 0 { format!(", … {more} more") } else { String::new() })
+}
+
+/// Is this header cell one of the declared key column's keys?
+///
+/// Listed (`keys`), a key is a *value* and is matched as written: `q1` is
+/// not `Q1`, or the key column would hold a spelling the declaration never
+/// listed. Unlisted, it is a cell that reads as the key's type — or one whose
+/// only failure alone is an ambiguity (`01/02/2021`), which the keys typed
+/// together then settle or refuse: formats conflict only if they disagree on
+/// a value in this file, and one cell is not the file.
+fn key_candidate(key: &crate::target::TargetColumn, cell: &str, target: &Target) -> bool {
+    let cell = cell.trim();
+    if !key.keys.is_empty() {
+        return key.keys.iter().any(|k| k.trim() == cell);
+    }
+    !matches!(
+        cell_type(key, cell, target),
+        Err(Gap::Untypable { .. } | Gap::NoCandidate { .. } | Gap::Wide { .. })
+    )
+}
+
+/// Where a spec's unpivot into the target's declared wide pair takes a
+/// column the declaration does not: `(key column, why)`. Conformance's
+/// question (no I/O), asked of a sidecar a person wrote or the target
+/// outlived.
+pub fn wide_contradiction(spec: &ParseSpec, target: &Target) -> Option<(String, String)> {
+    let (key, value) = target.wide()?;
+    let col = |n: &str, tc: &crate::target::TargetColumn| {
+        spec.columns.iter().any(|c| c.name == tc.name && c.source_name() == n)
+    };
+    spec.transforms.iter().find_map(|t| {
+        let Transform::Unpivot { value_columns, variable_name, value_name, .. } = t else {
+            return None;
+        };
+        if !(col(variable_name, key) && col(value_name, value)) {
+            return None;
+        }
+        let stray: Vec<String> =
+            value_columns.iter().filter(|c| !key_candidate(key, c, target)).cloned().collect();
+        (!stray.is_empty()).then(|| {
+            let rule = if key.keys.is_empty() {
+                format!("does not read as {}", render(&key.dtype))
+            } else {
+                "is not among its `keys`".to_string()
+            };
+            (key.name.clone(), format!("the spec unpivots {}, which {rule}", quoted(&stray, 6)))
+        })
+    })
+}
+
+/// The header cells no declared column binds: `(position, the file's
+/// spelling)`, blanks left out.
+fn unclaimed_cells(target: &Target, origin: &[String]) -> Vec<(usize, String)> {
+    let claimed: std::collections::HashSet<usize> = target
+        .columns
+        .iter()
+        .flat_map(|tc| bind(tc, origin, target.match_mode))
+        .map(|(i, _)| i)
+        .collect();
+    origin
+        .iter()
+        .enumerate()
+        .filter(|(i, h)| !claimed.contains(i) && !h.trim().is_empty())
+        .map(|(i, h)| (i, h.clone()))
+        .collect()
+}
+
+/// Does this one header cell read as a value of `tc`'s declared type?
+fn cell_reads_as(tc: &crate::target::TargetColumn, cell: &str, target: &Target) -> bool {
+    cell_type(tc, cell, target).is_ok()
+}
+
+fn cell_type(
+    tc: &crate::target::TargetColumn,
+    cell: &str,
+    target: &Target,
+) -> Result<(DType, ValueParsing, Option<String>), Gap> {
+    type_for(
+        &Want { column: &tc.name, source: cell, dtype: &tc.dtype, nullable: false, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch },
+        &[cell],
+        target.date_order,
+        target.decimal_separator,
+    )
+}
+
+/// The unclaimed header cells that read as `tc`'s type, for the hint that an
+/// unbound column may be this file's *header*. Nothing for a text column:
+/// every header reads as text, and that says nothing about the file.
+fn reads_as(
+    tc: &crate::target::TargetColumn,
+    unclaimed: &[(usize, String)],
+    target: &Target,
+) -> Vec<String> {
+    if matches!(tc.dtype, ArrowType::Utf8) {
+        return Vec::new();
+    }
+    let cells: Vec<String> = unclaimed
+        .iter()
+        .filter(|(_, h)| cell_reads_as(tc, h.trim(), target))
+        .map(|(_, h)| h.clone())
+        .collect();
+    if cells.len() >= 2 { cells } else { Vec::new() }
+}
+
+/// How the note about columns a wide reading left out begins. The pile
+/// report shows it under the member: a column nothing reads is the one a
+/// person has to see (`2021 (prov.)` does not read as a year).
+pub const NOT_UNPIVOTED: &str = "not unpivoted, and in no declared column: ";
+
+/// A member read through the target's declared wide reading.
+struct WidePlan {
+    /// The key column, read from the unpivot's variable column.
+    key: ColumnSpec,
+    /// The value column, read from the unpivot's value column.
+    value: ColumnSpec,
+    /// The unpivoted columns, by their addressable names.
+    value_columns: Vec<String>,
+    notes: Vec<String>,
+}
+
+/// Plan the declared wide reading over one probe.
+///
+/// `None` when it does not apply: the target declares none, or the member
+/// has one of the two columns by name (it is then read by name, and a column
+/// still missing is the ordinary gap). Otherwise the plan, or why the member
+/// cannot be read wide.
+///
+/// What is checked, and with what: which header cells are keys by building
+/// the key column over them with the executor's own function, one type and
+/// one format for all of them; that no two are the same key; and that every
+/// cell under them builds as the value column. What is *not* checked, because
+/// nothing in the file could: that those cells are the value column's
+/// measure. The target's declaration says so, and is what authorises it.
+fn plan_wide(target: &Target, probe: &Probe) -> Option<Result<WidePlan, Vec<Gap>>> {
+    let (key, value) = target.wide()?;
+    let mode = target.match_mode;
+    if !bind(key, &probe.origin, mode).is_empty()
+        || !bind(value, &probe.origin, mode).is_empty()
+    {
+        return None;
+    }
+    let refuse = |why: String| Some(Err(vec![Gap::Wide { column: key.name.clone(), why }]));
+
+    let unclaimed = unclaimed_cells(target, &probe.origin);
+    // A key column that lists its keys (`keys`) takes exactly those; one
+    // that does not takes every unclaimed header cell that reads as its type.
+    let is_key = |cell: &str| key_candidate(key, cell, target);
+    type Cells<'a> = Vec<&'a (usize, String)>;
+    let (keys, left_out): (Cells<'_>, Cells<'_>) = unclaimed.iter().partition(|(_, h)| is_key(h));
+    let left: Vec<String> = left_out.iter().map(|(_, h)| h.clone()).collect();
+    if keys.len() < 2 {
+        let read = if key.keys.is_empty() {
+            format!("read as {}", render(&key.dtype))
+        } else {
+            "are among the header cells its `keys` lists".to_string()
+        };
+        return refuse(format!(
+            "{} of the file's unclaimed header cell(s) {read}, and a wide table has at least \
+             two: [{}]\n    \
+             If the member has this column under another name, add that name to its \
+             `matches`; otherwise the member is not wide and needs a sidecar of its own.",
+            keys.len(),
+            quoted(&unclaimed.iter().map(|(_, h)| h.clone()).collect::<Vec<_>>(), 12),
+        ));
+    }
+
+    // The keys, typed together: one format for every header cell.
+    let cells: Vec<&str> = keys.iter().map(|(_, h)| h.trim()).collect();
+    let (key_dtype, key_parse, key_note) = match type_for(
+        &Want { column: &key.name, source: "the header", dtype: &key.dtype, nullable: false, round: key.round, year_pivot: key.year_pivot, epoch: key.epoch },
+        &cells,
+        target.date_order,
+        target.decimal_separator,
+    ) {
+        Ok(t) => t,
+        Err(g) => return Some(Err(vec![g])),
+    };
+    let key_spec = ColumnSpec {
+        name: key.name.clone(),
+        source: Some(key.name.clone()),
+        dtype: key_dtype,
+        nullable: key.nullable,
+        parse: key_parse,
+        pointer: None,
+    };
+    // Two header cells that are one key would be two rows per key, and
+    // nothing says which holds the value. Compared as the typed values, so
+    // `1.2.2021` and `01.02.2021` are the same day.
+    if let Ok((_, array)) = engine::build_column_at(&key_spec, &cells, 0) {
+        let mut seen: std::collections::HashMap<String, &str> = std::collections::HashMap::new();
+        for (i, cell) in cells.iter().enumerate() {
+            let typed = datafusion::arrow::util::display::array_value_to_string(&array, i)
+                .unwrap_or_else(|_| cell.to_string());
+            if let Some(first) = seen.insert(typed.clone(), cell) {
+                return refuse(format!(
+                    "the header cells {first:?} and {cell:?} are the same `{}` ({typed}): \
+                     unpivoted, each row would appear twice under one key, with nothing to \
+                     say which holds the value",
+                    key.name
+                ));
+            }
+        }
+    }
+
+    // The cells under them, typed together: one column, so one convention.
+    let column_cells = |at: usize| -> Vec<&str> {
+        probe.rows.iter().map(|r| r.get(at).map(String::as_str).unwrap_or("")).collect()
+    };
+    let want_value = |source: &'_ str, values: &[&str]| {
+        type_for(
+            &Want { column: &value.name, source, dtype: &value.dtype, nullable: value.nullable, round: value.round, year_pivot: value.year_pivot, epoch: None },
+            values,
+            target.date_order,
+            target.decimal_separator,
+        )
+    };
+    let all: Vec<&str> = keys.iter().flat_map(|(at, _)| column_cells(*at)).collect();
+    let (value_dtype, value_parse, value_note) = match want_value("the cells under the header", &all) {
+        Ok(t) => t,
+        Err(joint) => {
+            // Name the column the failure is in, when one alone fails: the
+            // joint check counts rows across every unpivoted column.
+            let own = keys.iter().find_map(|(at, h)| want_value(h, &column_cells(*at)).err());
+            return Some(Err(vec![own.unwrap_or(joint)]));
+        }
+    };
+
+    let mut notes: Vec<String> = Vec::new();
+    notes.extend(key_note);
+    notes.extend(value_note);
+    notes.push(format!(
+        "`{}` and `{}`: read from a wide layout, as the target declares (from = 'header' / \
+         'cells') — {} column(s) unpivoted: {}",
+        key.name,
+        value.name,
+        keys.len(),
+        quoted(&keys.iter().map(|(_, h)| h.clone()).collect::<Vec<_>>(), 12),
+    ));
+    if !left.is_empty() {
+        notes.push(format!(
+            "{NOT_UNPIVOTED}{} — {}",
+            quoted(&left, 12),
+            if key.keys.is_empty() {
+                format!("their header cells do not read as `{}` ({})", key.name, render(&key.dtype))
+            } else {
+format!("`{}`'s `keys` does not list them (a key is matched as written)", key.name)
+            },
+        ));
+    }
+    Some(Ok(WidePlan {
+        key: key_spec,
+        value: ColumnSpec {
+            name: value.name.clone(),
+            source: Some(value.name.clone()),
+            dtype: value_dtype,
+            nullable: value.nullable,
+            parse: value_parse,
+            pointer: None,
+        },
+        value_columns: keys
+            .iter()
+            .map(|(at, h)| probe.header.get(*at).cloned().unwrap_or_else(|| h.clone()))
+            .collect(),
+        notes,
+    }))
 }
 
 /// A column's values as its declared `pointer` reads them, `None` when it

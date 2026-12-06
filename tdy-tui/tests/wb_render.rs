@@ -121,7 +121,7 @@ fn member(path: &str, status: MemberStatus) -> MemberReport {
         rows_sheet: None,
         status,
         via: Some("heuristic".into()),
-        sources: vec![SourceBinding { column: "month".into(), source: "Datum".into(), pointer: None }],
+        sources: vec![SourceBinding { column: "month".into(), source: "Datum".into(), pointer: None, unpivot: None }],
         review: (status == MemberStatus::NeedsReview).then(|| {
             "`amount` applies decimal_shift = -2, which changes every value".into()
         }),
@@ -1356,15 +1356,15 @@ fn pile_rows_put_each_binding_under_its_declared_column() {
     let mut w = Workbench::new(Browser::new(d.path()).unwrap(), vec![], 0.8);
     let mut jan = member("2025-01.csv", MemberStatus::Fits);
     jan.sources = vec![
-        SourceBinding { column: "month".into(), source: "Datum".into(), pointer: None },
-        SourceBinding { column: "region".into(), source: "Region".into(), pointer: None },
-        SourceBinding { column: "amount".into(), source: "Betrag".into(), pointer: None },
+        SourceBinding { column: "month".into(), source: "Datum".into(), pointer: None, unpivot: None },
+        SourceBinding { column: "region".into(), source: "Region".into(), pointer: None, unpivot: None },
+        SourceBinding { column: "amount".into(), source: "Betrag".into(), pointer: None, unpivot: None },
     ];
     let mut oct = member("2025-10.xlsx", MemberStatus::Fits);
     oct.sources = vec![
-        SourceBinding { column: "month".into(), source: "Date".into(), pointer: None },
-        SourceBinding { column: "region".into(), source: "Region".into(), pointer: None },
-        SourceBinding { column: "amount".into(), source: "Amount".into(), pointer: None },
+        SourceBinding { column: "month".into(), source: "Date".into(), pointer: None, unpivot: None },
+        SourceBinding { column: "region".into(), source: "Region".into(), pointer: None, unpivot: None },
+        SourceBinding { column: "amount".into(), source: "Amount".into(), pointer: None, unpivot: None },
     ];
     let mut r = pile_report(vec![jan, oct]);
     r.columns = vec![

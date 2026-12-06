@@ -2,6 +2,44 @@
 
 Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
 
+## Unreleased
+
+### Added
+
+- **A target can declare a wide reading, and `tdy fit` then plans the
+  unpivot.** `OPTIONS(from = 'header')` on one column and `OPTIONS(from =
+  'cells')` on another say that in a member with neither column by name, the
+  header cells are the first column's values and the cells under them the
+  second's (`Kanton;2021;2022` under `canton, year, amount`). The unpivoted
+  columns are the unclaimed header cells that read as the key's type, or those
+  `keys = '…'` lists (required on a `TEXT` key); two cells that are one key,
+  fewer than two key columns, and a cell that does not read as the value's type
+  are refused, each named. Columns left out are named in a note under the
+  member. A member that has the columns by name is read as before. Both options
+  are part of the lock's fingerprint. Undeclared, the planner never unpivots,
+  and the gap for the missing column names the option when two or more header
+  cells read as its type. `tdy draft` notes files laid out this way and the
+  declaration that would read them long; it does not write it.
+- Under a declared wide reading, a file whose header row the sniffer read as
+  data (a row of dates over numbers) is retried with its first row as the
+  header; the reading stands only if a declared column other than the two
+  wide ones binds by name there.
+- A declared wide reading is enforced: a sidecar whose `unpivot` takes a
+  column the declaration does not make a key CONTRADICTS, and tdy's own
+  unpivot plans are re-planned at every `tdy fit`, so an edit to `keys` takes
+  effect.
+- `--json`: a binding made by an `unpivot` carries `unpivot: "header"` or
+  `"cells"`; its `source` is a description, not a header cell.
+
+### Changed
+
+- **An `unpivot` in a member's sidecar now waits for `--accept`** unless the
+  target declares the wide reading for the two columns it makes — the value
+  column's name is nowhere in such a file, so what its cells are is the spec's
+  claim. A pile with a hand-written unpivot sidecar that joined without review
+  will ask once at its next `tdy fit`, as hand-written `epoch` sidecars did in
+  0.4.0. `messy()` queries are unaffected.
+
 ## 0.4.1 — 2026-12-01
 
 ### Security
