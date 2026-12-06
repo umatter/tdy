@@ -404,7 +404,40 @@ shows:
   footnotes. Its sheets are three different measures, so one target could not
   hold them anyway.
 
-Not tried: the other six workbooks of §9.1.
+### 9.3 The other workbooks (tried 2026-12-06)
+
+Each under a hand-written declared target, scratch copy, no sidecar; every
+fit compared with a Python pass over the sheet.
+
+| workbook, sheet | outcome |
+|---|---|
+| `us_avg_tuition` | fits; 600 rows, sum equal |
+| `Electricity_generation_statistics_2019`, Fig 1 | fits, no review; 38 rows (25 non-null), sum equal |
+| `2021_utility-scale_solar…`, Capacity Additions | fits in the 30-sheet original, one review (two title lines not read); 253 rows, sum equal |
+| `WealthbyRaceoverLifetime` | two block members (average, median), each a review; 44 rows, sum equal |
+| `ttb_brewery_state`, first sheet | fits as a one-sheet copy (§9.2); refused in the three-sheet original |
+| `2021_utility-scale_solar…`, LevelTen PPA Prices | fits as a one-sheet copy, one review (a deflator row and a second table not read); refused in the original |
+| `WealthDistribution` | refused: three footnote lines sit directly under the table, in the first column |
+| `infrastructure-data-may-2020`, Avg age priv FA | refused: footnotes directly under the table, and `.....` for a missing value |
+
+Not tried: `h08` (a header in two rows, §8.7) and the infrastructure
+workbook's other nine sheets.
+
+What it shows:
+
+- **A blank header cell over the row labels is the common case** (four of the
+  eight). It is bound with `matches = 'col_1'`, the name the frame gives a
+  blank header cell, and that worked wherever it was tried.
+- **Gap A: a sheet that needs a ruling cannot be picked from a workbook with
+  several sheets.** `discover_sheets` admits a sheet through its blocks only
+  when nothing table-shaped is dropped, because sheet expansion asks nobody.
+  A sheet with a `total` line or a second table is therefore not a candidate,
+  and the workbook is read as its ranked sheet, whole. Two of the eight stop
+  here though the same sheet alone fits with the right question asked.
+- **Gap B: footnotes directly under the table, no blank row between.** The
+  split has nothing to split at and the footnote is a value that does not
+  type. Today that is a sidecar with `skip_rows` and a `tail`. Two of the
+  eight.
 
 ## 10. What building step 1 changed
 
