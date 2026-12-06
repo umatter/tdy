@@ -20,10 +20,14 @@ Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
   and the gap for the missing column names the option when two or more header
   cells read as its type. `tdy draft` notes files laid out this way and the
   declaration that would read them long; it does not write it.
-- Under a declared wide reading, a file whose header row the sniffer read as
-  data (a row of dates over numbers) is retried with its first row as the
-  header; the reading stands only if a declared column other than the two
-  wide ones binds by name there.
+- Under a declared wide reading, a header of values the sniffer read as data
+  is searched for: each leading row that spells a declared column and holds
+  two or more keys is tried as the header, and one stands only if it is the
+  only one whose whole plan passes. That reads a row of dates over numbers and
+  a year header under a title block. Rows above the found header that hold two
+  or more fields make the member wait for `--accept`; two rows that both read
+  as the header are refused, naming them. In a file split at blank rows, a
+  year header cut off from its table by a blank row is adopted by that block.
 - A declared wide reading is enforced: a sidecar whose `unpivot` takes a
   column the declaration does not make a key CONTRADICTS, and tdy's own
   unpivot plans are re-planned at every `tdy fit`, so an edit to `keys` takes

@@ -951,7 +951,11 @@ pub(crate) enum Adoption<'a> {
     /// `fit`: an adopted frame must pass these gates against the target,
     /// and may replace a promoted header that reads like data — the member
     /// then waits on a person, since that is a reading, not a proof.
-    Fit(&'a dyn Fn(&ParseSpec) -> bool),
+    ///
+    /// The second function may replace the frame sniffed for the adopted
+    /// window with one that reads it ([`searched_frame`]): a header run of
+    /// *values* (`STATE | 2008 | …`) is a row the sniffer reads as data.
+    Fit(&'a dyn Fn(&ParseSpec) -> bool, &'a dyn Fn(&ParseSpec) -> Option<ParseSpec>),
     /// `draft`: no target to gate with, and never over a promoted header.
     /// A title line over a year-headed table (`Sales report;Q1 2025` over
     /// `State;2024`) is mechanically the adopted shape; adopting there
@@ -1042,12 +1046,16 @@ pub(crate) fn frame_blocks(
                 let (start, rows) = r.header_run_span(i, h);
                 let adopted = crate::spec::RowWindow { start, ..r.windows[i] };
                 let framed = region_frame(path, sheet, adopted, opts, limits).ok();
+                let framed = match &adoption {
+                    Adoption::Fit(_, reframe) => framed.map(|f| reframe(&f).unwrap_or(f)),
+                    Adoption::Draft => framed,
+                };
                 let ends_on_run = framed.as_ref().is_some_and(|f| header_end(f) == Some(rows));
                 // An adopted frame is gated a second time by `gate_regions`;
                 // that costs time, not correctness.
                 let by_run = ends_on_run
                     && match &adoption {
-                        Adoption::Fit(passes) => framed.as_ref().is_some_and(passes),
+                        Adoption::Fit(passes, _) => framed.as_ref().is_some_and(passes),
                         Adoption::Draft => own_header.is_none(),
                     };
                 let pending_decline = (ends_on_run && own_header.is_some() && !by_run).then_some(rows);
@@ -1156,7 +1164,7 @@ fn gate_regions(
             .is_some_and(|f| f.spec.columns.iter().any(|c| c.source.is_some()))
     };
     let FramedBlocks { regions: framed, frames, over_data, .. } =
-        frame_blocks(path, sheet, regions, verify_opts(target), limits, Adoption::Fit(&|f| gates(f.clone())));
+        frame_blocks(path, sheet, regions, verify_opts(target), limits, Adoption::Fit(&|f| gates(f.clone()), &|f| searched_frame(path, target, limits, f)));
     let mut headed_unfit = Vec::new();
     let mut header_like_data = Vec::new();
     let mut adopted_over_data = Vec::new();
@@ -1721,13 +1729,16 @@ fn unbound_by_name(e: &FitError, target: &Target) -> usize {
 
 /// Plan a spec onto `target` given the frame to read the file with.
 ///
-/// One frame is retried: under a declared wide reading, a frame that
-/// promoted no header. A wide table's header cells are *values* — years,
-/// dates — and over a body of numbers the sniffer reads such a row as data
-/// ("every column it heads holds the same kind of value it does"). With no
-/// header nothing binds by name, so the first row is tried as the header, and
-/// that reading stands only if the declared columns then bind by name and
-/// the whole plan passes: a row of data does not spell `Kanton`.
+/// Under a declared wide reading the frame is searched for once more. A wide
+/// table's header cells are *values* — years, dates — and over a body of
+/// numbers the sniffer reads such a row as data ("every column it heads holds
+/// the same kind of value it does"): alone in a file it leaves the frame
+/// headerless, and under a title block the first row of the body is promoted
+/// in its place (`STATE | 2008 | …` on row 8, `AK | 2067.69 | …` taken as the
+/// header). So when the sniffer's frame binds nothing, each leading row that
+/// *spells a declared column* and holds two or more keys is tried as the
+/// header, and one stands only if it is the only one whose whole plan passes:
+/// a row of data does not spell `Kanton`.
 fn fit_framed(
     path: &Path,
     target: &Target,
@@ -1735,43 +1746,197 @@ fn fit_framed(
     draft: ParseSpec,
     rigour: Rigour,
 ) -> Result<Fitted, FitError> {
-    let retry = target.wide().is_some() && !promotes_header(&draft) && target.names_a_column();
-    if !retry {
+    if !header_searchable(target, &draft) {
         return fit_with_frame(path, target, limits, draft, rigour);
     }
     let first = match fit_with_frame(path, target, limits, draft.clone(), rigour) {
-        Err(FitError::Gaps(g)) if g.iter().all(|g| matches!(g, Gap::NoCandidate { .. })) => {
-            FitError::Gaps(g)
-        }
+        Err(e) if header_search_cures(&e) => e,
         other => return other,
     };
-    let mut headed = draft;
-    let at = headed
-        .transforms
-        .iter()
-        .take_while(|t| matches!(t, Transform::SkipRows { .. } | Transform::Transpose {}))
-        .count();
-    headed.transforms.insert(at, Transform::PromoteHeader { rows: 1, join: " ".into() });
-    match fit_with_frame(path, target, limits, headed, rigour) {
-        // A row of data promoted to a header satisfies the wide pair by
-        // itself (its cells become the keys); what says the row *is* a header
-        // is a declared column bound there by name. Without one — every other
-        // column null-filled, or none declared — the reading rests on nothing.
-        Ok(fitted) if !binds_by_name(&fitted.spec, target) => Err(first),
-        Ok(mut fitted) => {
-            let note = "the first row is read as the header: the declared columns bind by name \
-                        there, and its other cells are the keys of the declared wide reading \
-                        (the sniffer had read it as data)"
-                .to_string();
+    let (mut passed, best) = header_search(path, target, limits, &draft, rigour);
+    match passed.len() {
+        1 => {
+            let (at, _, mut fitted, above) = passed.pop().expect("one");
+            let note = if at == 0 {
+                "the first row is read as the header: the declared columns bind by name \
+                 there, and its other cells are the keys of the declared wide reading \
+                 (the sniffer had read it as data)"
+                    .to_string()
+            } else {
+                format!(
+                    "row {} is read as the header: the declared columns bind by name there, \
+                     its other cells are the keys of the declared wide reading, and no other \
+                     leading row reads so (the sniffer had framed the table otherwise)",
+                    at + 1
+                )
+            };
             fitted.notes.push(note.clone());
             fitted.spec.notes.push(note);
+            // Title lines hold one cell. A row above the header with more is
+            // shaped like data, and this frame does not read it: whether it
+            // was data is a person's ruling, as for a run the split drops.
+            if above > 0 {
+                let reason = format!(
+                    "{above} of the {at} row(s) above the header on row {} hold two or more \
+                     fields and are not read — accept only if they are not part of this dataset",
+                    at + 1
+                );
+                fitted.review = Some(match fitted.review.take() {
+                    Some(r) => format!("{r}; {reason}"),
+                    None => reason,
+                });
+            }
             Ok(fitted)
         }
-        // The headed reading got further only if it bound something; else
-        // the report is the file as the sniffer framed it.
-        Err(e) if unbound_by_name(&e, target) < unbound_by_name(&first, target) => Err(e),
-        Err(_) => Err(first),
+        0 => match best {
+            // A candidate row got further only if it bound a name the
+            // sniffer's frame did not; else the report is that frame's.
+            Some(e) if unbound_by_name(&e, target) < unbound_by_name(&first, target) => Err(e),
+            _ => Err(first),
+        },
+        _ => {
+            let (key, _) = target.wide().expect("searchable");
+            let rows: Vec<String> = passed.iter().map(|(at, ..)| (at + 1).to_string()).collect();
+            Err(FitError::Gaps(vec![Gap::Wide {
+                column: key.name.clone(),
+                why: format!(
+                    "rows {} each read as this table's header — the declared columns bind by \
+                     name and the plan passes under either — and tdy will not choose\n    \
+                     Say which in a sidecar: `skip_rows` up to the header, then `promote_header`.",
+                    rows.join(" and ")
+                ),
+            }]))
+        }
     }
+}
+
+/// Whether the header search applies to this target and frame at all.
+fn header_searchable(target: &Target, draft: &ParseSpec) -> bool {
+    target.wide().is_some()
+        && target.names_a_column()
+        && matches!(draft.extraction, Extraction::Delimited { .. } | Extraction::Excel { .. })
+        && !draft.transforms.iter().any(|t| matches!(t, Transform::Transpose {}))
+}
+
+/// A failure another header row could cure: nothing binds, or the wide
+/// reading found no keys in the header the frame promoted.
+fn header_search_cures(e: &FitError) -> bool {
+    matches!(e, FitError::Gaps(g)
+        if g.iter().all(|g| matches!(g, Gap::NoCandidate { .. } | Gap::Wide { .. })))
+}
+
+/// One candidate header row that passed: its 0-based row, the frame, the plan,
+/// and how many rows above it hold two or more fields.
+type Headed = (usize, ParseSpec, Fitted, usize);
+
+
+/// Try each leading row that could be a wide table's header
+/// ([`header_rows`]) in place of the frame's own: every one whose whole plan
+/// passes with a column bound by name, and otherwise the failure that bound
+/// the most.
+fn header_search(
+    path: &Path,
+    target: &Target,
+    limits: Limits,
+    draft: &ParseSpec,
+    rigour: Rigour,
+) -> (Vec<Headed>, Option<FitError>) {
+    // The frame the sniffer chose, as (rows skipped, header promoted).
+    let skipped = draft
+        .transforms
+        .iter()
+        .find_map(|t| match t {
+            Transform::SkipRows { head, .. } => Some(*head as usize),
+            _ => None,
+        })
+        .unwrap_or(0);
+    let own = promotes_header(draft).then_some(skipped);
+    let tail = draft
+        .transforms
+        .iter()
+        .find_map(|t| match t {
+            Transform::SkipRows { tail, .. } => Some(*tail),
+            _ => None,
+        })
+        .unwrap_or(0);
+    let body: Vec<Transform> = draft
+        .transforms
+        .iter()
+        .filter(|t| !matches!(t, Transform::SkipRows { .. } | Transform::PromoteHeader { .. }))
+        .cloned()
+        .collect();
+
+    let mut passed: Vec<Headed> = Vec::new();
+    let mut best: Option<FitError> = None;
+    for (at, above) in header_rows(path, draft, target, limits) {
+        if own == Some(at) {
+            continue;
+        }
+        let mut headed = draft.clone();
+        headed.transforms = Vec::new();
+        if at > 0 || tail > 0 {
+            headed.transforms.push(Transform::SkipRows { head: at as u32, tail });
+        }
+        headed.transforms.push(Transform::PromoteHeader { rows: 1, join: " ".into() });
+        headed.transforms.extend(body.iter().cloned());
+        match fit_with_frame(path, target, limits, headed.clone(), rigour) {
+            // A row promoted to a header satisfies the wide pair by itself
+            // (its cells become the keys); what says the row *is* a header is
+            // a declared column bound there by name.
+            Ok(fitted) if binds_by_name(&fitted.spec, target) => passed.push((at, headed, fitted, above)),
+            Ok(_) => {}
+            Err(e) => {
+                let better = |b: &FitError| unbound_by_name(&e, target) < unbound_by_name(b, target);
+                if best.as_ref().map(better).unwrap_or(true) {
+                    best = Some(e);
+                }
+            }
+        }
+    }
+    (passed, best)
+}
+
+/// The frame the header search settles on for `draft`, when the frame as it
+/// stands fails in a way the search cures and exactly one row passes. For the
+/// region split, which gates and keeps *frames*.
+fn searched_frame(path: &Path, target: &Target, limits: Limits, draft: &ParseSpec) -> Option<ParseSpec> {
+    if !header_searchable(target, draft) {
+        return None;
+    }
+    match fit_with_frame(path, target, limits, draft.clone(), Rigour::Gates) {
+        Err(e) if header_search_cures(&e) => {}
+        _ => return None,
+    }
+    let (mut passed, _) = header_search(path, target, limits, draft, Rigour::Gates);
+    (passed.len() == 1).then(|| passed.remove(0).1)
+}
+
+/// How many leading rows are looked at for a header of values.
+const HEADER_SEARCH_ROWS: usize = 64;
+
+/// The leading rows of the file, as extracted, that could be a wide table's
+/// header: a declared column outside the wide pair is spelt there, and two or
+/// more cells are keys. Indices count extracted rows, as `skip_rows` does.
+fn header_rows(path: &Path, draft: &ParseSpec, target: &Target, limits: Limits) -> Vec<(usize, usize)> {
+    let Some((key, value)) = target.wide() else { return Vec::new() };
+    let opts = ExtractOpts::capped(limits, HEADER_SEARCH_ROWS);
+    let Ok(table) = engine::extract(&draft.extraction, path, &opts) else { return Vec::new() };
+    let filled = |row: &Vec<String>| row.iter().filter(|c| !c.trim().is_empty()).count();
+    let mut above = 0usize;
+    let mut out = Vec::new();
+    for (i, row) in table.rows.iter().take(HEADER_SEARCH_ROWS).enumerate() {
+        let named = target.columns.iter().any(|tc| {
+            tc.name != key.name && tc.name != value.name && !bind(tc, row, target.match_mode).is_empty()
+        });
+        let keys = row.iter().filter(|c| !c.trim().is_empty() && key_candidate(key, c, target)).count();
+        if named && keys >= 2 {
+            out.push((i, above));
+        }
+        if filled(row) >= 2 {
+            above += 1;
+        }
+    }
+    out
 }
 
 /// Does a column other than the declared wide pair read a column of the file?

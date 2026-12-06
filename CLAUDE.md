@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1109 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1114 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -236,6 +236,22 @@ the file has a key an old sidecar lacks. The undeclared hint goes on one column 
 corpus's workbooks were counted the same day (design page §9.1): 8 of 221 hold a wide sheet, the
 sniffer's note sees none of them, and what they need is a header row of values found under a
 title block — neither transposition nor pivot.
+
+**The header search (2026-12-06)** replaced the first-row retry. `fit_framed`, when the sniffer's
+frame fails with only `NoCandidate`/`Wide` gaps, asks `header_rows` for the leading rows (64, of
+the raw extraction, so indices are `skip_rows`'s) that spell a declared column outside the wide
+pair and hold two or more key candidates, and `header_search` tries each as `skip_rows` +
+`promote_header`: exactly one passing stands (note naming the row), several are a `Gap::Wide`
+naming them, none is the sniffer's own report. Rows above the found header with two or more
+fields are not read, so the member carries a review — set on `Fitted.review`, not derivable from
+the spec, which is safe only because unpivot sidecars are re-planned every fit. The region split
+uses the same search through `Adoption::Fit`'s second function (`searched_frame`): a header run
+of years (`STATE | 2008 | …`) cut off by a blank row is one the block sniffer reads as data, so
+the adopted window is reframed before `ends_on_run` is asked. That reads the corpus's
+`ttb_brewery_state` first sheet as a one-sheet workbook (357 rows, sum equal to a Python pass,
+`total` and footnotes dropped runs, five `2015**` headers left out with the note). The
+three-sheet original is still refused: `discover_sheets` admits no sheet with a table-shaped
+dropped run, and the whole-sheet reading meets the footnotes.
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

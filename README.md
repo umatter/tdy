@@ -1254,8 +1254,11 @@ planner never unpivots, and the gap names the option:
 
 As with `epoch`, the declaration authorises the planner's reading and no
 other: an `unpivot` in a member's sidecar under a target that does not declare
-it for those two columns waits for `--accept`. The planner takes one shape step
-and only this one. A header in two rows (`2024` over `Q1`), a transposed
+it for those two columns waits for `--accept`. Under the declaration the header
+is also looked for where it is: a row of years below a title block, or cut off
+from its table by a blank row, is found when it spells one of your other
+columns (`Kanton`) and is the only row that does. The planner takes one shape
+step and only this one. A header in two rows (`2024` over `Q1`), a transposed
 report and a long file under a wide target are still a sidecar written by hand.
 
 If any member cannot be fitted, **no lock is written at all**. A dataset that

@@ -379,6 +379,33 @@ which two or more cells read as the key's type, and keep one only if the whole
 plan passes) is the next build this evidence supports. Steps 2 and 3 still
 wait.
 
+### 9.2 The header search (built 2026-12-06)
+
+Built as §9.1 proposed, with two additions the first run on real files asked
+for. A candidate row must also spell a declared column outside the wide pair
+(a row of data holds two years as easily as a header does). And the blank-row
+split adopts a cut-off header of values for the block below it, through the
+same search: without that, the brewery sheet's whole-sheet reading found its
+header and then met the footnotes under the table.
+
+`ttb_brewery_state_2008-2019.xlsx`, first sheet saved as a one-sheet workbook,
+now fits unedited: 51 states by 7 years, 357 rows, sum 3,791,849.82, equal to
+a Python pass. The title rows, the `total` line and the footnotes are runs
+nothing reads; the member waits for one `--accept` over them. Two things it
+shows:
+
+- **Five of the twelve year columns are left out**, with the note: their
+  headers are `2015**` … `2019**`. This is §8.2's case on a real file. The
+  ruling stands as a note; a `TEXT` key with `keys` listing all twelve reads
+  them.
+- **The three-sheet original is still refused.** Sheet expansion admits a
+  sheet only when nothing table-shaped is dropped, and each sheet drops its
+  `total` line, so the workbook is read as one whole sheet and stops at the
+  footnotes. Its sheets are three different measures, so one target could not
+  hold them anyway.
+
+Not tried: the other six workbooks of §9.1.
+
 ## 10. What building step 1 changed
 
 Recorded here rather than edited into the sections above, so the difference

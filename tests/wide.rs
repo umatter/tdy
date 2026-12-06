@@ -569,3 +569,87 @@ fn a_key_does_not_hash_like_a_match() {
         tdy::lockfile::target_hash(&t("matches = 'k2021'"))
     );
 }
+
+// ── A header of values under a title block (the corpus's workbooks, §9.1) ──
+
+const BEER: &str = "CREATE TABLE beer (state TEXT NOT NULL OPTIONS(matches = 'State'), \
+     year BIGINT NOT NULL OPTIONS(from = 'header'), \
+     barrels DOUBLE OPTIONS(from = 'cells')) WITH (files = '*.csv')";
+
+/// Title lines directly above the header, one cell each: read with no
+/// question asked, whichever of the sniffer and the search finds the header.
+#[test]
+fn a_header_of_years_under_title_lines_is_found() {
+    let (_d, f, t) = pair(
+        "Brewery report\nIn barrels\nState;2008;2009;2010\nAK;15;25;35\nAL;4;5;6\nAR;7;8;9\nAZ;1;1;1\n",
+        BEER,
+    );
+    let fitted = fit(&f, &t, Limits::default()).unwrap_or_else(|e| panic!("{e}"));
+    let (ids, values) = unpivot_of(&fitted.spec).expect("an unpivot");
+    assert_eq!(ids, ["State"]);
+    assert_eq!(values, ["2008", "2009", "2010"]);
+    assert!(fitted.review.is_none(), "{:?}", fitted.review);
+}
+
+/// Rows above the found header that are shaped like data are not read, and
+/// that is a person's ruling: the member waits.
+#[test]
+fn data_shaped_rows_above_a_found_header_wait_on_a_person() {
+    let (_d, f, t) = pair(
+        "Region;West;x;y\nNote;see below;y;z\nState;2008;2009;2010\nAK;15;25;35\nAL;4;5;6\nAR;7;8;9\nAZ;1;1;1\n",
+        BEER,
+    );
+    let fitted = fit(&f, &t, Limits::default()).unwrap_or_else(|e| panic!("{e}"));
+    let review = fitted.review.expect("must wait on a person");
+    assert!(review.contains("2 of the 2 row(s) above the header on row 3"), "{review}");
+    assert!(fitted.notes.iter().any(|n| n.starts_with("row 3 is read as the header")), "{:?}", fitted.notes);
+}
+
+/// Two rows that each read as the header are two answers; neither is chosen.
+#[test]
+fn two_rows_that_read_as_the_header_are_refused() {
+    let (_d, f, t) = pair(
+        "State;2008;2009;2010\nState;2011;2012;2013\nAK;1.5;2.5;3.5\nAL;4;5;6\nAR;7;8;9\n",
+        BEER,
+    );
+    let gaps = gaps_of(fit(&f, &t, Limits::default()).expect_err("must not fit"));
+    assert!(
+        gaps.iter().any(|g| matches!(g, Gap::Wide { why, .. } if why.contains("rows 1 and 2"))),
+        "{gaps:?}"
+    );
+}
+
+/// The official-statistics layout whole: titles, the header cut off by a
+/// blank line, the body, a total line, a footnote. The split adopts the
+/// header for the body; the total is not summed in, and is asked about.
+#[test]
+fn a_cut_off_header_of_years_is_adopted_by_its_block() {
+    let d = tempfile::TempDir::new().unwrap();
+    std::fs::write(
+        d.path().join("a.csv"),
+        "Brewery report\nIn barrels\n\nState;2008;2009;2010\n\nAK;1.5;2.5;3.5\nAL;4;5;6\nAR;7;8;9\nAZ;1;1;1\n\n\
+         total;13.5;16.5;19.5\n\n* Data compiled from Line 15\n",
+    )
+    .unwrap();
+    let t = d.path().join("beer.tdy.sql");
+    std::fs::write(&t, BEER.replace("'*.csv'", "'a.csv'")).unwrap();
+    let (ok, text) = tdy_cli(&["fit", t.to_str().unwrap()]);
+    assert!(ok, "{text}");
+    assert!(text.contains("REVIEW") && text.contains("lines 11–11 was not read"), "{text}");
+    let (ok, text) = tdy_cli(&["fit", t.to_str().unwrap(), "--accept", "a.csv"]);
+    assert!(ok, "{text}");
+    let q = format!("SELECT count(*) AS n, sum(barrels) AS s FROM dataset('{}')", t.display());
+    let (ok, text) = tdy_cli(&["query", &q]);
+    assert!(ok && text.contains("| 12 ") && text.contains("49.5"), "{text}");
+}
+
+/// Undeclared, no row is searched for: the frame is the sniffer's.
+#[test]
+fn no_header_is_searched_for_without_the_declaration() {
+    let (_d, f, t) = pair(
+        "Brewery report\nIn barrels\nState;2008;2009;2010\nAK;1.5;2.5;3.5\nAL;4;5;6\nAR;7;8;9\nAZ;1;1;1\n",
+        "CREATE TABLE beer (state TEXT NOT NULL OPTIONS(matches = 'State'), \
+         year BIGINT NOT NULL, barrels DOUBLE) WITH (files = '*.csv')",
+    );
+    assert!(fit(&f, &t, Limits::default()).is_err());
+}
