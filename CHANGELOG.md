@@ -11,8 +11,70 @@ Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
   allocate without bound (RUSTSEC-2026-0628, fixed in 0.39). serde_json's two
   (RUSTSEC-2026-0649, -0650) concern `RawValue`, which tdy does not use.
 
+### Added
+
+- **A target can declare a wide reading, and `tdy fit` then plans the
+  unpivot.** `OPTIONS(from = 'header')` on one column and `OPTIONS(from =
+  'cells')` on another say that in a member with neither column by name, the
+  header cells are the first column's values and the cells under them the
+  second's (`Kanton;2021;2022` under `canton, year, amount`). The unpivoted
+  columns are the unclaimed header cells that read as the key's type, or those
+  `keys = '…'` lists (required on a `TEXT` key); two cells that are one key,
+  fewer than two key columns, and a cell that does not read as the value's type
+  are refused, each named. Columns left out are named in a note under the
+  member. A member that has the columns by name is read as before. Both options
+  are part of the lock's fingerprint. Undeclared, the planner never unpivots,
+  and the gap for the missing column names the option when two or more header
+  cells read as its type. `tdy draft` notes files laid out this way and the
+  declaration that would read them long; it does not write it.
+- Under a declared wide reading, a header of values the sniffer read as data
+  is searched for: each leading row that spells a declared column and holds
+  two or more keys is tried as the header, and one stands only if it is the
+  only one whose whole plan passes. That reads a row of dates over numbers and
+  a year header under a title block. Rows above the found header that hold two
+  or more fields make the member wait for `--accept`; two rows that both read
+  as the header are refused, naming them. In a file split at blank rows, a
+  year header cut off from its table by a blank row is adopted by that block.
+- **`WITH (sheet = '<name>')` on a target names the one sheet a workbook is
+  read from.** No other sheet is a candidate, so a workbook whose sheets each
+  hold the declared table (one per measure, say) is read through the one
+  declared instead of being expanded into a member per sheet or refused. The
+  name is matched as written; a workbook without that sheet is refused,
+  listing the sheets it has, and a member that is not a workbook is
+  unaffected. The declaration is enforced — a sidecar reading another sheet
+  CONTRADICTS — and is part of the lock's fingerprint.
+- A workbook with several sheets whose one table needs a ruling is no longer
+  refused. When no sheet fits outright and exactly one holds a table that
+  passes the gates with a question (a recap or a second table beside it that
+  is not read, or several stacked tables), that sheet is read under a target
+  that binds by name; the member names the sheet in a note and waits for
+  `--accept`. Two or more such sheets are still refused, and the refusal now
+  names them and the `sheet` option that settles it.
+- Notes directly under a table, with no blank row between, no longer refuse
+  the file. When a plan fails only on values that do not read as their
+  column, `tdy fit` looks at the rows that end the table: a run of rows
+  holding one cell each, under a table of two columns or more, is cut from
+  the first one the plan cannot read, if the whole plan then passes
+  (`Sources: …` under a column of integers). The member says so in a note
+  quoting the first line cut, and the spec carries the `skip_rows` tail. A
+  last row that holds only a key that does read stays a row, and a file that
+  fits as it stands is never cut — notes under a `TEXT` column are still read
+  as rows.
+- A declared wide reading is enforced: a sidecar whose `unpivot` takes a
+  column the declaration does not make a key CONTRADICTS, and tdy's own
+  unpivot plans are re-planned at every `tdy fit`, so an edit to `keys` takes
+  effect.
+- `--json`: a binding made by an `unpivot` carries `unpivot: "header"` or
+  `"cells"`; its `source` is a description, not a header cell.
+
 ### Changed
 
+- **An `unpivot` in a member's sidecar now waits for `--accept`** unless the
+  target declares the wide reading for the two columns it makes — the value
+  column's name is nowhere in such a file, so what its cells are is the spec's
+  claim. A pile with a hand-written unpivot sidecar that joined without review
+  will ask once at its next `tdy fit`, as hand-written `epoch` sidecars did in
+  0.4.0. `messy()` queries are unaffected.
 - **The minimum supported Rust is 1.89** (was 1.88): the patched calamine
   requires it.
 

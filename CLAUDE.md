@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1088 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1125 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -29,7 +29,9 @@ OPENROUTER_API_KEY=... TDY_LIVE_MODEL=google/gemini-2.5-flash \
 ```
 
 Every test runs with `backend = none`; nothing needs a network or a model.
-**CI runs `cargo clippy --all-targets -- -D warnings`**; run it locally before pushing (clippy
+**Formatting is not gated and the tree has never been through rustfmt** — do not run
+`cargo fmt` on files you touch, or the change drowns in a mechanical reformat.
+**CI runs `cargo clippy --locked --workspace --all-targets -- -D warnings`**; run it locally before pushing (clippy
 is installed here through rustup; it was not until late 2026). The one that has
 actually bitten: `too_many_arguments` fires at 8, and `src/engine.rs::extract_delimited`
 carries an explicit `#[allow]` for it. Group parameters into a context struct rather than
@@ -194,6 +196,122 @@ concept. And a declared `epoch` is **enforced**, not advised: `conform::conforms
 sidecar CONTRADICTS and an edited one is refused by every `dataset()` query, naming both
 units. `draft` declares neither. The sniffer's
 serial-date note now names the declaration instead of SQL.
+
+**The declared wide reading is in (2026-12-05) — step 1 of
+`docs/design/2026-12-05-shape-in-the-planner.md`.** Until now `fit` composed a frame and a
+binding and never a shape; every `unpivot` was hand-written. A target may now declare
+`OPTIONS(from = 'header')` on one column (the key) and `OPTIONS(from = 'cells')` on another (the
+value) — exactly one of each, refused with `pointer`/`if_missing`/`epoch`, part of `target_hash`
+— and `fit::plan_wide` plans an `unpivot` for a member that has **neither** column by name. It is
+a fallback: a long member binds by name as before. The value columns are the header cells no
+declared column claims that read as the key's type (`cell_reads_as`, i.e. `type_for` over one
+cell), or exactly those `keys = '…'` lists; a TEXT key **must** list its keys, since every header
+cell reads as text and an unlisted one would take a `Total` column with nothing checked. Refused:
+fewer than two key columns, two header cells that are one key (compared as typed values built by
+`engine::build_column_at`, so `1.2.2021` and `01.02.2021` collide), a cell that does not read as
+the value type (an `Untypable` whose `source` is the header it sits under). Columns left out are a
+note the pile report shows (`fit::NOT_UNPIVOTED`). Three things are load-bearing:
+
+- **Undeclared, `fit` never unpivots.** In a wide file the value column's name appears nowhere, so
+  nothing in the file says the cells are revenue; the declaration says it and carries a note and
+  no review, as `epoch` does. The gap instead carries a hint (`Gap::NoCandidate.wide`) naming the
+  option. Conversely **any `unpivot` in a spec is a review reason** (`fit::review_reasons`) unless
+  the target declares the reading for exactly the two columns it makes (`review_reasons_for`) —
+  a behaviour change for hand-written unpivot sidecars in a pile, as 2026-10-02 was for `epoch`.
+- **`keys` is its own option, not `matches`.** The first cut reused `matches` on the key column as
+  the key list, which took aliases away from the key in a long member (`Jahr` for `year`).
+- **A header of values is one the sniffer reads as data** (`Kanton;01.02.2021;…` over numbers), so
+  under a declared wide reading and a by-name target `fit_framed` retries a headerless frame with
+  its first row promoted, and keeps it only if the whole plan passes. `fit_with_frame` is the
+  one-frame function everything used to call `fit_framed`.
+
+Four rules came from the review of the first cut, each a silent wrong reading before it
+(`tests/wide.rs`, the block under "From the review"): the headed retry stands only if a column
+*outside* the wide pair binds by name (`fit::binds_by_name`) — a promoted data row satisfies the
+pair by itself; a key cell whose only failure alone is an ambiguity (`01/02/2021`) is a candidate
+and the keys typed together settle it (`fit::key_candidate`); a listed key is a value and is
+matched **as written**, never through `bind`'s ladder; and the declaration is **enforced** —
+`conform` reports `Mismatch::Wide` for an unpivot of a column the declaration does not make a key,
+and `fit_pile` re-plans tdy's own unpivot sidecars at every fit, because only a plan sees that
+the file has a key an old sidecar lacks. The undeclared hint goes on one column per file. The
+corpus's workbooks were counted the same day (design page §9.1): 8 of 221 hold a wide sheet, the
+sniffer's note sees none of them, and what they need is a header row of values found under a
+title block — neither transposition nor pivot.
+
+**The header search (2026-12-06)** replaced the first-row retry. `fit_framed`, when the sniffer's
+frame fails with only `NoCandidate`/`Wide` gaps, asks `header_rows` for the leading rows (64, of
+the raw extraction, so indices are `skip_rows`'s) that spell a declared column outside the wide
+pair and hold two or more key candidates, and `header_search` tries each as `skip_rows` +
+`promote_header`: exactly one passing stands (note naming the row), several are a `Gap::Wide`
+naming them, none is the sniffer's own report. Rows above the found header with two or more
+fields are not read, so the member carries a review — set on `Fitted.review`, not derivable from
+the spec, which is safe only because unpivot sidecars are re-planned every fit. The region split
+uses the same search through `Adoption::Fit`'s second function (`searched_frame`): a header run
+of years (`STATE | 2008 | …`) cut off by a blank row is one the block sniffer reads as data, so
+the adopted window is reframed before `ends_on_run` is asked. That reads the corpus's
+`ttb_brewery_state` first sheet as a one-sheet workbook (357 rows, sum equal to a Python pass,
+`total` and footnotes dropped runs, five `2015**` headers left out with the note). The
+three-sheet original is still refused: `discover_sheets` admits no sheet with a table-shaped
+dropped run, and the whole-sheet reading meets the footnotes.
+
+**A sheet that needs a ruling (2026-12-07).** `discover_sheets` still admits a sheet only when
+nothing rests on a judgement, but it now also lists `reviewable`: sheets, under a by-name target,
+with one passing block beside a table-shaped dropped run, or several passing blocks. In
+`expand_units`, no fitting sheet and exactly one reviewable one makes that sheet the plain
+member's `region_sheet`; the split then gives it its windows and reviews as for a one-sheet
+workbook, plus a shown note (`report::ONLY_SHEET`). Two or more are refused as before, the member
+carrying `report::SEVERAL_SHEETS` naming them — a note that belongs to the refusal only, so it is
+stripped where a member fits (a hand-written sidecar naming `sheet_name` and `range` settles it).
+The fixtures are `regions_review_sheet.xlsx` and `regions_review_two_sheets.xlsx`; a lone `Total`
+line would not reproduce it, since the sniffer's whole-sheet frame cuts that as a tail and the
+sheet fits outright. The solar workbook's LevelTen sheet fits from the 44-sheet original; ttb does
+not, because all three of its sheets hold the layout (three measures). The workbook sweep is
+unchanged: 19 plain, 15 expanded, none refused.
+
+**A target can declare the sheet (2026-12-07).** `WITH (sheet = 'NAME')` — `Target::sheet`,
+matched as written, refused empty, hashed into `target_hash` only when set. It is what settles
+several sheets that each produce the table, and it was chosen over making each such sheet a
+member with a review: those reviews ask about dropped lines, and nobody would be asked whether
+three measures belong in one column. `fit::declared_sheet` is the one answer: `None` for no
+declaration or a file that is not a workbook (the option says nothing about a CSV in the same
+pile), `Read(name)`, or `Absent` — a refusal listing the workbook's sheets, also for a one-sheet
+workbook under another name. `fit()` reads the declared sheet through `fit_sheet` with no
+elimination; `expand_units` asks before `discover_sheets`, so nothing is expanded, and a workbook
+lacking the sheet gets `SheetHint::NoSplit` — split, a block of its own sheet could fit and stand
+in for the declared one. `conform` enforces it (`Mismatch::Sheet`: an Excel extraction whose
+`sheet_name` is not the declared one, unset included), which is also what makes tdy's own
+sidecars re-plan when the declaration changes. Tried on ttb: `sheet = 'Taxable Bottles and Cans'`
+gives 612 rows, sum equal to a Python pass, one review for the `total` line. `draft` never writes
+it.
+
+**Notes directly under the table (2026-12-07)** — the design page's Gap B. Official statistics
+end a table with sources and footnotes in the first column and no blank row, so the split has
+nothing to split at and each note is a value that does not type. `fit_with_frame` is now a
+wrapper over `fit_one_frame` (the one-frame function, so the header search, the region gates and
+sheet elimination all get it): when the frame fails with **only** `Untypable` gaps,
+`trailing_one_cell_rows` reads the framed table once (`stream::framed_rows`, or the extraction
+without the blank-row drop, since `skip_rows` counts a sheet's blank rows and a blank row ends
+the run) for the run of rows that ends it, each holding exactly one cell under a table of two
+columns or more, at most 256. If the plan passes with the whole run cut, the smallest passing cut
+is found by halving — cutting more only removes failures — so the cut begins at a row the plan
+could not read and a key-only row above it that does read stays data. The spec gets a `skip_rows`
+tail and a note (`fit::NOTES_UNDER`, shown in the pile report) quoting the first line cut; **no
+review**, as a one-cell-per-row run dropped by the split asks nothing. It is a fallback, never a
+cleaning step: a frame that fits as it stands is not looked at, so notes under a TEXT first
+column are still rows with NULLs beside them (the sniffer's `trailing_prose_block` doubt is what
+says so for `messy()`; `fit` says nothing). A failure above the notes leaves the uncut frame's
+report. Prose holding the file's delimiter is two fields and is not cut. Fixtures:
+`regions_notes_under.{csv,xlsx}` (4 rows, 600.00). Corpus: `WealthDistribution` fits (1,188 rows,
+sum equal to a Python pass); the infrastructure workbook's `Avg age priv FA` is still refused for
+`.....` as a missing value, which no target option can declare yet.
+
+`Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
+became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a
+wide file (`sniff::WIDE_LAYOUT`) and the declaration that reads it long, and never writes it. The
+pile is `testdata/wide_exports/` (`21_wide_exports.py`): four members fit (one already long), four
+are refused, and `tests/wide.rs` asserts 835.75 over 19 rows — a planner that also unpivoted
+`Total` would report 865.75. Not built: transposed frames and pivot (the page's steps 2 and 3),
+and a workbench remedy that writes the declaration.
 
 **`tdy draft` scaffolds a target from a pile** (`src/draft.rs`): sniffs every file, groups
 columns by sanitized name, carries verbatim spellings as `matches`, merges types by widening
@@ -997,6 +1115,13 @@ fixture in `testdata/` — that is what `12_late_surprises.py` is. The 2026-09-0
 findings live in `gap_reports/AUDIT_FINDINGS.md` (gitignored, like every `gap_reports/`
 report); its fixtures are `15_audit_defects.py` (below).
 
+`.gitignore` carries two rules worth knowing before writing a file. The manuscript lives in
+a repository of its own, and `paper/`, `literature/`, `gap_reports/`, `review_reports/`,
+`skeleton_reports/` and `.paperblueprint/` are ignored here as a guard — a review command's
+report written in this repo is never versioned. And `results/` is an **allowlist**: a new
+run output is untracked until its path is named there (and in `results/README.md`); the
+Prolific records in `results/labeling/` carry participant ids and stay out.
+
 Current state (re-swept 2026-10-02 in release, with a document read as a record: 3 tests
 passed in 750 s, no panic or hang): of 9,881 files, 5,009 are read confidently (51%), 4,868
 read unsure (49%) and 4 declined; those four are xlsx, still Office `~$` owner-lock stubs,
@@ -1240,6 +1365,10 @@ with `/usr/bin/time -f "wall %es peak_rss %MkB"` and on a file large enough to t
 difference: everything under 64 MB takes the cached path and will not show it.
 
 ## Test layout
+
+The suites of the later slices are described with their slice above (`conform`, `fit`,
+`dataset`, `draft`, `frame_proposer`, `mcp`, `console`, `regions`, `profile`, `records`,
+`json_numbers`, `plans`; `tdy-tui/tests/` for the workbench). The older ones:
 
 - unit tests beside the code (328) — `numfmt`, `sqlscan`, `detect`, `spec::validate`, casting,
   `xlguard`'s ODS geometry scan (which is pure-function over a string, so it is tested there

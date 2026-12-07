@@ -66,6 +66,8 @@ enum ColOpt {
     YearPivot(u8),
     Epoch(crate::spec::EpochUnit),
     Pointer(String),
+    From(Wide),
+    Keys(Vec<String>),
 }
 
 /// A per-column `OPTIONS(...)` entry.
@@ -121,6 +123,22 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
                  from which 19xx begins — '30' reads 29 as 2029 and 30 as 1930"
             )),
         },
+        // A declared reading of a *shape*: in a member that has neither this
+        // column nor its partner, the header cells are this column's values
+        // ('header') or the cells beneath them are ('cells'). No value in a
+        // wide file states either, so the planner never unpivots undeclared.
+        // The header cells that are the key column's values, when the type
+        // alone cannot say (every header cell reads as text).
+        "keys" => Ok(ColOpt::Keys(split_globs(&text))),
+        "from" => match text.to_ascii_lowercase().as_str() {
+            "header" => Ok(ColOpt::From(Wide::Header)),
+            "cells" => Ok(ColOpt::From(Wide::Cells)),
+            other => Err(format!(
+                "from = {other:?} is not supported; a column of a wide member is read from \
+                 the 'header' (the key: one value per unpivoted column) or from the 'cells' \
+                 under it (the value)"
+            )),
+        },
         "epoch" => serde_json::from_value::<crate::spec::EpochUnit>(serde_json::Value::String(
             text.to_ascii_lowercase(),
         ))
@@ -139,7 +157,9 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
              digits than the scale instead of refusing it), year_pivot ('N', the century \
              window of a two-digit year), epoch ('seconds', 'milliseconds', 'microseconds' \
              or 'excel_days', a count read as a date), pointer ('/a/b', where inside a JSON \
-             value the column's value lives)."
+             value the column's value lives), from ('header' or 'cells', the two columns \
+             of a declared wide reading), keys ('a, b', the header cells a from = 'header' \
+             column takes)."
         )),
     }
 }
@@ -162,6 +182,15 @@ fn ident_name(i: &Ident) -> String {
 
 fn first_line(s: &str) -> String {
     s.lines().next().unwrap_or("").chars().take(80).collect()
+}
+
+/// Where a column comes from in a member laid out wide (`from = '…'`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Wide {
+    /// The key: the header cells of the unpivoted columns are its values.
+    Header,
+    /// The value: the cells under those headers.
+    Cells,
 }
 
 /// One declared output column.
@@ -217,6 +246,23 @@ pub struct TargetColumn {
     /// JSON member, and refused at fit time on anything else. Part of
     /// `target_hash`.
     pub pointer: Option<String>,
+    /// `from = 'header' | 'cells'`: how this column is read from a member
+    /// laid out **wide** — one column per key (`2021 | 2022 | 2023`) where
+    /// the target wants one row per key. Declared on exactly two columns
+    /// together: the key, whose values are those header cells, and the
+    /// value, whose values are the cells under them. A fallback, not a
+    /// requirement: a member that has both columns by name binds by name.
+    /// Undeclared, the planner never unpivots — in a wide file the value
+    /// column's name appears nowhere, so only the declaration says what the
+    /// cells are. Part of `target_hash`.
+    pub from: Option<Wide>,
+    /// `keys = 'Q1, Q2, Q3, Q4'`, on the `from = 'header'` column only: the
+    /// header cells that are its values. Listed, exactly those columns are
+    /// unpivoted; unlisted, every header cell no declared column claims that
+    /// reads as the column's type is. Required on a TEXT key, where every
+    /// header cell reads. Compared as `matches` compares names. Part of
+    /// `target_hash`.
+    pub keys: Vec<String>,
 }
 
 /// How a file's header cell is matched to a declared column name.
@@ -311,9 +357,24 @@ pub struct Target {
     /// Where a member's plan is kept: its sidecar (the default) or the lock.
     /// Not part of `target_hash` — see [`PlanStore`].
     pub plans: PlanStore,
+    /// `sheet = 'NAME'`: in a workbook, the table is on the sheet of exactly
+    /// this name, and that is the only sheet read. It settles what no
+    /// elimination can: several sheets that each produce the declared table
+    /// (one per measure, say) and only one is this dataset. A workbook
+    /// without such a sheet is refused naming the sheets it has; a member
+    /// that is not a workbook is unaffected. Enforced by `conform`, and part
+    /// of `target_hash` when set.
+    pub sheet: Option<String>,
 }
 
 impl Target {
+    /// The declared wide reading: `(key, value)` — the `from = 'header'`
+    /// column and the `from = 'cells'` column — when the target declares one.
+    pub fn wide(&self) -> Option<(&TargetColumn, &TargetColumn)> {
+        let of = |w: Wide| self.columns.iter().find(|c| c.from == Some(w));
+        Some((of(Wide::Header)?, of(Wide::Cells)?))
+    }
+
     /// Whether this target binds any column by name: a column named other
     /// than a synthetic positional `col_N`, or one that says which header
     /// cells it reads (`matches`). A target of `col_N` alone — the draft of
@@ -406,6 +467,8 @@ impl Target {
             let mut year_pivot: Option<u8> = None;
             let mut epoch: Option<crate::spec::EpochUnit> = None;
             let mut pointer: Option<String> = None;
+            let mut from: Option<Wide> = None;
+            let mut keys: Vec<String> = Vec::new();
             let mut twice: Vec<&str> = Vec::new();
             for opt in &c.options {
                 match &opt.option {
@@ -430,6 +493,12 @@ impl Target {
                                 Ok(ColOpt::Pointer(p)) => {
                                     if pointer.replace(p).is_some() {
                                         twice.push("pointer");
+                                    }
+                                }
+                                Ok(ColOpt::Keys(k)) => keys.extend(k),
+                                Ok(ColOpt::From(w)) => {
+                                    if from.replace(w).is_some() {
+                                        twice.push("from");
                                     }
                                 }
                                 Err(e) => errs.push(format!("column `{cname}`: {e}")),
@@ -462,6 +531,27 @@ impl Target {
                      value — a two-digit year is written, a count is not; declare one"
                 ));
             }
+            if !keys.is_empty() && from != Some(Wide::Header) {
+                errs.push(format!(
+                    "column `{cname}`: keys lists the header cells a from = 'header' column \
+                     reads, and this column is not one"
+                ));
+            }
+            if from.is_some() {
+                // Each of these is another answer to "where does this
+                // column's value come from", and two answers is one too many.
+                for (set, name) in [
+                    (pointer.is_some(), "pointer"),
+                    (if_missing_null, "if_missing"),
+                    (epoch.is_some(), "epoch"),
+                ] {
+                    if set {
+                        errs.push(format!(
+                            "column `{cname}`: from and {name} cannot be declared together"
+                        ));
+                    }
+                }
+            }
             match arrow_type_of(&c.data_type) {
                 Ok(dtype) => {
                     if round && !matches!(dtype, ArrowType::Decimal128(..)) {
@@ -477,6 +567,18 @@ impl Target {
                             ));
                         }
                     }
+                    // Every header cell reads as text, so a text key with no
+                    // list would take every column no other declared column
+                    // claims — a `Total` beside the quarters included — and
+                    // nothing would have checked which are keys.
+                    if from == Some(Wide::Header) && matches!(dtype, ArrowType::Utf8) && keys.is_empty() {
+                        errs.push(format!(
+                            "column `{cname}`: from = 'header' on a TEXT column needs \
+                             keys = '…' listing the header cells that are its values \
+                             (e.g. 'Q1, Q2, Q3, Q4'); any header cell reads as text, so \
+                             without the list nothing says which columns are keys"
+                        ));
+                    }
                     columns.push(TargetColumn {
                         name: cname,
                         matches,
@@ -487,10 +589,24 @@ impl Target {
                         year_pivot,
                         epoch,
                         pointer,
+                        from,
+                        keys,
                     })
                 }
                 Err(e) => errs.push(format!("column `{cname}`: {e}")),
             }
+        }
+
+        // A wide reading is one key and one value: the header cells are one
+        // column's values and the cells under them another's.
+        let wide = |w: Wide| columns.iter().filter(|c| c.from == Some(w)).count();
+        match (wide(Wide::Header), wide(Wide::Cells)) {
+            (0, 0) | (1, 1) => {}
+            (h, c) => errs.push(format!(
+                "from = 'header' is declared on {h} column(s) and from = 'cells' on {c}: a wide \
+                 member is read through exactly one of each — the key its header cells hold, \
+                 and the value in the cells under them"
+            )),
         }
 
         let mut t = Target {
@@ -506,6 +622,7 @@ impl Target {
             decimal_separator: None,
             provenance: false,
             plans: PlanStore::default(),
+            sheet: None,
         };
         // A target is hand-written and merge-conflict-prone. Two settings of
         // one option is a contradiction, and last-one-wins would resolve it
@@ -649,6 +766,16 @@ impl Target {
                     }
                 }
             }
+            "sheet" => {
+                // As written: a sheet name is a name, and ` Q1` is another
+                // sheet than `Q1` to the workbook that holds both.
+                if text.is_empty() {
+                    return Err("sheet = '' names no sheet; write the sheet's name as the \
+                                workbook spells it, or remove the option"
+                        .to_string());
+                }
+                self.sheet = Some(text);
+            }
             "verify" => {
                 self.verify = match text.to_ascii_lowercase().as_str() {
                     "full" => Verify::Full,
@@ -659,7 +786,7 @@ impl Target {
             other => {
                 return Err(format!(
                     "unknown WITH option `{other}`. Known options: files, exclude, match, \
-                     date_order, verify, timezone, decimal_separator, provenance, plans."
+                     date_order, verify, timezone, decimal_separator, provenance, plans, sheet."
                 ))
             }
         }
@@ -982,6 +1109,20 @@ mod tests {
     }
 
     const MIN: &str = "CREATE TABLE s (a TEXT) WITH (files = 'x.csv')";
+
+    /// `sheet` names the one sheet read, as the workbook spells it: kept as
+    /// written, refused empty, refused twice.
+    #[test]
+    fn a_target_can_declare_the_sheet() {
+        assert_eq!(t(MIN).sheet, None);
+        let named = t("CREATE TABLE s (a TEXT) WITH (files = 'x.xlsx', sheet = ' Umsatz 2025')");
+        assert_eq!(named.sheet.as_deref(), Some(" Umsatz 2025"));
+        let e = Target::parse("CREATE TABLE s (a TEXT) WITH (files = 'x.xlsx', sheet = '')").unwrap_err();
+        assert!(format!("{e:#}").contains("names no sheet"), "{e:#}");
+        let e = Target::parse("CREATE TABLE s (a TEXT) WITH (files = 'x.xlsx', sheet = 'a', sheet = 'b')")
+            .unwrap_err();
+        assert!(format!("{e:#}").contains("`sheet` is set more than once"), "{e:#}");
+    }
 
     /// A target binds by name when any column is named other than `col_N`,
     /// or says which header cells it reads (`matches`). A draft of a

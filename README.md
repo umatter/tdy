@@ -798,6 +798,7 @@ tdy keeps its work does not.
 | `date_order` | `'dmy'`, `'mdy'`, `'ymd'` | none | which reading wins when a date's two readings disagree | yes |
 | `decimal_separator` | `'.'`, `','` | none | which character is the decimal point in these files | yes |
 | `timezone` | a fixed offset (`'+02:00'`, `'UTC'`) | none | the offset every `TIMESTAMP WITH TIME ZONE` column carries | yes |
+| `sheet` | a sheet name, as the workbook spells it | none | in a workbook, the one sheet that holds the table; a workbook without it is refused | yes |
 | `verify` | `'full'`, `'head'` | `'full'` | how much of a member is read to prove its values | yes |
 | `provenance` | `'true'`, `'false'` | `'false'` | add `_member` and `_row` to what `dataset()` returns | yes |
 | `plans` | `'sidecars'`, `'lock'` | `'sidecars'` | where each member's plan is kept — see below | **no** |
@@ -1168,6 +1169,98 @@ names it:
 The declaration authorises the planner's reading, not any hand-written one:
 a sidecar reading `%y` under a column that declares no window, or another
 one, still waits for `--accept`.
+
+A **shape** is declared the same way. Many exports carry one column per year
+where the table you want has one row per year. In such a file the name of the
+value appears nowhere: the cells are numbers under `2021`, and that they are
+revenue is something only you can say. So the target says it, on two columns
+together: `from = 'header'` on the column whose values are the header cells,
+`from = 'cells'` on the column whose values sit under them.
+
+```sh
+printf 'Kanton;2021;2022;Total\nZH;100.00;120.00;220.00\nBE;80.00;;80.00\n' > revenue_2022.csv
+printf 'Kanton,Jahr,Umsatz\nGE,2023,50.00\nZH,2023,150.00\n' > revenue_2023.csv
+cat > revenue.tdy.sql <<'SQL'
+CREATE TABLE revenue (
+  canton TEXT          NOT NULL OPTIONS(matches = 'Kanton'),
+  year   BIGINT        NOT NULL OPTIONS(matches = 'Jahr', from = 'header'),
+  amount DECIMAL(12,2)          OPTIONS(matches = 'Umsatz', from = 'cells')
+) WITH (files = 'revenue_*.csv');
+SQL
+tdy fit revenue.tdy.sql
+tdy query "SELECT * FROM dataset('revenue.tdy.sql') ORDER BY year, canton"
+```
+
+```
+revenue: 2 file(s) match, 3 declared column(s)
+
+  revenue_2022.csv         fits      canton<-"Kanton"  year<-the header of 2 columns  amount<-the cells of 2 columns
+      note: not unpivoted, and in no declared column: "Total" — their header cells do not read as `year` (BIGINT)
+      note: unit not checked: `amount` has 3 values here; comparing its unit with the pile's takes 5
+      note: unit not checked: `year` has 4 values here; comparing its unit with the pile's takes 5
+  revenue_2023.csv         fits      canton<-"Kanton"  year<-"Jahr"  amount<-"Umsatz"
+      note: unit not checked: `amount` has 2 values here; comparing its unit with the pile's takes 5
+      note: unit not checked: `year` has 2 values here; comparing its unit with the pile's takes 5
+
+2 of 2 file(s) fit `revenue`.
+wrote revenue.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('revenue.tdy.sql')"
++--------+------+--------+
+| canton | year | amount |
++--------+------+--------+
+| BE     | 2021 | 80.00  |
+| ZH     | 2021 | 100.00 |
+| BE     | 2022 |        |
+| ZH     | 2022 | 120.00 |
+| GE     | 2023 | 50.00  |
+| ZH     | 2023 | 150.00 |
++--------+------+--------+
+```
+
+The declaration is a fallback: `revenue_2023.csv` has both columns by name
+and is read as it always was. For `revenue_2022.csv` the planner writes an
+`unpivot` into the sidecar, and what it can check, it checks:
+
+- **Which columns are unpivoted**: the header cells no declared column claims
+  that read as the key's type. `Total` does not read as a `BIGINT`, so it is
+  left out, and the note under the member says so. For a key that is text,
+  where every header cell reads, list them: `OPTIONS(from = 'header', keys =
+  'Q1, Q2, Q3, Q4')` — required on a `TEXT` key, optional on any other. A
+  listed key is matched as written (`q1` is not `Q1`, and is left out with the
+  same note).
+- **No key twice**: two header cells that are the same year, or the same date
+  spelt two ways, are refused; unpivoted they would be two rows with nothing
+  to say which holds the value.
+- **Every cell under them** reads as the value column's type, or the gap names
+  the column and the row. A blank cell is a row with a NULL, never a dropped
+  row; under a `NOT NULL` value column it is refused.
+- **At least two** such columns. One is a column under another name.
+
+What it cannot check is that the cells are `amount` and not some other
+measure — a costs export in the same layout would fit. The declaration is your
+statement that the files this target names hold that measure. Without it the
+planner never unpivots, and the gap names the option:
+
+```
+  `year` (BIGINT): no column of this file binds
+    looked for "year", "Jahr"
+    the file has ["Kanton", "2021", "2022", "Total"]
+    but 2 header cell(s) read as BIGINT: "2021", "2022"
+    If this file is laid out wide — one column per `year` — declare the reading:
+      year BIGINT OPTIONS(from = 'header')
+      and OPTIONS(from = 'cells') on the column the cells under them hold.
+    If one of the file's columns supplies it instead, say so with OPTIONS(matches = '…').
+```
+
+As with `epoch`, the declaration authorises the planner's reading and no
+other: an `unpivot` in a member's sidecar under a target that does not declare
+it for those two columns waits for `--accept`. Under the declaration the header
+is also looked for where it is: a row of years below a title block, or cut off
+from its table by a blank row, is found when it spells one of your other
+columns (`Kanton`) and is the only row that does. The planner takes one shape
+step and only this one. A header in two rows (`2024` over `Q1`), a transposed
+report and a long file under a wide target are still a sidecar written by hand.
 
 If any member cannot be fitted, **no lock is written at all**. A dataset that
 silently omits the months that did not fit is exactly the failure this is

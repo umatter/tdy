@@ -200,12 +200,16 @@ pub struct SourceBinding {
     /// member's spec opens it with a `pointer`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pointer: Option<String>,
+    /// `header` or `cells` when the column is one an `unpivot` makes: it has
+    /// no file column, and `source` is then a description, not a header cell.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unpivot: Option<&'static str>,
 }
 
 /// One reason a member does not fit, with every field a caller could act on.
 #[derive(Debug, Serialize)]
 pub struct Problem {
-    /// no_candidate | long_form | ambiguous | untypable | ambiguous_separator |
+    /// no_candidate | long_form | wide | ambiguous | untypable | ambiguous_separator |
     /// ambiguous_format | collides | nothing_at_pointer | ambiguous_frame | contradicts | error
     pub kind: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -288,9 +292,10 @@ fn problem_of_gap(g: &Gap) -> Problem {
             want: Some(want.clone()),
             tried: tried.clone(),
             header: header.clone(),
-            long_form: long_form.clone(),
+            long_form: long_form.as_deref().map(str::to_string),
             ..base
         },
+        Gap::Wide { .. } => Problem { kind: "wide".into(), ..base },
         Gap::Ambiguous { candidates, .. } => Problem {
             kind: "ambiguous".into(),
             choices: candidates.iter().map(|(i, n)| format!("{n} (column {})", i + 1)).collect(),
@@ -417,7 +422,7 @@ impl Unit {
     /// this spec *does* read rather than as lines nothing reads.
     fn whole_file_notes(&self) -> Vec<String> {
         let mut ns: Vec<String> =
-            self.notes.iter().filter(|n| !is_dropped_note(n)).cloned().collect();
+            self.notes.iter().filter(|n| !is_dropped_note(n) && !n.starts_with(SEVERAL_SHEETS)).cloned().collect();
         ns.extend(self.dropped.iter().map(read_anyway_note));
         ns
     }
@@ -439,6 +444,17 @@ impl Unit {
     }
 }
 
+/// Which sheet a unit's split at blank rows reads.
+enum SheetHint {
+    /// Whatever the file itself says: its one sheet, or the member's own.
+    Ask,
+    /// This sheet, though the member stays plain.
+    Read(String),
+    /// No split at all: the file is refused by `fit`, and a block of some
+    /// other sheet must not fit in its place.
+    NoSplit,
+}
+
 /// The members a pile's files resolve to, in lock order: a workbook whose
 /// sheets fit becomes one unit per fitting sheet, everything else is one
 /// unit for the file; a unit whose file or sheet holds several tables
@@ -457,14 +473,29 @@ pub fn expand_units(
     excluded_files: &[(String, String)],
 ) -> Result<Vec<Unit>> {
     // (member, notes, the sheet a plain member's split should read)
-    let mut sheet_units: Vec<(MemberRef, Vec<String>, Option<String>)> = Vec::new();
+    let mut sheet_units: Vec<(MemberRef, Vec<String>, SheetHint)> = Vec::new();
     for rel in rels {
         let p = dir.join(rel);
+        // A declared sheet is the only one read: no discovery, no expansion.
+        // A workbook that lacks it is split nowhere — its own sheet, split,
+        // could fit as a block and stand in for the one declared — and
+        // `fit` refuses it by name.
+        match crate::fit::declared_sheet(&p, target, limits) {
+            Some(crate::fit::DeclaredSheet::Read(s)) => {
+                sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), SheetHint::Read(s)));
+                continue;
+            }
+            Some(crate::fit::DeclaredSheet::Absent(_)) => {
+                sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), SheetHint::NoSplit));
+                continue;
+            }
+            None => {}
+        }
         match crate::fit::discover_sheets(&p, target, limits) {
             Ok(Some(d)) if d.fitting.len() >= 2 => {
                 let note = expansion_note(&d);
                 for sheet in &d.fitting {
-                    sheet_units.push((MemberRef::sheet(rel.clone(), sheet.clone()), vec![note.clone()], None));
+                    sheet_units.push((MemberRef::sheet(rel.clone(), sheet.clone()), vec![note.clone()], SheetHint::Ask));
                 }
             }
             // One sheet of several fits: the member stays plain (`fit`
@@ -472,11 +503,39 @@ pub fn expand_units(
             // without a name, no split ran at all and the sheet's banner
             // was read as data.
             Ok(Some(d)) if d.fitting.len() == 1 => {
-                sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), d.fitting.first().cloned()))
+                sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), SheetHint::Read(d.fitting[0].clone())))
+            }
+            // No sheet fits outright and exactly one holds a table that
+            // passes the gates with a question attached (a `total` line
+            // discarded beside it, or several blocks): that sheet is read,
+            // and the split below gives the member its windows and their
+            // reviews. Refusing it left a workbook whose only table needs
+            // one ruling with no member to rule on. Two such sheets stay a
+            // refusal: nothing says which is meant.
+            Ok(Some(d)) if d.fitting.is_empty() && d.reviewable.len() == 1 => {
+                let sheet = d.reviewable[0].clone();
+                let note = format!(
+                    "{ONLY_SHEET}{sheet:?}, one of {} sheets — that sheet is read, and its \
+                     reading waits on review",
+                    d.total
+                );
+                sheet_units.push((MemberRef::file(rel.clone()), vec![note], SheetHint::Read(sheet)))
+            }
+            // Several such sheets: the refusal below is of the sniffer's
+            // sheet read whole, and would not otherwise say that tables
+            // were found.
+            Ok(Some(d)) if d.fitting.is_empty() && d.reviewable.len() >= 2 => {
+                let note = format!(
+                    "{SEVERAL_SHEETS}{} each hold a table that passes the gates with a review — \
+                     nothing says which is meant, so none is read. Declare the one that is this \
+                     dataset in the target: WITH (…, sheet = '<name>')",
+                    d.reviewable.iter().map(|s| format!("sheet {s:?}")).collect::<Vec<_>>().join(" and ")
+                );
+                sheet_units.push((MemberRef::file(rel.clone()), vec![note], SheetHint::Ask))
             }
             // One fitting sheet, none, a non-workbook, or an unreadable
             // file: a plain member, and `plan` says what is wrong.
-            _ => sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), None)),
+            _ => sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), SheetHint::Ask)),
         }
     }
 
@@ -490,8 +549,9 @@ pub fn expand_units(
     for (member, notes, fitting_sheet) in sheet_units {
         let p = dir.join(&member.path);
         let hint = match fitting_sheet {
-            Some(s) => Some(Some(s)),
-            None => crate::fit::region_read_hint(&p, member.sheet.as_deref(), limits),
+            SheetHint::Read(s) => Some(Some(s)),
+            SheetHint::Ask => crate::fit::region_read_hint(&p, member.sheet.as_deref(), limits),
+            SheetHint::NoSplit => None,
         };
         let region_sheet = hint.clone().flatten();
         let crate::fit::GatedRegions { regions, headed_unfit, header_like_data, adopted_over_data, used_start_row } = match hint {
@@ -743,6 +803,13 @@ fn is_read_anyway_note(n: &str) -> bool {
 /// How the note for a block whose promoted header reads like data begins.
 const LIKE_DATA_PREFIX: &str = "the split found a block at lines ";
 
+/// How the note opens on a workbook read through the one sheet whose table
+/// passes the gates only with a review ([`crate::fit::SheetDiscovery::reviewable`]).
+const ONLY_SHEET: &str = "the only table that passes the gates is on sheet ";
+
+/// And on a workbook with several of them, which is refused.
+const SEVERAL_SHEETS: &str = "no sheet fits outright, and ";
+
 /// Does this note name lines nothing read? [`dropped_note`]'s own shape.
 fn is_dropped_note(n: &str) -> bool {
     n.starts_with("a run of ") && n.ends_with("was not read")
@@ -766,6 +833,10 @@ fn shown_notes(m: &MemberReport) -> impl Iterator<Item = &String> {
                 || is_read_anyway_note(n)
                 || is_refusal_note(n)
                 || n.starts_with(LIKE_DATA_PREFIX)
+                || n.starts_with(ONLY_SHEET)
+                || n.starts_with(SEVERAL_SHEETS)
+                || n.starts_with(crate::fit::NOT_UNPIVOTED)
+                || n.starts_with(crate::fit::NOTES_UNDER)
                 || n.starts_with(crate::magnitude::UNCHECKED_PREFIX)
         })
 }
@@ -968,7 +1039,12 @@ pub async fn fit_pile(
 
     let total = units.len();
     for (index, u) in units.iter().enumerate() {
-        let (unit, unit_notes, window) = (&u.member, &u.notes, &u.window);
+        // The several-sheets note belongs to a refusal alone: a member
+        // that fits (a hand-written sidecar settled it) reads a sheet.
+        let several = u.notes.iter().find(|n| n.starts_with(SEVERAL_SHEETS)).cloned();
+        let kept_notes: Vec<String> =
+            u.notes.iter().filter(|n| !n.starts_with(SEVERAL_SHEETS)).cloned().collect();
+        let (unit, unit_notes, window) = (&u.member, &kept_notes, &u.window);
         let rel = &unit.path;
         let sheet = unit.sheet.as_deref();
         let region = unit.region;
@@ -1060,6 +1136,19 @@ pub async fn fit_pile(
                 }
             }
         }
+        // A tool-written unpivot under a declared wide reading is the
+        // declaration's own consequence over this file's header, and only a
+        // plan sees the header: `keys` gaining an entry the file has leaves a
+        // conforming sidecar that reads one column too few. Re-planned every
+        // fit; a person's sidecar is theirs and is held to conformance.
+        if target.wide().is_some()
+            && fresh.as_ref().is_some_and(|plan| {
+                plan.method == InferenceMethod::Heuristic
+                    && plan.spec.transforms.iter().any(|t| matches!(t, crate::spec::Transform::Unpivot { .. }))
+            })
+        {
+            fresh = None;
+        }
         if let Some(plan) = fresh {
             let manual = plan.method == InferenceMethod::Manual;
             let conforming = match plan.lock_id() {
@@ -1114,7 +1203,7 @@ pub async fn fit_pile(
                 let (unit_notes, unit_review) = if whole_file {
                     (u.whole_file_notes(), u.whole_file_reason())
                 } else {
-                    (u.notes.clone(), u.review.clone())
+                    (unit_notes.clone(), u.review.clone())
                 };
                 notes.extend(unit_notes);
                 let via = match plan.method {
@@ -1477,7 +1566,12 @@ pub async fn fit_pile(
                     sources: Vec::new(),
                     review: None,
                     accepted: false,
-                    notes: refused.into_iter().collect(),
+                    // What discovery found beside the refusal: tables on
+                    // several sheets, none of which was read.
+                    notes: refused
+                        .into_iter()
+                        .chain(several)
+                        .collect(),
                     problems: problems_of_error(&e),
                     proposals,
                     in_lock: false,
@@ -1764,10 +1858,28 @@ fn identity_for(
 }
 
 /// Declared column -> the file column that supplies it.
+///
+/// The two columns an `unpivot` makes have no file column: one is the header
+/// cells of the unpivoted columns and the other the cells under them, and
+/// naming the transform's own output (`jahr<-"jahr"`) would read as a column
+/// the file has.
 fn bindings(spec: &ParseSpec) -> Vec<SourceBinding> {
+    let unpivot = spec.transforms.iter().find_map(|t| match t {
+        crate::spec::Transform::Unpivot { value_columns, variable_name, value_name, .. } => {
+            Some((value_columns.len(), variable_name, value_name))
+        }
+        _ => None,
+    });
     spec.columns
         .iter()
-        .map(|c| SourceBinding { column: c.name.clone(), source: c.source_name().to_string(), pointer: c.pointer.clone() })
+        .map(|c| {
+            let (source, unpivot) = match unpivot {
+                Some((n, key, _)) if c.source_name() == key => (format!("the header of {n} columns"), Some("header")),
+                Some((n, _, value)) if c.source_name() == value => (format!("the cells of {n} columns"), Some("cells")),
+                _ => (c.source_name().to_string(), None),
+            };
+            SourceBinding { column: c.name.clone(), source, pointer: c.pointer.clone(), unpivot }
+        })
         .collect()
 }
 
@@ -1841,7 +1953,11 @@ pub fn render_pile_text(r: &PileReport) -> String {
                 let sources: Vec<String> = m
                     .sources
                     .iter()
-                    .map(|s| format!("{}<-{:?}{}", s.column, s.source, s.pointer.as_deref().unwrap_or("")))
+                    .map(|s| match s.unpivot {
+                        // Not a header cell of the file, so not quoted as one.
+                        Some(_) => format!("{}<-{}", s.column, s.source),
+                        None => format!("{}<-{:?}{}", s.column, s.source, s.pointer.as_deref().unwrap_or("")),
+                    })
                     .collect();
                 let word = match (m.review.is_some(), m.accepted) {
                     (true, true) => "accepted",

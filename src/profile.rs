@@ -533,7 +533,7 @@ fn count_lines(path: &Path, limits: Limits) -> Result<u64> {
 /// The frame's framing half: its transforms up to and including the last
 /// `transpose`/`skip_rows`/`promote_header` — the same split
 /// `engine::apply_spec_transforms` makes — and nothing after.
-fn framing_of(spec: &ParseSpec) -> ParseSpec {
+pub(crate) fn framing_of(spec: &ParseSpec) -> ParseSpec {
     let k = spec
         .transforms
         .iter()

@@ -1687,3 +1687,246 @@ fn padded_title_lines_in_text_are_skipped_like_a_sheet_s() {
         assert!(q.contains(&format!("| report.csv#{n} | 3 | {w} | 6 ")), "{q}");
     }
 }
+
+const UMSATZ_TARGET: &str = "CREATE TABLE t (datum DATE NOT NULL, region TEXT NOT NULL, \
+                             betrag DECIMAL(10,2) NOT NULL) WITH (files = 'book.xlsx');";
+
+/// A workbook of three sheets whose one table sits over a recap block: read
+/// whole the recap is no date, read as its block the recap is a table-shaped
+/// run nothing reads — a person's question. No sheet fits outright, and the
+/// workbook used to be refused with a gap report and nothing to accept (the
+/// corpus's `ttb_brewery_state`). The one sheet that asks is read, and the
+/// member waits on that question.
+#[test]
+fn the_one_sheet_whose_table_needs_a_ruling_is_read_with_its_review() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_review_sheet.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    let t = dir.path().join("t.tdy.sql");
+    std::fs::write(&t, UMSATZ_TARGET).unwrap();
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}{}", String::from_utf8_lossy(&out.stderr));
+    assert!(text.contains("REVIEW"), "{text}");
+    assert!(text.contains("the only table that passes the gates is on sheet \"Umsatz\", one of 3 sheets"), "{text}");
+    assert!(text.contains("REVIEW: a run of 2 line(s) at lines 6–7 was not read"), "{text}");
+
+    // Unaccepted, the dataset is refused.
+    let sql = format!("SELECT count(*) FROM dataset('{}')", t.display());
+    let q = tdy(&["query", &sql]);
+    assert!(!q.status.success(), "{}", String::from_utf8_lossy(&q.stdout));
+
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql", "--accept", "book.xlsx"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let q = query(&t, "SELECT count(*) AS n, sum(betrag) AS s FROM DS");
+    assert!(q.contains("| 3 | 600.00 |"), "{q}");
+}
+
+/// Two such sheets: nothing says which is meant, so neither is read — and
+/// the refusal says that tables were found, and where.
+#[test]
+fn two_sheets_that_each_need_a_ruling_are_refused_by_name() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_review_two_sheets.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    std::fs::write(dir.path().join("t.tdy.sql"), UMSATZ_TARGET).unwrap();
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!out.status.success(), "{text}");
+    assert!(text.contains("GAP"), "{text}");
+    assert!(
+        text.contains("no sheet fits outright, and sheet \"Umsatz 2024\" and sheet \"Umsatz 2025\" each hold a table"),
+        "{text}"
+    );
+    assert!(!dir.path().join("t.tdy.lock").exists());
+}
+
+/// A positional target binds a headerless block by position alone, so a
+/// sheet is never read on a block's say-so under one: the workbook is
+/// refused as before.
+#[test]
+fn a_positional_target_reads_no_sheet_on_a_block_that_asks() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_review_sheet.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    std::fs::write(
+        dir.path().join("t.tdy.sql"),
+        "CREATE TABLE t (col_1 DATE NOT NULL, col_2 TEXT NOT NULL, col_3 DECIMAL(10,2) NOT NULL) \
+         WITH (files = 'book.xlsx');",
+    )
+    .unwrap();
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!out.status.success(), "{text}");
+    assert!(!text.contains("the only table that passes the gates"), "{text}");
+}
+
+fn umsatz_sheet_target(dir: &Path, sheet: &str) -> PathBuf {
+    let t = dir.join("t.tdy.sql");
+    std::fs::write(&t, UMSATZ_TARGET.replace("files = 'book.xlsx'", &format!("files = 'book.xlsx', sheet = '{sheet}'")))
+        .unwrap();
+    t
+}
+
+/// The declaration that settles two sheets that each need a ruling: `sheet`
+/// names the one read. The other is not a candidate, and the member asks
+/// only its own sheet's question.
+#[test]
+fn a_declared_sheet_is_the_one_read() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_review_two_sheets.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    let t = umsatz_sheet_target(dir.path(), "Umsatz 2025");
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}{}", String::from_utf8_lossy(&out.stderr));
+    assert!(text.contains("book.xlsx ") && !text.contains("book.xlsx#"), "one plain member: {text}");
+    assert!(text.contains("REVIEW: a run of 2 line(s) at lines 6–7 was not read"), "{text}");
+    assert!(!text.contains("no sheet fits outright"), "{text}");
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql", "--accept", "book.xlsx"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let q = query(&t, "SELECT count(*) AS n, sum(betrag) AS s FROM DS");
+    assert!(q.contains("| 3 | 1200.00 |"), "{q}");
+
+    // Naming the other sheet is another dataset: the old plan is not reused.
+    let t = umsatz_sheet_target(dir.path(), "Umsatz 2024");
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql", "--accept", "book.xlsx"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let q = query(&t, "SELECT count(*) AS n, sum(betrag) AS s FROM DS");
+    assert!(q.contains("| 3 | 600.00 |"), "{q}");
+}
+
+/// A workbook with no sheet of the declared name is refused, naming the
+/// sheets it has — also a one-sheet workbook, whose sheet would otherwise
+/// be read without anyone having named it.
+#[test]
+fn a_workbook_without_the_declared_sheet_is_refused_naming_its_sheets() {
+    for (fx, sheets) in [
+        ("regions_review_two_sheets.xlsx", "\"Umsatz 2024\", \"Umsatz 2025\""),
+        ("regions_three.xlsx", ""),
+    ] {
+        let dir = tempfile::TempDir::new().unwrap();
+        std::fs::copy(fixture(fx), dir.path().join("book.xlsx")).unwrap();
+        umsatz_sheet_target(dir.path(), "Umsatz");
+        let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(!out.status.success(), "{fx}: {text}");
+        assert!(text.contains("declares sheet = 'Umsatz', and book.xlsx has no sheet by that name"), "{fx}: {text}");
+        assert!(text.contains(sheets), "{fx}: {text}");
+        assert!(!text.contains("book.xlsx#"), "{fx}: no block stands in: {text}");
+    }
+}
+
+/// Two sheets that both fit outright become two members; with `sheet`
+/// declared, one plain member reads that sheet and the other is not listed.
+#[test]
+fn a_declared_sheet_stops_sheet_expansion() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_banner.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    let t = banner_target(dir.path(), "*.xlsx");
+    let sql = std::fs::read_to_string(&t).unwrap();
+    std::fs::write(&t, sql.replace("provenance = 'true'", "provenance = 'true', sheet = 'Bottles'")).unwrap();
+    let out = tdy(&["fit", t.to_str().unwrap()]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}{}", String::from_utf8_lossy(&out.stderr));
+    assert!(!text.contains("book.xlsx#"), "{text}");
+    let q = query(&t, "SELECT _member, count(*) AS n, sum(y2008) AS a FROM DS GROUP BY 1");
+    assert!(q.contains("| book.xlsx | 5 | 3000 |"), "{q}");
+}
+
+/// The declaration is enforced: a sidecar edited to read the other sheet is
+/// refused by the query (an edit after acceptance), and marked hand-written
+/// it contradicts the target at the fit.
+#[test]
+fn a_sidecar_reading_another_sheet_than_declared_contradicts() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_review_two_sheets.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    let t = umsatz_sheet_target(dir.path(), "Umsatz 2025");
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql", "--accept", "book.xlsx"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let sc = dir.path().join("book.xlsx.tdy.toml");
+    let text = std::fs::read_to_string(&sc).unwrap();
+    assert!(text.contains("sheet_name = \"Umsatz 2025\""), "{text}");
+    std::fs::write(&sc, text.replace("sheet_name = \"Umsatz 2025\"", "sheet_name = \"Umsatz 2024\"")).unwrap();
+
+    let sql = format!("SELECT sum(betrag) FROM dataset('{}')", t.display());
+    let q = tdy(&["query", &sql]);
+    assert!(!q.status.success(), "{}", String::from_utf8_lossy(&q.stdout));
+
+    // Marked hand-written, the fit proves it and says the same.
+    let text = std::fs::read_to_string(&sc).unwrap();
+    std::fs::write(&sc, text.replace("method = \"heuristic\"", "method = \"manual\"")).unwrap();
+    let out = tdy_in(dir.path(), &["validate", "book.xlsx", "--stamp"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!out.status.success(), "{text}");
+    assert!(text.contains("CONTRADICTS") && text.contains("declares sheet = 'Umsatz 2025'"), "{text}");
+}
+
+fn notes_under_pile(dir: &Path, ext: &str, columns: &str) -> PathBuf {
+    std::fs::copy(fixture(&format!("regions_notes_under.{ext}")), dir.join(format!("u.{ext}"))).unwrap();
+    let t = dir.join("t.tdy.sql");
+    std::fs::write(&t, format!("CREATE TABLE t ({columns}) WITH (files = 'u.{ext}');")).unwrap();
+    t
+}
+
+/// Notes directly under the table, no blank row between: the split has
+/// nothing to split at, and `Quelle: Buchhaltung` is no date. The trailing
+/// run of one-cell rows is cut from the first one the plan cannot read, with
+/// a note — and the row above it that holds only its date stays a row.
+#[test]
+fn notes_directly_under_the_table_are_not_read() {
+    for ext in ["csv", "xlsx"] {
+        let dir = tempfile::TempDir::new().unwrap();
+        let t = notes_under_pile(dir.path(), ext, "datum DATE NOT NULL, region TEXT, betrag DECIMAL(10,2)");
+        let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success(), "{ext}: {text}{}", String::from_utf8_lossy(&out.stderr));
+        assert!(!text.contains("REVIEW"), "{ext}: {text}");
+        assert!(
+            text.contains(
+                "note: notes under the table: the last 2 row(s) hold one cell each, and the first of them \
+                 (\"Quelle: Buchhaltung\") cannot be read as the column it sits in"
+            ),
+            "{ext}: {text}"
+        );
+        let q = query(&t, "SELECT count(*) AS n, count(betrag) AS b, sum(betrag) AS s, max(datum) AS d FROM DS");
+        assert!(q.contains("| 4 | 3 | 600.00 | 2025-01-26 |"), "{ext}: {q}");
+
+        // The refit reuses the plan and still says what it does not read.
+        let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && text.contains("note: notes under the table"), "{ext}: {text}");
+    }
+}
+
+/// The cut is a fallback for a plan that fails on values, never a cleaning
+/// step: under a first column declared TEXT every line reads, so nothing is
+/// cut and nothing is said to have been.
+#[test]
+fn a_frame_that_fits_as_it_stands_loses_no_trailing_row() {
+    for ext in ["csv", "xlsx"] {
+        let dir = tempfile::TempDir::new().unwrap();
+        let t = notes_under_pile(dir.path(), ext, "datum TEXT NOT NULL, region TEXT, betrag DECIMAL(10,2)");
+        let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success(), "{ext}: {text}{}", String::from_utf8_lossy(&out.stderr));
+        assert!(!text.contains("notes under the table"), "{ext}: {text}");
+        let q = query(&t, "SELECT count(*) AS n FROM DS");
+        assert!(q.contains("| 6 |"), "{ext}: {q}");
+    }
+}
+
+/// Cutting the notes cures only the notes. A column that fails above them
+/// (amounts with decimals under BIGINT) leaves the file refused, and the
+/// report is the uncut frame's.
+#[test]
+fn a_failure_above_the_notes_is_still_a_refusal() {
+    for ext in ["csv", "xlsx"] {
+        let dir = tempfile::TempDir::new().unwrap();
+        notes_under_pile(dir.path(), ext, "datum DATE NOT NULL, region TEXT, betrag BIGINT");
+        let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(!out.status.success(), "{ext}: {text}");
+        assert!(text.contains("GAP") && text.contains("`betrag` (BIGINT)"), "{ext}: {text}");
+        assert!(!text.contains("notes under the table"), "{ext}: {text}");
+        assert!(!dir.path().join("t.tdy.lock").exists());
+    }
+}

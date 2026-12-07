@@ -136,6 +136,8 @@ pub fn draft_target_opts(files: &[PathBuf], base: Option<&Path>, limits: Limits,
     let mut files_ok: BTreeSet<String> = BTreeSet::new();
     // One line per file that turned out to hold several stacked tables.
     let mut split_files: Vec<String> = Vec::new();
+    // Files whose header is period labels over a first column of names.
+    let mut wide_files: Vec<String> = Vec::new();
 
     // Root-object JSON documents, held until the whole pile has been seen:
     // which reading drafts them is a question about the pile (below).
@@ -363,6 +365,9 @@ pub fn draft_target_opts(files: &[PathBuf], base: Option<&Path>, limits: Limits,
                 continue;
             }
         };
+        if spec.notes.iter().any(|n| n.contains(crate::sniff::WIDE_LAYOUT)) {
+            wide_files.push(label.clone());
+        }
         file_sets.push((label.clone(), spec.columns.iter().map(|c| c.name.clone()).collect()));
         record_columns(
             &mut columns,
@@ -471,6 +476,24 @@ pub fn draft_target_opts(files: &[PathBuf], base: Option<&Path>, limits: Limits,
         for note in split_files.iter().chain(&json_notes) {
             out.push_str(&format!("-- NOTE: {note}\n"));
         }
+    }
+    // The draft never chooses a shape: one column per period is what these
+    // files hold, and that is what is drafted. It says what the other
+    // declaration would be, since only a person knows the cells' measure.
+    if !wide_files.is_empty() {
+        let shown: Vec<&str> = wide_files.iter().take(5).map(String::as_str).collect();
+        let more = wide_files.len().saturating_sub(shown.len());
+        out.push_str(&format!(
+            "--\n-- NOTE: {} file(s) are laid out wide — period labels across the header, one column\n\
+             -- each ({}{}). They are drafted as they stand. For one row per period instead,\n\
+             -- replace those columns with two and declare the reading, naming what the cells\n\
+             -- hold (no file says):\n\
+             --     period BIGINT        OPTIONS(from = 'header'),\n\
+             --     value  DECIMAL(18,2) OPTIONS(from = 'cells')\n",
+            wide_files.len(),
+            shown.join(", "),
+            if more > 0 { format!(", … {more} more") } else { String::new() },
+        ));
     }
     // A directory is not a dataset. When the files' column sets barely
     // overlap, the union target below would demand every column of every
