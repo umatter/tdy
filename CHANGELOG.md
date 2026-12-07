@@ -28,13 +28,21 @@ Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
   or more fields make the member wait for `--accept`; two rows that both read
   as the header are refused, naming them. In a file split at blank rows, a
   year header cut off from its table by a blank row is adopted by that block.
+- **`WITH (sheet = '<name>')` on a target names the one sheet a workbook is
+  read from.** No other sheet is a candidate, so a workbook whose sheets each
+  hold the declared table (one per measure, say) is read through the one
+  declared instead of being expanded into a member per sheet or refused. The
+  name is matched as written; a workbook without that sheet is refused,
+  listing the sheets it has, and a member that is not a workbook is
+  unaffected. The declaration is enforced — a sidecar reading another sheet
+  CONTRADICTS — and is part of the lock's fingerprint.
 - A workbook with several sheets whose one table needs a ruling is no longer
   refused. When no sheet fits outright and exactly one holds a table that
   passes the gates with a question (a recap or a second table beside it that
   is not read, or several stacked tables), that sheet is read under a target
   that binds by name; the member names the sheet in a note and waits for
   `--accept`. Two or more such sheets are still refused, and the refusal now
-  names them.
+  names them and the `sheet` option that settles it.
 - A declared wide reading is enforced: a sidecar whose `unpivot` takes a
   column the declaration does not make a key CONTRADICTS, and tdy's own
   unpivot plans are re-planned at every `tdy fit`, so an edit to `keys` takes

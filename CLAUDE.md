@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1117 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1122 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -266,6 +266,22 @@ line would not reproduce it, since the sniffer's whole-sheet frame cuts that as 
 sheet fits outright. The solar workbook's LevelTen sheet fits from the 44-sheet original; ttb does
 not, because all three of its sheets hold the layout (three measures). The workbook sweep is
 unchanged: 19 plain, 15 expanded, none refused.
+
+**A target can declare the sheet (2026-12-07).** `WITH (sheet = 'NAME')` — `Target::sheet`,
+matched as written, refused empty, hashed into `target_hash` only when set. It is what settles
+several sheets that each produce the table, and it was chosen over making each such sheet a
+member with a review: those reviews ask about dropped lines, and nobody would be asked whether
+three measures belong in one column. `fit::declared_sheet` is the one answer: `None` for no
+declaration or a file that is not a workbook (the option says nothing about a CSV in the same
+pile), `Read(name)`, or `Absent` — a refusal listing the workbook's sheets, also for a one-sheet
+workbook under another name. `fit()` reads the declared sheet through `fit_sheet` with no
+elimination; `expand_units` asks before `discover_sheets`, so nothing is expanded, and a workbook
+lacking the sheet gets `SheetHint::NoSplit` — split, a block of its own sheet could fit and stand
+in for the declared one. `conform` enforces it (`Mismatch::Sheet`: an Excel extraction whose
+`sheet_name` is not the declared one, unset included), which is also what makes tdy's own
+sidecars re-plan when the declaration changes. Tried on ttb: `sheet = 'Taxable Bottles and Cans'`
+gives 612 rows, sum equal to a Python pass, one review for the `total` line. `draft` never writes
+it.
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

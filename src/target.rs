@@ -357,6 +357,14 @@ pub struct Target {
     /// Where a member's plan is kept: its sidecar (the default) or the lock.
     /// Not part of `target_hash` — see [`PlanStore`].
     pub plans: PlanStore,
+    /// `sheet = 'NAME'`: in a workbook, the table is on the sheet of exactly
+    /// this name, and that is the only sheet read. It settles what no
+    /// elimination can: several sheets that each produce the declared table
+    /// (one per measure, say) and only one is this dataset. A workbook
+    /// without such a sheet is refused naming the sheets it has; a member
+    /// that is not a workbook is unaffected. Enforced by `conform`, and part
+    /// of `target_hash` when set.
+    pub sheet: Option<String>,
 }
 
 impl Target {
@@ -614,6 +622,7 @@ impl Target {
             decimal_separator: None,
             provenance: false,
             plans: PlanStore::default(),
+            sheet: None,
         };
         // A target is hand-written and merge-conflict-prone. Two settings of
         // one option is a contradiction, and last-one-wins would resolve it
@@ -757,6 +766,16 @@ impl Target {
                     }
                 }
             }
+            "sheet" => {
+                // As written: a sheet name is a name, and ` Q1` is another
+                // sheet than `Q1` to the workbook that holds both.
+                if text.is_empty() {
+                    return Err("sheet = '' names no sheet; write the sheet's name as the \
+                                workbook spells it, or remove the option"
+                        .to_string());
+                }
+                self.sheet = Some(text);
+            }
             "verify" => {
                 self.verify = match text.to_ascii_lowercase().as_str() {
                     "full" => Verify::Full,
@@ -767,7 +786,7 @@ impl Target {
             other => {
                 return Err(format!(
                     "unknown WITH option `{other}`. Known options: files, exclude, match, \
-                     date_order, verify, timezone, decimal_separator, provenance, plans."
+                     date_order, verify, timezone, decimal_separator, provenance, plans, sheet."
                 ))
             }
         }
@@ -1090,6 +1109,20 @@ mod tests {
     }
 
     const MIN: &str = "CREATE TABLE s (a TEXT) WITH (files = 'x.csv')";
+
+    /// `sheet` names the one sheet read, as the workbook spells it: kept as
+    /// written, refused empty, refused twice.
+    #[test]
+    fn a_target_can_declare_the_sheet() {
+        assert_eq!(t(MIN).sheet, None);
+        let named = t("CREATE TABLE s (a TEXT) WITH (files = 'x.xlsx', sheet = ' Umsatz 2025')");
+        assert_eq!(named.sheet.as_deref(), Some(" Umsatz 2025"));
+        let e = Target::parse("CREATE TABLE s (a TEXT) WITH (files = 'x.xlsx', sheet = '')").unwrap_err();
+        assert!(format!("{e:#}").contains("names no sheet"), "{e:#}");
+        let e = Target::parse("CREATE TABLE s (a TEXT) WITH (files = 'x.xlsx', sheet = 'a', sheet = 'b')")
+            .unwrap_err();
+        assert!(format!("{e:#}").contains("`sheet` is set more than once"), "{e:#}");
+    }
 
     /// A target binds by name when any column is named other than `col_N`,
     /// or says which header cells it reads (`matches`). A draft of a

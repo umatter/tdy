@@ -273,6 +273,12 @@ pub fn target_hash(t: &Target) -> String {
     if t.provenance {
         h.update(b"\x1fprovenance");
     }
+    // Which sheet is read is which table is read. Hashed only when declared,
+    // so no existing lock moves.
+    if let Some(s) = &t.sheet {
+        h.update(b"\x1fsheet\x1e");
+        h.update(s.as_bytes());
+    }
     format!("b3:{}", h.finalize().to_hex())
 }
 
@@ -1161,6 +1167,9 @@ mod tests {
         // And the table-level one moves the hash both ways.
         assert_ne!(h(date, date, ""), h(date, date, ", provenance = 'true'"), "provenance");
         assert_eq!(h(date, date, ""), h(date, date, ", provenance = 'false'"), "provenance off is absent");
+        // Which sheet is read is which table is read.
+        assert_ne!(h(date, date, ""), h(date, date, ", sheet = 'Q1'"), "sheet");
+        assert_ne!(h(date, date, ", sheet = 'Q1'"), h(date, date, ", sheet = 'Q2'"), "sheet name");
     }
 
     fn plan() -> crate::spec::ParseSpec {

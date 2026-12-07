@@ -798,6 +798,7 @@ tdy keeps its work does not.
 | `date_order` | `'dmy'`, `'mdy'`, `'ymd'` | none | which reading wins when a date's two readings disagree | yes |
 | `decimal_separator` | `'.'`, `','` | none | which character is the decimal point in these files | yes |
 | `timezone` | a fixed offset (`'+02:00'`, `'UTC'`) | none | the offset every `TIMESTAMP WITH TIME ZONE` column carries | yes |
+| `sheet` | a sheet name, as the workbook spells it | none | in a workbook, the one sheet that holds the table; a workbook without it is refused | yes |
 | `verify` | `'full'`, `'head'` | `'full'` | how much of a member is read to prove its values | yes |
 | `provenance` | `'true'`, `'false'` | `'false'` | add `_member` and `_row` to what `dataset()` returns | yes |
 | `plans` | `'sidecars'`, `'lock'` | `'sidecars'` | where each member's plan is kept — see below | **no** |

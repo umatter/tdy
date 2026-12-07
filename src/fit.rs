@@ -472,6 +472,9 @@ impl std::fmt::Display for FitError {
                      fix: write the {field} you mean into the sidecar ([spec.extraction] \
                      {settings}) and mark it method = \"manual\""
                 )?;
+                if field == "sheet_name" {
+                    writeln!(f, "  or declare it for every workbook of the dataset, in the target: WITH (…, sheet = '<name>')")?;
+                }
                 Ok(())
             }
             FitError::Rejected(m) => {
@@ -615,7 +618,15 @@ pub fn propose(path: &Path, target: &Target, limits: Limits) -> Result<Vec<Propo
 
 /// Plan a spec for `path` that lands on `target`.
 pub fn fit(path: &Path, target: &Target, limits: Limits) -> Result<Fitted, FitError> {
-    let mut fitted = fit_frames(path, target, limits)?;
+    let mut fitted = match declared_sheet(path, target, limits) {
+        Some(DeclaredSheet::Read(s)) => {
+            let mut f = fit_sheet(path, &s, target, limits)?;
+            f.spec.notes.push(format!("sheet {s:?} is read, as the target declares (sheet = '{s}')"));
+            f
+        }
+        Some(DeclaredSheet::Absent(e)) => return Err(e),
+        None => fit_frames(path, target, limits)?,
+    };
     if let Some(reason) = empty_array_reason(&fitted.spec, path, limits) {
         fitted.review = Some(match fitted.review.take() {
             Some(prev) => format!("{prev}; {reason}"),
@@ -623,6 +634,33 @@ pub fn fit(path: &Path, target: &Target, limits: Limits) -> Result<Fitted, FitEr
         });
     }
     Ok(fitted)
+}
+
+/// What a target's `sheet` option says about one file.
+pub enum DeclaredSheet {
+    /// The workbook has the sheet: it is the one read.
+    Read(String),
+    /// The workbook has no sheet by that name; the refusal names those it has.
+    Absent(FitError),
+}
+
+/// The declared sheet as it applies to `path`: `None` when the target
+/// declares none or the file is not a workbook, which the option does not
+/// speak about. No elimination runs under a declaration — the other sheets
+/// are not candidates, whatever they would produce.
+pub fn declared_sheet(path: &Path, target: &Target, limits: Limits) -> Option<DeclaredSheet> {
+    let want = target.sheet.as_ref()?;
+    let shapes = crate::engine::excel_sheet_shapes(path, limits).ok()?;
+    Some(if shapes.iter().any(|sh| sh.name == *want) {
+        DeclaredSheet::Read(want.clone())
+    } else {
+        DeclaredSheet::Absent(FitError::Unreadable(anyhow::anyhow!(
+            "the target declares sheet = '{want}', and {} has no sheet by that name. Its sheets: {}. \
+             A sheet name is matched as written; exclude the file, or change the declaration",
+            path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+            shapes.iter().map(|sh| format!("{:?}", sh.name)).collect::<Vec<_>>().join(", ")
+        )))
+    })
 }
 
 /// The review reason a document read as one record carries when it holds an

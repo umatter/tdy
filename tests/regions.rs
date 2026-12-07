@@ -1757,3 +1757,105 @@ fn a_positional_target_reads_no_sheet_on_a_block_that_asks() {
     assert!(!out.status.success(), "{text}");
     assert!(!text.contains("the only table that passes the gates"), "{text}");
 }
+
+fn umsatz_sheet_target(dir: &Path, sheet: &str) -> PathBuf {
+    let t = dir.join("t.tdy.sql");
+    std::fs::write(&t, UMSATZ_TARGET.replace("files = 'book.xlsx'", &format!("files = 'book.xlsx', sheet = '{sheet}'")))
+        .unwrap();
+    t
+}
+
+/// The declaration that settles two sheets that each need a ruling: `sheet`
+/// names the one read. The other is not a candidate, and the member asks
+/// only its own sheet's question.
+#[test]
+fn a_declared_sheet_is_the_one_read() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_review_two_sheets.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    let t = umsatz_sheet_target(dir.path(), "Umsatz 2025");
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}{}", String::from_utf8_lossy(&out.stderr));
+    assert!(text.contains("book.xlsx ") && !text.contains("book.xlsx#"), "one plain member: {text}");
+    assert!(text.contains("REVIEW: a run of 2 line(s) at lines 6–7 was not read"), "{text}");
+    assert!(!text.contains("no sheet fits outright"), "{text}");
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql", "--accept", "book.xlsx"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let q = query(&t, "SELECT count(*) AS n, sum(betrag) AS s FROM DS");
+    assert!(q.contains("| 3 | 1200.00 |"), "{q}");
+
+    // Naming the other sheet is another dataset: the old plan is not reused.
+    let t = umsatz_sheet_target(dir.path(), "Umsatz 2024");
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql", "--accept", "book.xlsx"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let q = query(&t, "SELECT count(*) AS n, sum(betrag) AS s FROM DS");
+    assert!(q.contains("| 3 | 600.00 |"), "{q}");
+}
+
+/// A workbook with no sheet of the declared name is refused, naming the
+/// sheets it has — also a one-sheet workbook, whose sheet would otherwise
+/// be read without anyone having named it.
+#[test]
+fn a_workbook_without_the_declared_sheet_is_refused_naming_its_sheets() {
+    for (fx, sheets) in [
+        ("regions_review_two_sheets.xlsx", "\"Umsatz 2024\", \"Umsatz 2025\""),
+        ("regions_three.xlsx", ""),
+    ] {
+        let dir = tempfile::TempDir::new().unwrap();
+        std::fs::copy(fixture(fx), dir.path().join("book.xlsx")).unwrap();
+        umsatz_sheet_target(dir.path(), "Umsatz");
+        let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(!out.status.success(), "{fx}: {text}");
+        assert!(text.contains("declares sheet = 'Umsatz', and book.xlsx has no sheet by that name"), "{fx}: {text}");
+        assert!(text.contains(sheets), "{fx}: {text}");
+        assert!(!text.contains("book.xlsx#"), "{fx}: no block stands in: {text}");
+    }
+}
+
+/// Two sheets that both fit outright become two members; with `sheet`
+/// declared, one plain member reads that sheet and the other is not listed.
+#[test]
+fn a_declared_sheet_stops_sheet_expansion() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_banner.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    let t = banner_target(dir.path(), "*.xlsx");
+    let sql = std::fs::read_to_string(&t).unwrap();
+    std::fs::write(&t, sql.replace("provenance = 'true'", "provenance = 'true', sheet = 'Bottles'")).unwrap();
+    let out = tdy(&["fit", t.to_str().unwrap()]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}{}", String::from_utf8_lossy(&out.stderr));
+    assert!(!text.contains("book.xlsx#"), "{text}");
+    let q = query(&t, "SELECT _member, count(*) AS n, sum(y2008) AS a FROM DS GROUP BY 1");
+    assert!(q.contains("| book.xlsx | 5 | 3000 |"), "{q}");
+}
+
+/// The declaration is enforced: a sidecar edited to read the other sheet is
+/// refused by the query (an edit after acceptance), and marked hand-written
+/// it contradicts the target at the fit.
+#[test]
+fn a_sidecar_reading_another_sheet_than_declared_contradicts() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_review_two_sheets.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    let t = umsatz_sheet_target(dir.path(), "Umsatz 2025");
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql", "--accept", "book.xlsx"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let sc = dir.path().join("book.xlsx.tdy.toml");
+    let text = std::fs::read_to_string(&sc).unwrap();
+    assert!(text.contains("sheet_name = \"Umsatz 2025\""), "{text}");
+    std::fs::write(&sc, text.replace("sheet_name = \"Umsatz 2025\"", "sheet_name = \"Umsatz 2024\"")).unwrap();
+
+    let sql = format!("SELECT sum(betrag) FROM dataset('{}')", t.display());
+    let q = tdy(&["query", &sql]);
+    assert!(!q.status.success(), "{}", String::from_utf8_lossy(&q.stdout));
+
+    // Marked hand-written, the fit proves it and says the same.
+    let text = std::fs::read_to_string(&sc).unwrap();
+    std::fs::write(&sc, text.replace("method = \"heuristic\"", "method = \"manual\"")).unwrap();
+    let out = tdy_in(dir.path(), &["validate", "book.xlsx", "--stamp"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!out.status.success(), "{text}");
+    assert!(text.contains("CONTRADICTS") && text.contains("declares sheet = 'Umsatz 2025'"), "{text}");
+}

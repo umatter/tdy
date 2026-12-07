@@ -329,6 +329,13 @@ unpivoted the wrong columns would still conform.
    — and would union ttb's three measures into one column for whoever accepts
    three "were those lines data?" questions without noticing the sheets
    differ. Not built.
+   **Ruled 2026-12-07: the target names the sheet instead.**
+   `WITH (sheet = '<name>')` makes that sheet the only one read, in every
+   workbook of the pile; one without it is refused, listing its sheets. It is
+   enforced by `conform` and part of `target_hash`. The ttb original under
+   `sheet = 'Taxable Bottles and Cans'`: 612 rows, sum equal to a Python
+   pass, one review (the `total` line). An exact name only; a pile whose
+   workbooks name the sheet differently needs a pattern, not built.
 
 ## 9. The corpus count
 

@@ -57,6 +57,9 @@ pub enum Mismatch {
     /// (`pointer`) and the spec reads it from somewhere else, or from the
     /// value whole. Same Arrow type, different values — enforced, as `epoch`.
     Pointer { column: String, declared: String, got: Option<String> },
+    /// The target declares which sheet of a workbook holds the table
+    /// (`sheet`) and the spec reads another, or names none.
+    Sheet { declared: String, got: Option<String> },
 }
 
 impl Mismatch {
@@ -99,6 +102,15 @@ impl Mismatch {
                 match got {
                     Some(g) => format!("with epoch = '{g}'"),
                     None => "with no epoch".to_string(),
+                }
+            ),
+            Mismatch::Sheet { declared, got } => format!(
+                "the target declares sheet = '{declared}', the spec reads {}. A declared \
+                 reading is enforced, not advised: read that sheet (sheet_name = \"{declared}\"), \
+                 or change the declaration",
+                match got {
+                    Some(g) => format!("sheet {g:?}"),
+                    None => "a sheet it does not name".to_string(),
                 }
             ),
             Mismatch::Pointer { column, declared, got } => format!(
@@ -181,6 +193,11 @@ pub fn conforms(spec: &ParseSpec, target: &Target) -> Result<(), Vec<Mismatch>> 
 /// of that name must read it exactly so. Still no I/O: both are declarations.
 fn readings(spec: &ParseSpec, target: &Target) -> Vec<Mismatch> {
     let mut out = epochs(spec, target);
+    if let (Some(declared), crate::spec::Extraction::Excel { sheet_name, .. }) = (&target.sheet, &spec.extraction) {
+        if sheet_name.as_ref() != Some(declared) {
+            out.push(Mismatch::Sheet { declared: declared.clone(), got: sheet_name.clone() });
+        }
+    }
     out.extend(
         crate::fit::wide_contradiction(spec, target)
             .map(|(column, why)| Mismatch::Wide { column, why }),

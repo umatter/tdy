@@ -444,6 +444,17 @@ impl Unit {
     }
 }
 
+/// Which sheet a unit's split at blank rows reads.
+enum SheetHint {
+    /// Whatever the file itself says: its one sheet, or the member's own.
+    Ask,
+    /// This sheet, though the member stays plain.
+    Read(String),
+    /// No split at all: the file is refused by `fit`, and a block of some
+    /// other sheet must not fit in its place.
+    NoSplit,
+}
+
 /// The members a pile's files resolve to, in lock order: a workbook whose
 /// sheets fit becomes one unit per fitting sheet, everything else is one
 /// unit for the file; a unit whose file or sheet holds several tables
@@ -462,14 +473,29 @@ pub fn expand_units(
     excluded_files: &[(String, String)],
 ) -> Result<Vec<Unit>> {
     // (member, notes, the sheet a plain member's split should read)
-    let mut sheet_units: Vec<(MemberRef, Vec<String>, Option<String>)> = Vec::new();
+    let mut sheet_units: Vec<(MemberRef, Vec<String>, SheetHint)> = Vec::new();
     for rel in rels {
         let p = dir.join(rel);
+        // A declared sheet is the only one read: no discovery, no expansion.
+        // A workbook that lacks it is split nowhere — its own sheet, split,
+        // could fit as a block and stand in for the one declared — and
+        // `fit` refuses it by name.
+        match crate::fit::declared_sheet(&p, target, limits) {
+            Some(crate::fit::DeclaredSheet::Read(s)) => {
+                sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), SheetHint::Read(s)));
+                continue;
+            }
+            Some(crate::fit::DeclaredSheet::Absent(_)) => {
+                sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), SheetHint::NoSplit));
+                continue;
+            }
+            None => {}
+        }
         match crate::fit::discover_sheets(&p, target, limits) {
             Ok(Some(d)) if d.fitting.len() >= 2 => {
                 let note = expansion_note(&d);
                 for sheet in &d.fitting {
-                    sheet_units.push((MemberRef::sheet(rel.clone(), sheet.clone()), vec![note.clone()], None));
+                    sheet_units.push((MemberRef::sheet(rel.clone(), sheet.clone()), vec![note.clone()], SheetHint::Ask));
                 }
             }
             // One sheet of several fits: the member stays plain (`fit`
@@ -477,7 +503,7 @@ pub fn expand_units(
             // without a name, no split ran at all and the sheet's banner
             // was read as data.
             Ok(Some(d)) if d.fitting.len() == 1 => {
-                sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), d.fitting.first().cloned()))
+                sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), SheetHint::Read(d.fitting[0].clone())))
             }
             // No sheet fits outright and exactly one holds a table that
             // passes the gates with a question attached (a `total` line
@@ -493,7 +519,7 @@ pub fn expand_units(
                      reading waits on review",
                     d.total
                 );
-                sheet_units.push((MemberRef::file(rel.clone()), vec![note], Some(sheet)))
+                sheet_units.push((MemberRef::file(rel.clone()), vec![note], SheetHint::Read(sheet)))
             }
             // Several such sheets: the refusal below is of the sniffer's
             // sheet read whole, and would not otherwise say that tables
@@ -501,15 +527,15 @@ pub fn expand_units(
             Ok(Some(d)) if d.fitting.is_empty() && d.reviewable.len() >= 2 => {
                 let note = format!(
                     "{SEVERAL_SHEETS}{} each hold a table that passes the gates with a review — \
-                     nothing says which is meant, so none is read. One such sheet in the workbook \
-                     is read; for more, a sidecar naming `sheet_name` and `range` settles it",
+                     nothing says which is meant, so none is read. Declare the one that is this \
+                     dataset in the target: WITH (…, sheet = '<name>')",
                     d.reviewable.iter().map(|s| format!("sheet {s:?}")).collect::<Vec<_>>().join(" and ")
                 );
-                sheet_units.push((MemberRef::file(rel.clone()), vec![note], None))
+                sheet_units.push((MemberRef::file(rel.clone()), vec![note], SheetHint::Ask))
             }
             // One fitting sheet, none, a non-workbook, or an unreadable
             // file: a plain member, and `plan` says what is wrong.
-            _ => sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), None)),
+            _ => sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), SheetHint::Ask)),
         }
     }
 
@@ -523,8 +549,9 @@ pub fn expand_units(
     for (member, notes, fitting_sheet) in sheet_units {
         let p = dir.join(&member.path);
         let hint = match fitting_sheet {
-            Some(s) => Some(Some(s)),
-            None => crate::fit::region_read_hint(&p, member.sheet.as_deref(), limits),
+            SheetHint::Read(s) => Some(Some(s)),
+            SheetHint::Ask => crate::fit::region_read_hint(&p, member.sheet.as_deref(), limits),
+            SheetHint::NoSplit => None,
         };
         let region_sheet = hint.clone().flatten();
         let crate::fit::GatedRegions { regions, headed_unfit, header_like_data, adopted_over_data, used_start_row } = match hint {
