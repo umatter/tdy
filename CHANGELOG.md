@@ -2,6 +2,20 @@
 
 Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
 
+## Unreleased
+
+### Security
+
+- **calamine 0.40 and serde_json 1.0.157, for three RustSec advisories.**
+  A crafted `.xls`, `.xlsb` or `.ods` could make calamine's parsers panic or
+  allocate without bound (RUSTSEC-2026-0628, fixed in 0.39). serde_json's two
+  (RUSTSEC-2026-0649, -0650) concern `RawValue`, which tdy does not use.
+
+### Changed
+
+- **The minimum supported Rust is 1.89** (was 1.88): the patched calamine
+  requires it.
+
 ## 0.4.1 — 2026-12-01
 
 ### Security
