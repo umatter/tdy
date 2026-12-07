@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1114 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1117 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -252,6 +252,20 @@ the adopted window is reframed before `ends_on_run` is asked. That reads the cor
 `total` and footnotes dropped runs, five `2015**` headers left out with the note). The
 three-sheet original is still refused: `discover_sheets` admits no sheet with a table-shaped
 dropped run, and the whole-sheet reading meets the footnotes.
+
+**A sheet that needs a ruling (2026-12-07).** `discover_sheets` still admits a sheet only when
+nothing rests on a judgement, but it now also lists `reviewable`: sheets, under a by-name target,
+with one passing block beside a table-shaped dropped run, or several passing blocks. In
+`expand_units`, no fitting sheet and exactly one reviewable one makes that sheet the plain
+member's `region_sheet`; the split then gives it its windows and reviews as for a one-sheet
+workbook, plus a shown note (`report::ONLY_SHEET`). Two or more are refused as before, the member
+carrying `report::SEVERAL_SHEETS` naming them — a note that belongs to the refusal only, so it is
+stripped where a member fits (a hand-written sidecar naming `sheet_name` and `range` settles it).
+The fixtures are `regions_review_sheet.xlsx` and `regions_review_two_sheets.xlsx`; a lone `Total`
+line would not reproduce it, since the sniffer's whole-sheet frame cuts that as a tail and the
+sheet fits outright. The solar workbook's LevelTen sheet fits from the 44-sheet original; ttb does
+not, because all three of its sheets hold the layout (three measures). The workbook sweep is
+unchanged: 19 plain, 15 expanded, none refused.
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

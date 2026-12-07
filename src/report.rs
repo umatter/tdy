@@ -422,7 +422,7 @@ impl Unit {
     /// this spec *does* read rather than as lines nothing reads.
     fn whole_file_notes(&self) -> Vec<String> {
         let mut ns: Vec<String> =
-            self.notes.iter().filter(|n| !is_dropped_note(n)).cloned().collect();
+            self.notes.iter().filter(|n| !is_dropped_note(n) && !n.starts_with(SEVERAL_SHEETS)).cloned().collect();
         ns.extend(self.dropped.iter().map(read_anyway_note));
         ns
     }
@@ -478,6 +478,34 @@ pub fn expand_units(
             // was read as data.
             Ok(Some(d)) if d.fitting.len() == 1 => {
                 sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), d.fitting.first().cloned()))
+            }
+            // No sheet fits outright and exactly one holds a table that
+            // passes the gates with a question attached (a `total` line
+            // discarded beside it, or several blocks): that sheet is read,
+            // and the split below gives the member its windows and their
+            // reviews. Refusing it left a workbook whose only table needs
+            // one ruling with no member to rule on. Two such sheets stay a
+            // refusal: nothing says which is meant.
+            Ok(Some(d)) if d.fitting.is_empty() && d.reviewable.len() == 1 => {
+                let sheet = d.reviewable[0].clone();
+                let note = format!(
+                    "{ONLY_SHEET}{sheet:?}, one of {} sheets — that sheet is read, and its \
+                     reading waits on review",
+                    d.total
+                );
+                sheet_units.push((MemberRef::file(rel.clone()), vec![note], Some(sheet)))
+            }
+            // Several such sheets: the refusal below is of the sniffer's
+            // sheet read whole, and would not otherwise say that tables
+            // were found.
+            Ok(Some(d)) if d.fitting.is_empty() && d.reviewable.len() >= 2 => {
+                let note = format!(
+                    "{SEVERAL_SHEETS}{} each hold a table that passes the gates with a review — \
+                     nothing says which is meant, so none is read. One such sheet in the workbook \
+                     is read; for more, a sidecar naming `sheet_name` and `range` settles it",
+                    d.reviewable.iter().map(|s| format!("sheet {s:?}")).collect::<Vec<_>>().join(" and ")
+                );
+                sheet_units.push((MemberRef::file(rel.clone()), vec![note], None))
             }
             // One fitting sheet, none, a non-workbook, or an unreadable
             // file: a plain member, and `plan` says what is wrong.
@@ -748,6 +776,13 @@ fn is_read_anyway_note(n: &str) -> bool {
 /// How the note for a block whose promoted header reads like data begins.
 const LIKE_DATA_PREFIX: &str = "the split found a block at lines ";
 
+/// How the note opens on a workbook read through the one sheet whose table
+/// passes the gates only with a review ([`crate::fit::SheetDiscovery::reviewable`]).
+const ONLY_SHEET: &str = "the only table that passes the gates is on sheet ";
+
+/// And on a workbook with several of them, which is refused.
+const SEVERAL_SHEETS: &str = "no sheet fits outright, and ";
+
 /// Does this note name lines nothing read? [`dropped_note`]'s own shape.
 fn is_dropped_note(n: &str) -> bool {
     n.starts_with("a run of ") && n.ends_with("was not read")
@@ -771,6 +806,8 @@ fn shown_notes(m: &MemberReport) -> impl Iterator<Item = &String> {
                 || is_read_anyway_note(n)
                 || is_refusal_note(n)
                 || n.starts_with(LIKE_DATA_PREFIX)
+                || n.starts_with(ONLY_SHEET)
+                || n.starts_with(SEVERAL_SHEETS)
                 || n.starts_with(crate::fit::NOT_UNPIVOTED)
                 || n.starts_with(crate::magnitude::UNCHECKED_PREFIX)
         })
@@ -974,7 +1011,12 @@ pub async fn fit_pile(
 
     let total = units.len();
     for (index, u) in units.iter().enumerate() {
-        let (unit, unit_notes, window) = (&u.member, &u.notes, &u.window);
+        // The several-sheets note belongs to a refusal alone: a member
+        // that fits (a hand-written sidecar settled it) reads a sheet.
+        let several = u.notes.iter().find(|n| n.starts_with(SEVERAL_SHEETS)).cloned();
+        let kept_notes: Vec<String> =
+            u.notes.iter().filter(|n| !n.starts_with(SEVERAL_SHEETS)).cloned().collect();
+        let (unit, unit_notes, window) = (&u.member, &kept_notes, &u.window);
         let rel = &unit.path;
         let sheet = unit.sheet.as_deref();
         let region = unit.region;
@@ -1133,7 +1175,7 @@ pub async fn fit_pile(
                 let (unit_notes, unit_review) = if whole_file {
                     (u.whole_file_notes(), u.whole_file_reason())
                 } else {
-                    (u.notes.clone(), u.review.clone())
+                    (unit_notes.clone(), u.review.clone())
                 };
                 notes.extend(unit_notes);
                 let via = match plan.method {
@@ -1496,7 +1538,12 @@ pub async fn fit_pile(
                     sources: Vec::new(),
                     review: None,
                     accepted: false,
-                    notes: refused.into_iter().collect(),
+                    // What discovery found beside the refusal: tables on
+                    // several sheets, none of which was read.
+                    notes: refused
+                        .into_iter()
+                        .chain(several)
+                        .collect(),
                     problems: problems_of_error(&e),
                     proposals,
                     in_lock: false,

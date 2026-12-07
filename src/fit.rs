@@ -797,6 +797,13 @@ pub struct SheetDiscovery {
     pub fitting: Vec<String>,
     /// The rest, in the same order: could not be framed, or did not fit.
     pub rejected: Vec<String>,
+    /// Those of `rejected` that hold a table which passes the gates but whose
+    /// reading is a person's to confirm: several blocks pass, or one does and
+    /// something table-shaped was discarded beside it. Only under a target
+    /// that binds by name — a positional one is passed by a footnote block.
+    /// The pile reads such a sheet, with its reviews, when it is the only
+    /// one and no sheet fits outright; alone it never makes a sheet "fit".
+    pub reviewable: Vec<String>,
 }
 
 /// Ask a workbook which of its sheets pass the gates against `target`,
@@ -818,6 +825,7 @@ pub fn discover_sheets(
     }
     let mut fitting = Vec::new();
     let mut rejected = Vec::new();
+    let mut reviewable = Vec::new();
     for sh in &shapes {
         // A sheet that cannot even be framed (empty, say) is rejected here;
         // `total` still counts it, because "of 3 sheets, only one produces
@@ -828,31 +836,37 @@ pub fn discover_sheets(
             rejected.push(sh.name.clone());
             continue;
         };
-        let passes = open
+        let whole = open
             .frame_whole(limits)
             .ok()
             .map(|d| fit_framed(path, target, limits, d, Rigour::Gates).is_ok())
-            .unwrap_or(false)
-            // A sheet that is one table under a banner fits only through its
-            // block: the whole sheet's frame binds `col_N`, the block's binds
-            // the header. It is still that sheet's table, so the sheet
-            // passes, and `expand_units` finds the block again — but only
-            // when the block is proved by elimination (exactly one passes,
-            // nothing table-shaped discarded). Sheet expansion asks nobody,
-            // so it must not rest on a split that itself waits on a person:
-            // admitting a sheet whenever *some* block passed let a footnote
-            // block bind a positional target and made a member of it.
-            || {
-                let g = gate_sheet(path, &open, target, limits).regions;
-                g.windows.len() == 1 && g.table_shaped().next().is_none()
-            };
+            .unwrap_or(false);
+        // A sheet that is one table under a banner fits only through its
+        // block: the whole sheet's frame binds `col_N`, the block's binds
+        // the header. It is still that sheet's table, so the sheet
+        // passes, and `expand_units` finds the block again — but only
+        // when the block is proved by elimination (exactly one passes,
+        // nothing table-shaped discarded). Sheet expansion asks nobody,
+        // so it must not rest on a split that itself waits on a person:
+        // admitting a sheet whenever *some* block passed let a footnote
+        // block bind a positional target and made a member of it.
+        let (passes, asks) = if whole {
+            (true, false)
+        } else {
+            let g = gate_sheet(path, &open, target, limits).regions;
+            let proved = g.windows.len() == 1 && g.table_shaped().next().is_none();
+            (proved, !proved && !g.windows.is_empty() && target.names_a_column())
+        };
         if passes {
             fitting.push(sh.name.clone())
         } else {
+            if asks {
+                reviewable.push(sh.name.clone());
+            }
             rejected.push(sh.name.clone())
         }
     }
-    Ok(Some(SheetDiscovery { total: shapes.len(), fitting, rejected }))
+    Ok(Some(SheetDiscovery { total: shapes.len(), fitting, rejected, reviewable }))
 }
 
 /// Fit one named sheet of a workbook, fully.

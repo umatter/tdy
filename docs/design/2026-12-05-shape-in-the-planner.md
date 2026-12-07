@@ -323,6 +323,12 @@ unpivoted the wrong columns would still conform.
    `2024 Q1`, which reads as no single key. Two `from = 'header'` columns with
    a split is the natural extension and is D1's "two steps". Out of this page;
    the taxonomy measured 94 of 3,712 CSVs with such headers.
+8. **Several sheets that each need a ruling.** One is read (§9.3, Gap A);
+   two or more are refused, naming them. Making each a sheet member with its
+   review, as several fitting sheets become members, would let `exclude` pick
+   — and would union ttb's three measures into one column for whoever accepts
+   three "were those lines data?" questions without noticing the sheets
+   differ. Not built.
 
 ## 9. The corpus count
 
@@ -434,6 +440,17 @@ What it shows:
   A sheet with a `total` line or a second table is therefore not a candidate,
   and the workbook is read as its ranked sheet, whole. Two of the eight stop
   here though the same sheet alone fits with the right question asked.
+  **Built 2026-12-07**, narrowly: when no sheet fits outright and exactly one
+  holds a table that passes the gates with a question attached, under a
+  target that binds by name, that sheet is read and the member carries the
+  split's review and a note naming the sheet (`SheetDiscovery::reviewable`).
+  The LevelTen sheet now fits from the 44-sheet original (60 rows, sum equal
+  to a Python pass, one review). The ttb original is still refused, and
+  rightly by this rule: all three of its sheets hold the same layout — three
+  different measures — so three sheets ask and nothing says which is meant;
+  the refusal now names them. A hand-written sidecar naming `sheet_name` and
+  `range` reads one. Open: whether several such sheets should become sheet
+  members, each with its review, as several fitting sheets do (§8).
 - **Gap B: footnotes directly under the table, no blank row between.** The
   split has nothing to split at and the footnote is a value that does not
   type. Today that is a sidecar with `skip_rows` and a `tail`. Two of the

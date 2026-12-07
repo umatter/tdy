@@ -168,6 +168,22 @@ FIXTURES  (all in testdata/, named regions_*)
    gives three region members, as the same layout on a sheet does. Ground
    truth: 300 / 600 / 900 workers, 6 actors each.
 
+16. regions_review_sheet.xlsx / regions_review_two_sheets.xlsx
+   A workbook whose one table needs a ruling: sheet `Info` (a column of
+   remarks), sheet `Umsatz` (`Datum | Region | Betrag` over three rows, a
+   blank row, then two recap rows, `Anteil Ost | 31.7%` and `Anteil West |
+   33.3%`) and sheet `Inhalt` (a list of the sheets). Read whole, `Anteil
+   Ost` is no date; read as its block, the recap is a table-shaped run
+   nothing reads, which is a person's question. (A lone `Total` line would
+   not do: the sniffer's whole-sheet frame cuts it as a tail and the sheet
+   fits outright.)
+   No sheet fits outright, so before 2026-12-07 the workbook was refused
+   with nothing to accept (the corpus's `ttb_brewery_state` and the solar
+   workbook's LevelTen sheet). Now the one such sheet is read and the member
+   carries the review. Ground truth: 3 rows, 600.00. `…_two_sheets` has that layout on two sheets
+   (`Umsatz 2024`, `Umsatz 2025`): two sheets ask, nothing says which is
+   meant, and the workbook is still refused.
+
 Ground truth summary: regions_three.csv/.xlsx -> [{0,4},{5,9},{10,14}],
 sums 600.00 / 1500.00 / 900.00; regions_titled.csv -> [{3,7}];
 regions_three_offset.xlsx -> same windows and sums as regions_three.xlsx;
@@ -180,6 +196,8 @@ regions_banner_notes.xlsx -> one plain member, 1500/1550/1600;
 regions_statetable.xlsx -> one plain member read whole, 10 rows, 32816265;
 regions_two_statetables.{xlsx,csv} -> two members, 3012640/965 and 3032000/1024;
 regions_{footnoted,three}_sheets.xlsx -> drafted whole, both sheets fit;
+regions_review_sheet.xlsx -> one plain member reading sheet Umsatz, review, 600.00;
+regions_review_two_sheets.xlsx -> refused, both sheets named;
 regions_padded_titles.csv -> three members, 300/600/900 workers, 6 actors each.
 """
 import os
@@ -645,6 +663,38 @@ def build_regions_several_sheets():
     save_workbook(wb, "regions_three_sheets.xlsx", "two sheets laid out as regions_three.xlsx")
 
 
+def review_sheet(ws, factor):
+    ws.append(["Datum", "Region", "Betrag"])
+    for d, r, b in BLOCK1:
+        ws.append([d, r, f"{float(b) * factor:.2f}"])
+    ws.append([])
+    ws.append(["Anteil Ost", "31.7%"])
+    ws.append(["Anteil West", "33.3%"])
+
+
+def build_regions_review_sheets():
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Info"
+    for line in ("Umsatz nach Region", "Quelle: Buchhaltung", "Stand: 31.01.2025", "Alle Angaben in CHF"):
+        ws.append([line])
+    ws = wb.create_sheet("Umsatz")
+    review_sheet(ws, 1)
+    ws = wb.create_sheet("Inhalt")
+    for i, name in enumerate(("Info", "Umsatz", "Inhalt"), 1):
+        ws.append([i, name])
+    save_workbook(wb, "regions_review_sheet.xlsx", "one sheet of three holds a table over a recap; read with a review, 600.00")
+
+    wb = Workbook()
+    for i, (title, factor) in enumerate((("Umsatz 2024", 1), ("Umsatz 2025", 2))):
+        ws = wb.active if i == 0 else wb.create_sheet()
+        ws.title = title
+        review_sheet(ws, factor)
+    save_workbook(wb, "regions_review_two_sheets.xlsx", "two sheets each a table over a recap; refused")
+
+
 def build_regions_padded_titles_csv():
     lines = []
     for k in range(3):
@@ -676,6 +726,7 @@ def main():
     build_regions_two_statetables()
     build_regions_several_sheets()
     build_regions_padded_titles_csv()
+    build_regions_review_sheets()
     print("\nground truth: regions_three.{csv,xlsx} -> [{0,4},{5,9},{10,14}], "
           "sums 600.00/1500.00/900.00; regions_titled.csv -> [{3,7}]; "
           "regions_three_offset.xlsx -> same sums, used range starts at C5; "

@@ -28,6 +28,13 @@ Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
   or more fields make the member wait for `--accept`; two rows that both read
   as the header are refused, naming them. In a file split at blank rows, a
   year header cut off from its table by a blank row is adopted by that block.
+- A workbook with several sheets whose one table needs a ruling is no longer
+  refused. When no sheet fits outright and exactly one holds a table that
+  passes the gates with a question (a recap or a second table beside it that
+  is not read, or several stacked tables), that sheet is read under a target
+  that binds by name; the member names the sheet in a note and waits for
+  `--accept`. Two or more such sheets are still refused, and the refusal now
+  names them.
 - A declared wide reading is enforced: a sidecar whose `unpivot` takes a
   column the declaration does not make a key CONTRADICTS, and tdy's own
   unpivot plans are re-planned at every `tdy fit`, so an edit to `keys` takes

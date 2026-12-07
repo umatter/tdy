@@ -1687,3 +1687,73 @@ fn padded_title_lines_in_text_are_skipped_like_a_sheet_s() {
         assert!(q.contains(&format!("| report.csv#{n} | 3 | {w} | 6 ")), "{q}");
     }
 }
+
+const UMSATZ_TARGET: &str = "CREATE TABLE t (datum DATE NOT NULL, region TEXT NOT NULL, \
+                             betrag DECIMAL(10,2) NOT NULL) WITH (files = 'book.xlsx');";
+
+/// A workbook of three sheets whose one table sits over a recap block: read
+/// whole the recap is no date, read as its block the recap is a table-shaped
+/// run nothing reads — a person's question. No sheet fits outright, and the
+/// workbook used to be refused with a gap report and nothing to accept (the
+/// corpus's `ttb_brewery_state`). The one sheet that asks is read, and the
+/// member waits on that question.
+#[test]
+fn the_one_sheet_whose_table_needs_a_ruling_is_read_with_its_review() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_review_sheet.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    let t = dir.path().join("t.tdy.sql");
+    std::fs::write(&t, UMSATZ_TARGET).unwrap();
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}{}", String::from_utf8_lossy(&out.stderr));
+    assert!(text.contains("REVIEW"), "{text}");
+    assert!(text.contains("the only table that passes the gates is on sheet \"Umsatz\", one of 3 sheets"), "{text}");
+    assert!(text.contains("REVIEW: a run of 2 line(s) at lines 6–7 was not read"), "{text}");
+
+    // Unaccepted, the dataset is refused.
+    let sql = format!("SELECT count(*) FROM dataset('{}')", t.display());
+    let q = tdy(&["query", &sql]);
+    assert!(!q.status.success(), "{}", String::from_utf8_lossy(&q.stdout));
+
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql", "--accept", "book.xlsx"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let q = query(&t, "SELECT count(*) AS n, sum(betrag) AS s FROM DS");
+    assert!(q.contains("| 3 | 600.00 |"), "{q}");
+}
+
+/// Two such sheets: nothing says which is meant, so neither is read — and
+/// the refusal says that tables were found, and where.
+#[test]
+fn two_sheets_that_each_need_a_ruling_are_refused_by_name() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_review_two_sheets.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    std::fs::write(dir.path().join("t.tdy.sql"), UMSATZ_TARGET).unwrap();
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!out.status.success(), "{text}");
+    assert!(text.contains("GAP"), "{text}");
+    assert!(
+        text.contains("no sheet fits outright, and sheet \"Umsatz 2024\" and sheet \"Umsatz 2025\" each hold a table"),
+        "{text}"
+    );
+    assert!(!dir.path().join("t.tdy.lock").exists());
+}
+
+/// A positional target binds a headerless block by position alone, so a
+/// sheet is never read on a block's say-so under one: the workbook is
+/// refused as before.
+#[test]
+fn a_positional_target_reads_no_sheet_on_a_block_that_asks() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::copy(fixture("regions_review_sheet.xlsx"), dir.path().join("book.xlsx")).unwrap();
+    std::fs::write(
+        dir.path().join("t.tdy.sql"),
+        "CREATE TABLE t (col_1 DATE NOT NULL, col_2 TEXT NOT NULL, col_3 DECIMAL(10,2) NOT NULL) \
+         WITH (files = 'book.xlsx');",
+    )
+    .unwrap();
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!out.status.success(), "{text}");
+    assert!(!text.contains("the only table that passes the gates"), "{text}");
+}
