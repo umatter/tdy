@@ -836,6 +836,7 @@ fn shown_notes(m: &MemberReport) -> impl Iterator<Item = &String> {
                 || n.starts_with(ONLY_SHEET)
                 || n.starts_with(SEVERAL_SHEETS)
                 || n.starts_with(crate::fit::NOT_UNPIVOTED)
+                || n.starts_with(crate::fit::NOTES_UNDER)
                 || n.starts_with(crate::magnitude::UNCHECKED_PREFIX)
         })
 }

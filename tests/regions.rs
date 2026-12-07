@@ -1859,3 +1859,74 @@ fn a_sidecar_reading_another_sheet_than_declared_contradicts() {
     assert!(!out.status.success(), "{text}");
     assert!(text.contains("CONTRADICTS") && text.contains("declares sheet = 'Umsatz 2025'"), "{text}");
 }
+
+fn notes_under_pile(dir: &Path, ext: &str, columns: &str) -> PathBuf {
+    std::fs::copy(fixture(&format!("regions_notes_under.{ext}")), dir.join(format!("u.{ext}"))).unwrap();
+    let t = dir.join("t.tdy.sql");
+    std::fs::write(&t, format!("CREATE TABLE t ({columns}) WITH (files = 'u.{ext}');")).unwrap();
+    t
+}
+
+/// Notes directly under the table, no blank row between: the split has
+/// nothing to split at, and `Quelle: Buchhaltung` is no date. The trailing
+/// run of one-cell rows is cut from the first one the plan cannot read, with
+/// a note — and the row above it that holds only its date stays a row.
+#[test]
+fn notes_directly_under_the_table_are_not_read() {
+    for ext in ["csv", "xlsx"] {
+        let dir = tempfile::TempDir::new().unwrap();
+        let t = notes_under_pile(dir.path(), ext, "datum DATE NOT NULL, region TEXT, betrag DECIMAL(10,2)");
+        let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success(), "{ext}: {text}{}", String::from_utf8_lossy(&out.stderr));
+        assert!(!text.contains("REVIEW"), "{ext}: {text}");
+        assert!(
+            text.contains(
+                "note: notes under the table: the last 2 row(s) hold one cell each, and the first of them \
+                 (\"Quelle: Buchhaltung\") cannot be read as the column it sits in"
+            ),
+            "{ext}: {text}"
+        );
+        let q = query(&t, "SELECT count(*) AS n, count(betrag) AS b, sum(betrag) AS s, max(datum) AS d FROM DS");
+        assert!(q.contains("| 4 | 3 | 600.00 | 2025-01-26 |"), "{ext}: {q}");
+
+        // The refit reuses the plan and still says what it does not read.
+        let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && text.contains("note: notes under the table"), "{ext}: {text}");
+    }
+}
+
+/// The cut is a fallback for a plan that fails on values, never a cleaning
+/// step: under a first column declared TEXT every line reads, so nothing is
+/// cut and nothing is said to have been.
+#[test]
+fn a_frame_that_fits_as_it_stands_loses_no_trailing_row() {
+    for ext in ["csv", "xlsx"] {
+        let dir = tempfile::TempDir::new().unwrap();
+        let t = notes_under_pile(dir.path(), ext, "datum TEXT NOT NULL, region TEXT, betrag DECIMAL(10,2)");
+        let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success(), "{ext}: {text}{}", String::from_utf8_lossy(&out.stderr));
+        assert!(!text.contains("notes under the table"), "{ext}: {text}");
+        let q = query(&t, "SELECT count(*) AS n FROM DS");
+        assert!(q.contains("| 6 |"), "{ext}: {q}");
+    }
+}
+
+/// Cutting the notes cures only the notes. A column that fails above them
+/// (amounts with decimals under BIGINT) leaves the file refused, and the
+/// report is the uncut frame's.
+#[test]
+fn a_failure_above_the_notes_is_still_a_refusal() {
+    for ext in ["csv", "xlsx"] {
+        let dir = tempfile::TempDir::new().unwrap();
+        notes_under_pile(dir.path(), ext, "datum DATE NOT NULL, region TEXT, betrag BIGINT");
+        let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(!out.status.success(), "{ext}: {text}");
+        assert!(text.contains("GAP") && text.contains("`betrag` (BIGINT)"), "{ext}: {text}");
+        assert!(!text.contains("notes under the table"), "{ext}: {text}");
+        assert!(!dir.path().join("t.tdy.lock").exists());
+    }
+}

@@ -184,6 +184,19 @@ FIXTURES  (all in testdata/, named regions_*)
    (`Umsatz 2024`, `Umsatz 2025`): two sheets ask, nothing says which is
    meant, and the workbook is still refused.
 
+17. regions_notes_under.csv / regions_notes_under.xlsx
+   Notes directly under the table, no blank row between, as official
+   statistics end a sheet: `Datum;Region;Betrag` over three rows, a fourth
+   row holding only its date (`26.01.2025`), then `Quelle: Buchhaltung` and
+   `Hinweis: Angaben in CHF, provisorisch` in the first column. The split
+   has nothing to split at, and read whole `Quelle: Buchhaltung` is no
+   date, so before 2026-12-07 the file was refused. Now `fit`, having failed
+   on values only, cuts the trailing run of one-cell rows from the first one
+   it cannot read: the two notes go, with a note naming them, and the row
+   that holds only a date stays a row. Under a target that declares the
+   first column TEXT nothing fails and nothing is cut. Ground truth: 4 rows,
+   3 amounts, 600.00.
+
 Ground truth summary: regions_three.csv/.xlsx -> [{0,4},{5,9},{10,14}],
 sums 600.00 / 1500.00 / 900.00; regions_titled.csv -> [{3,7}];
 regions_three_offset.xlsx -> same windows and sums as regions_three.xlsx;
@@ -198,7 +211,8 @@ regions_two_statetables.{xlsx,csv} -> two members, 3012640/965 and 3032000/1024;
 regions_{footnoted,three}_sheets.xlsx -> drafted whole, both sheets fit;
 regions_review_sheet.xlsx -> one plain member reading sheet Umsatz, review, 600.00;
 regions_review_two_sheets.xlsx -> refused, both sheets named;
-regions_padded_titles.csv -> three members, 300/600/900 workers, 6 actors each.
+regions_padded_titles.csv -> three members, 300/600/900 workers, 6 actors each;
+regions_notes_under.{csv,xlsx} -> 4 rows, 600.00, two note lines cut.
 """
 import os
 import re
@@ -709,6 +723,27 @@ def build_regions_padded_titles_csv():
     )
 
 
+NOTES_UNDER = ("Quelle: Buchhaltung", "Hinweis: Angaben in CHF, provisorisch")
+
+
+def build_regions_notes_under():
+    from openpyxl import Workbook
+
+    lines = csv_block(BLOCK1) + ["26.01.2025;;"] + list(NOTES_UNDER)
+    write_csv("regions_notes_under.csv", lines, "notes directly under the table; 4 rows, 600.00")
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Umsatz"
+    ws.append(["Datum", "Region", "Betrag"])
+    for d, r, b in BLOCK1:
+        ws.append([d, r, b])
+    ws.append(["26.01.2025"])
+    for line in NOTES_UNDER:
+        ws.append([line])
+    save_workbook(wb, "regions_notes_under.xlsx", "notes directly under the table; 4 rows, 600.00")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     build_regions_three_csv()
@@ -727,6 +762,7 @@ def main():
     build_regions_several_sheets()
     build_regions_padded_titles_csv()
     build_regions_review_sheets()
+    build_regions_notes_under()
     print("\nground truth: regions_three.{csv,xlsx} -> [{0,4},{5,9},{10,14}], "
           "sums 600.00/1500.00/900.00; regions_titled.csv -> [{3,7}]; "
           "regions_three_offset.xlsx -> same sums, used range starts at C5; "

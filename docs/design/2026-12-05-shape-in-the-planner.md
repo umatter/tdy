@@ -462,6 +462,14 @@ What it shows:
   split has nothing to split at and the footnote is a value that does not
   type. Today that is a sidecar with `skip_rows` and a `tail`. Two of the
   eight.
+  **Built 2026-12-07**: when a frame fails only on values that do not type,
+  the run of one-cell rows that ends the table is cut from the first row the
+  plan cannot read, if the whole plan then passes; the member carries a note
+  quoting that row and no review, as a one-cell run the split drops asks
+  nothing. A frame that fits as it stands is never cut. `WealthDistribution`
+  now fits (1,188 rows, sum equal to a Python pass). `Avg age priv FA` is
+  still refused: `.....` stands for a missing value there, and a target has
+  no option that declares a missing-value token.
 
 ## 10. What building step 1 changed
 

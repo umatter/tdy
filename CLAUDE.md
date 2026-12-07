@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1122 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1125 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -282,6 +282,27 @@ in for the declared one. `conform` enforces it (`Mismatch::Sheet`: an Excel extr
 sidecars re-plan when the declaration changes. Tried on ttb: `sheet = 'Taxable Bottles and Cans'`
 gives 612 rows, sum equal to a Python pass, one review for the `total` line. `draft` never writes
 it.
+
+**Notes directly under the table (2026-12-07)** — the design page's Gap B. Official statistics
+end a table with sources and footnotes in the first column and no blank row, so the split has
+nothing to split at and each note is a value that does not type. `fit_with_frame` is now a
+wrapper over `fit_one_frame` (the one-frame function, so the header search, the region gates and
+sheet elimination all get it): when the frame fails with **only** `Untypable` gaps,
+`trailing_one_cell_rows` reads the framed table once (`stream::framed_rows`, or the extraction
+without the blank-row drop, since `skip_rows` counts a sheet's blank rows and a blank row ends
+the run) for the run of rows that ends it, each holding exactly one cell under a table of two
+columns or more, at most 256. If the plan passes with the whole run cut, the smallest passing cut
+is found by halving — cutting more only removes failures — so the cut begins at a row the plan
+could not read and a key-only row above it that does read stays data. The spec gets a `skip_rows`
+tail and a note (`fit::NOTES_UNDER`, shown in the pile report) quoting the first line cut; **no
+review**, as a one-cell-per-row run dropped by the split asks nothing. It is a fallback, never a
+cleaning step: a frame that fits as it stands is not looked at, so notes under a TEXT first
+column are still rows with NULLs beside them (the sniffer's `trailing_prose_block` doubt is what
+says so for `messy()`; `fit` says nothing). A failure above the notes leaves the uncut frame's
+report. Prose holding the file's delimiter is two fields and is not cut. Fixtures:
+`regions_notes_under.{csv,xlsx}` (4 rows, 600.00). Corpus: `WealthDistribution` fits (1,188 rows,
+sum equal to a Python pass); the infrastructure workbook's `Avg age priv FA` is still refused for
+`.....` as a missing value, which no target option can declare yet.
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

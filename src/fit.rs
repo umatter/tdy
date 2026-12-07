@@ -2004,7 +2004,144 @@ fn binds_by_name(spec: &ParseSpec, target: &Target) -> bool {
 }
 
 /// [`fit_framed`], for exactly the frame given.
+/// What every note about lines cut as notes under the table begins with, so
+/// the pile report can show it.
+pub const NOTES_UNDER: &str = "notes under the table: ";
+
+/// The longest trailing run of one-cell rows that is looked at as notes. A
+/// longer one is a sparse table, not a legend.
+const NOTES_UNDER_MAX: usize = 256;
+
+/// Fit one frame; and when its only failures are values that do not type,
+/// try it once more without the notes that sit directly under the table.
+///
+/// Official statistics end a table with its sources and footnotes in the
+/// first column, no blank row between, so the split has nothing to split at
+/// and each note is a value that cannot be a percentile. The cut is narrow
+/// on purpose: only a run of rows that reaches the end of the table, each
+/// holding exactly one cell under a table of two columns or more, and it
+/// begins at the first of them that the plan cannot read — the smallest cut
+/// under which the whole plan passes. A last row holding only a key that
+/// does read stays data. Nothing is cut from a frame that fits as it
+/// stands, so a note under a TEXT column is still read as a row.
 fn fit_with_frame(
+    path: &Path,
+    target: &Target,
+    limits: Limits,
+    draft: ParseSpec,
+    rigour: Rigour,
+) -> Result<Fitted, FitError> {
+    let first = match fit_one_frame(path, target, limits, draft.clone(), rigour) {
+        Err(FitError::Gaps(g)) if g.iter().all(|g| matches!(g, Gap::Untypable { .. })) => FitError::Gaps(g),
+        other => return other,
+    };
+    let Some(run) = trailing_one_cell_rows(path, &draft, limits) else {
+        return Err(first);
+    };
+    let cut = |k: usize| fit_one_frame(path, target, limits, with_tail(&draft, k as u32), rigour);
+    let Ok(mut fitted) = cut(run.len()) else {
+        return Err(first);
+    };
+    // Cutting more can only remove failures, so the smallest passing cut is
+    // found by halving; the row it begins at is one the plan could not read.
+    let (mut lo, mut hi) = (1, run.len());
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        match cut(mid) {
+            Ok(f) => {
+                fitted = f;
+                hi = mid;
+            }
+            Err(_) => lo = mid + 1,
+        }
+    }
+    let note = format!(
+        "{NOTES_UNDER}the last {hi} row(s) hold one cell each, and the first of them (\"{}\") \
+         cannot be read as the column it sits in — they are not read",
+        run[run.len() - hi]
+    );
+    fitted.notes.push(note.clone());
+    fitted.spec.notes.push(note);
+    Ok(fitted)
+}
+
+/// `draft` with `k` more rows cut from the end of the table.
+fn with_tail(draft: &ParseSpec, k: u32) -> ParseSpec {
+    let mut spec = draft.clone();
+    match spec.transforms.iter_mut().find_map(|t| match t {
+        Transform::SkipRows { tail, .. } => Some(tail),
+        _ => None,
+    }) {
+        Some(tail) => *tail += k,
+        None => spec.transforms.insert(0, Transform::SkipRows { head: 0, tail: k }),
+    }
+    spec
+}
+
+/// The one filled cell of each row in the run of one-cell rows that ends the
+/// framed table, top to bottom (each shortened for a message). `None` when
+/// the table does not end in such a run, has a single column, is nothing but
+/// the run, or the run is longer than [`NOTES_UNDER_MAX`].
+fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Option<Vec<String>> {
+    if !matches!(draft.extraction, Extraction::Delimited { .. } | Extraction::Excel { .. })
+        || draft.transforms.iter().any(|t| matches!(t, Transform::Transpose {}))
+    {
+        return None;
+    }
+    struct Run {
+        cells: std::collections::VecDeque<String>,
+        len: usize,
+        above: bool,
+        wide: bool,
+    }
+    impl Run {
+        fn see(&mut self, row: &[String]) {
+            self.wide |= row.len() >= 2;
+            let mut filled = row.iter().filter(|c| !c.trim().is_empty());
+            match (filled.next(), filled.next()) {
+                (Some(only), None) => {
+                    self.len += 1;
+                    if self.cells.len() == NOTES_UNDER_MAX {
+                        self.cells.pop_front();
+                    }
+                    let short: String = only.trim().chars().take(60).collect();
+                    self.cells.push_back(short);
+                }
+                _ => {
+                    self.above = true;
+                    self.len = 0;
+                    self.cells.clear();
+                }
+            }
+        }
+    }
+    impl crate::stream::FramedSink for Run {
+        fn header(&mut self, header: &[String], _: &[String]) -> Result<()> {
+            self.wide |= header.len() >= 2;
+            Ok(())
+        }
+        fn row(&mut self, row: &[String]) -> Result<bool> {
+            self.see(row);
+            Ok(true)
+        }
+    }
+    let mut run = Run { cells: Default::default(), len: 0, above: false, wide: false };
+    let framing = crate::profile::framing_of(draft);
+    if crate::stream::enabled() && crate::stream::can_stream(&framing) {
+        crate::stream::framed_rows(&framing, path, limits, &mut run).ok()?;
+    } else {
+        // Without the blank-row drop: `skip_rows` counts the rows a sheet
+        // has, blank ones included, and a blank row ends the run.
+        let mut table = engine::extract(&framing.extraction, path, &ExtractOpts::full(limits)).ok()?;
+        engine::apply_transforms(&mut table, &framing.transforms).ok()?;
+        for row in &table.rows {
+            run.see(row);
+        }
+    }
+    (run.wide && run.above && run.len > 0 && run.len <= NOTES_UNDER_MAX).then(|| run.cells.into())
+}
+
+fn fit_one_frame(
     path: &Path,
     target: &Target,
     limits: Limits,

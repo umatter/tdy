@@ -43,6 +43,16 @@ Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
   that binds by name; the member names the sheet in a note and waits for
   `--accept`. Two or more such sheets are still refused, and the refusal now
   names them and the `sheet` option that settles it.
+- Notes directly under a table, with no blank row between, no longer refuse
+  the file. When a plan fails only on values that do not read as their
+  column, `tdy fit` looks at the rows that end the table: a run of rows
+  holding one cell each, under a table of two columns or more, is cut from
+  the first one the plan cannot read, if the whole plan then passes
+  (`Sources: …` under a column of integers). The member says so in a note
+  quoting the first line cut, and the spec carries the `skip_rows` tail. A
+  last row that holds only a key that does read stays a row, and a file that
+  fits as it stands is never cut — notes under a `TEXT` column are still read
+  as rows.
 - A declared wide reading is enforced: a sidecar whose `unpivot` takes a
   column the declaration does not make a key CONTRADICTS, and tdy's own
   unpivot plans are re-planned at every `tdy fit`, so an edit to `keys` takes
