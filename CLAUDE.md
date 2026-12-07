@@ -46,8 +46,9 @@ datafusion or calamine is upgraded.
 
 On this machine plain `cargo test` ends with a spurious doc-test failure (`rustdoc` cannot
 load `libLLVM.so...` — a toolchain install issue, not code); `--lib --tests` avoids it.
-Rust ≥ 1.88 (DataFusion 46), a floor set by reqwest → url → icu_* and now also sat on
-exactly by calamine 0.38 (zip 9 is held at 9.7.x: 9.9 needs 1.89), checked in CI. `[profile.dev] debug = false` is deliberate (slow builds) —
+Rust ≥ 1.89 (DataFusion 46), a floor set by calamine 0.40 — 0.39 is the first line patched for
+RUSTSEC-2026-0628 and the first to need 1.89; reqwest → url → icu_* alone would allow 1.88 —
+checked in CI (zip 9 is still locked at 9.7.x). `[profile.dev] debug = false` is deliberate (slow builds) —
 flip it locally when you need a debugger, don't commit it.
 
 ## Where this is going

@@ -32,7 +32,7 @@ tdy query "SELECT ... FROM messy('sales_2025.xlsx') ..." -o sales.parquet
 ## Install
 
 ```bash
-cargo install tdy       # puts `tdy` on your PATH (Rust ≥ 1.88)
+cargo install tdy       # puts `tdy` on your PATH (Rust ≥ 1.89)
 cargo install tdy-tui   # the workbench that bare `tdy` and `tdy ui` open (optional, separate binary)
 ```
 
@@ -1775,7 +1775,7 @@ the model (long or wide are both faithful readings); the arithmetic is not.
 `google/gemini-2.5-flash` and `anthropic/claude-sonnet-4.5` pass;
 `openai/gpt-4o-mini` does not.
 
-Rust ≥ 1.88 (DataFusion 46). The floor comes from the dependency tree —
-reqwest → url → icu_* — not from this crate, and CI checks it against the
+Rust ≥ 1.89 (DataFusion 46). The floor comes from the dependency tree —
+calamine, the spreadsheet reader — not from this crate, and CI checks it against the
 committed lockfile. Outputs Parquet/CSV/NDJSON — drop the Parquet
 straight into DuckDB.

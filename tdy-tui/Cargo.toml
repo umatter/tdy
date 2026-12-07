@@ -3,7 +3,7 @@ name = "tdy-tui"
 version = "0.4.1"
 edition = "2021"
 # ratatui 0.30 requires exactly this, which is also tdy's floor.
-rust-version = "1.88"
+rust-version = "1.89"
 description = "Terminal UI for tdy: review a pile of messy files against a declared schema"
 license = "MIT"
 repository = "https://github.com/umatter/tdy"
