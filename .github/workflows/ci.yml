@@ -89,18 +89,19 @@ jobs:
           command: check advisories bans sources
 
   msrv:
-    name: minimum supported Rust (1.88)
+    name: minimum supported Rust (1.89)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.88
+      - uses: dtolnay/rust-toolchain@1.89
       - uses: Swatinem/rust-cache@v2
         with:
           key: msrv
       # A check, not a test run: this job exists to keep the declared
       # rust-version honest, not to run the suite twice. It has already
       # earned its place twice over — the README claimed 1.81, and the real
-      # floor turned out to be 1.88 (icu_* via reqwest -> url -> idna).
+      # floor turned out to be 1.88 (icu_* via reqwest -> url -> idna). It is
+      # 1.89 since calamine 0.40, the line patched for RUSTSEC-2026-0628.
       - run: cargo check --locked --workspace --all-targets
 
   reproducible:

@@ -2,10 +2,11 @@
 name = "tdy"
 version = "0.4.1"
 edition = "2021"
-# Set by the dependency tree, not by this crate's own code: reqwest pulls in
-# url -> idna -> icu_*, which require 1.88. CI checks this against the
-# committed lockfile rather than trusting it.
-rust-version = "1.88"
+# Set by the dependency tree, not by this crate's own code: calamine 0.39+
+# (the line patched for RUSTSEC-2026-0628) requires 1.89; reqwest's url ->
+# idna -> icu_* require 1.88. CI checks this against the committed lockfile
+# rather than trusting it.
+rust-version = "1.89"
 description = "SQL over messy files: heuristic + LLM-inferred parsing specs, DataFusion execution, tidy Arrow/Parquet out"
 license = "MIT"
 repository = "https://github.com/umatter/tdy"
@@ -33,7 +34,7 @@ clap = { version = "4", features = ["derive"] }
 anyhow = "1"
 
 csv = "1.3"
-calamine = { version = "0.38", features = ["dates"] }
+calamine = { version = "0.40", features = ["dates"] }
 # Direct deps only so spreadsheet containers can be *bounded before* calamine
 # allocates a grid from them; versions match calamine's own so the tree does
 # not build two copies. See src/xlguard.rs.
