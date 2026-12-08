@@ -837,8 +837,22 @@ fn shown_notes(m: &MemberReport) -> impl Iterator<Item = &String> {
                 || n.starts_with(SEVERAL_SHEETS)
                 || n.starts_with(crate::fit::NOT_UNPIVOTED)
                 || n.starts_with(crate::fit::NOTES_UNDER)
+                || n.starts_with(crate::fit::ONE_CELL_ROWS_READ)
                 || n.starts_with(crate::magnitude::UNCHECKED_PREFIX)
         })
+}
+
+/// Whether `spec` reads, in a column the target declares, a token as NULL
+/// that is neither in the built-in vocabulary nor in that column's declared
+/// `na_values`.
+fn undeclared_na(spec: &crate::spec::ParseSpec, target: &Target) -> bool {
+    spec.columns.iter().any(|c| {
+        let declared = target.columns.iter().find(|tc| tc.name == c.name).map(|tc| tc.na_values.as_slice());
+        c.parse.na_values.iter().any(|n| {
+            !crate::sniff::NA_TOKENS.iter().any(|t| t.eq_ignore_ascii_case(n))
+                && !declared.is_some_and(|d| d.iter().any(|t| t.eq_ignore_ascii_case(n)))
+        })
+    })
 }
 
 /// A multi-line message as one line — a sidecar's refusal can list several
@@ -1030,6 +1044,7 @@ pub async fn fit_pile(
     let plans = crate::plans::Plans::new(target_path, previous.as_ref());
     let lock_mode = target.plans == PlanStore::Lock;
     let mut conforms_by_id: HashMap<String, bool> = HashMap::new();
+    let mut stale_na_by_id: HashMap<String, bool> = HashMap::new();
     let mut reasons_by_id: HashMap<String, Vec<String>> = HashMap::new();
     let mut held: Vec<HeldMember> = Vec::new();
     let mut to_prune: Vec<PathBuf> = Vec::new();
@@ -1147,6 +1162,22 @@ pub async fn fit_pile(
                     && plan.spec.transforms.iter().any(|t| matches!(t, crate::spec::Transform::Unpivot { .. }))
             })
         {
+            fresh = None;
+        }
+        // A tool-written plan that reads a token as NULL which neither the
+        // built-in vocabulary nor the target's `na_values` names was planned
+        // under a declaration since retracted. It still conforms — a spec may
+        // null more than the target lists, as a person's sidecar does — so
+        // only a new plan stops reading `.....` as NULL once nobody says so.
+        if fresh.as_ref().is_some_and(|plan| {
+            plan.method == InferenceMethod::Heuristic && {
+                let stale = || undeclared_na(&plan.spec, &target);
+                match plan.lock_id() {
+                    Some(id) => *stale_na_by_id.entry(id.to_string()).or_insert_with(stale),
+                    None => stale(),
+                }
+            }
+        }) {
             fresh = None;
         }
         if let Some(plan) = fresh {

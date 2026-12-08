@@ -591,7 +591,7 @@ pub fn propose(path: &Path, target: &Target, limits: Limits) -> Result<Vec<Propo
             };
             let addressable = header.get(i).cloned().unwrap_or_else(|| name.clone());
             if type_for(
-                &Want { column: &tc.name, source: &addressable, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch },
+                &Want { column: &tc.name, source: &addressable, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values },
                 &values,
                 target.date_order,
                 target.decimal_separator,
@@ -2033,9 +2033,15 @@ fn fit_with_frame(
 ) -> Result<Fitted, FitError> {
     let first = match fit_one_frame(path, target, limits, draft.clone(), rigour) {
         Err(FitError::Gaps(g)) if g.iter().all(|g| matches!(g, Gap::Untypable { .. })) => FitError::Gaps(g),
+        Ok(mut fitted) => {
+            if rigour == Rigour::Full {
+                note_rows_read_as_data(path, limits, &mut fitted);
+            }
+            return Ok(fitted);
+        }
         other => return other,
     };
-    let Some(run) = trailing_one_cell_rows(path, &draft, limits) else {
+    let Some(run) = trailing_one_cell_rows(path, &draft, limits).map(|t| t.cells) else {
         return Err(first);
     };
     let cut = |k: usize| fit_one_frame(path, target, limits, with_tail(&draft, k as u32), rigour);
@@ -2062,7 +2068,56 @@ fn fit_with_frame(
     );
     fitted.notes.push(note.clone());
     fitted.spec.notes.push(note);
+    if rigour == Rigour::Full {
+        note_rows_read_as_data(path, limits, &mut fitted);
+    }
     Ok(fitted)
+}
+
+/// What the note about one-cell rows at the end of a table that *are* read
+/// begins with, so the pile report can show it.
+pub const ONE_CELL_ROWS_READ: &str = "one-cell rows at the end are read as data: ";
+
+/// Say so when a plan that passed reads a trailing run of one-cell rows as
+/// records — the case [`fit_with_frame`]'s cut never sees, because nothing
+/// failed: a source line under a TEXT column is a value of that column, with
+/// NULL beside it.
+///
+/// A note, never a cut: the rows read, and nothing proves they are not data.
+/// It is held to the shape a legend has. Every cell of the run sits in a
+/// column the plan reads as text or does not read at all (a cell that reads
+/// as a date or a number is a key with its values missing), and no row above
+/// the run holds one cell only (where the table itself has such rows, a
+/// label with nothing beside it is ordinary there). A plan that unpivots is
+/// not looked at: its columns are not the file's.
+fn note_rows_read_as_data(path: &Path, limits: Limits, fitted: &mut Fitted) {
+    let spec = &fitted.spec;
+    if spec.transforms.iter().any(|t| matches!(t, Transform::Unpivot { .. })) {
+        return;
+    }
+    let Some(run) = trailing_one_cell_rows(path, spec, limits) else { return };
+    if run.interior > 0 {
+        return;
+    }
+    let reads_as_text = |at: &usize| {
+        let Some(name) = run.header.get(*at) else { return false };
+        spec.columns
+            .iter()
+            .filter(|c| c.source_name() == name)
+            .all(|c| matches!(c.dtype, DType::Utf8))
+    };
+    if !run.at.iter().all(reads_as_text) {
+        return;
+    }
+    let n = run.cells.len();
+    let note = format!(
+        "{ONE_CELL_ROWS_READ}the last {n} row(s) hold one cell each (the first: \"{}\") and each \
+         is a record with NULL beside it — if they are footnotes, cut them with \
+         skip_rows (tail = {n}) in the member's sidecar",
+        run.cells[0]
+    );
+    fitted.notes.push(note.clone());
+    fitted.spec.notes.push(note);
 }
 
 /// `draft` with `k` more rows cut from the end of the table.
@@ -2078,36 +2133,52 @@ fn with_tail(draft: &ParseSpec, k: u32) -> ParseSpec {
     spec
 }
 
-/// The one filled cell of each row in the run of one-cell rows that ends the
-/// framed table, top to bottom (each shortened for a message). `None` when
-/// the table does not end in such a run, has a single column, is nothing but
-/// the run, or the run is longer than [`NOTES_UNDER_MAX`].
-fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Option<Vec<String>> {
+/// The run of one-cell rows that ends a framed table.
+struct TrailingRun {
+    /// The one filled cell of each row, top to bottom, shortened for a message.
+    cells: Vec<String>,
+    /// The column each of those cells sits in.
+    at: Vec<usize>,
+    /// The framed table's header, which `at` indexes.
+    header: Vec<String>,
+    /// One-cell rows above the run, under the table's first fuller row.
+    interior: usize,
+}
+
+/// The run of one-cell rows that ends the framed table. `None` when the
+/// table does not end in such a run, has a single column, is nothing but the
+/// run, or the run is longer than [`NOTES_UNDER_MAX`].
+fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Option<TrailingRun> {
     if !matches!(draft.extraction, Extraction::Delimited { .. } | Extraction::Excel { .. })
         || draft.transforms.iter().any(|t| matches!(t, Transform::Transpose {}))
     {
         return None;
     }
     struct Run {
-        cells: std::collections::VecDeque<String>,
+        cells: std::collections::VecDeque<(usize, String)>,
         len: usize,
         above: bool,
         wide: bool,
+        interior: usize,
+        header: Vec<String>,
     }
     impl Run {
         fn see(&mut self, row: &[String]) {
             self.wide |= row.len() >= 2;
-            let mut filled = row.iter().filter(|c| !c.trim().is_empty());
+            let mut filled = row.iter().enumerate().filter(|(_, c)| !c.trim().is_empty());
             match (filled.next(), filled.next()) {
-                (Some(only), None) => {
+                (Some((at, only)), None) => {
                     self.len += 1;
                     if self.cells.len() == NOTES_UNDER_MAX {
                         self.cells.pop_front();
                     }
                     let short: String = only.trim().chars().take(60).collect();
-                    self.cells.push_back(short);
+                    self.cells.push_back((at, short));
                 }
                 _ => {
+                    if self.above {
+                        self.interior += self.len;
+                    }
                     self.above = true;
                     self.len = 0;
                     self.cells.clear();
@@ -2118,6 +2189,7 @@ fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Opt
     impl crate::stream::FramedSink for Run {
         fn header(&mut self, header: &[String], _: &[String]) -> Result<()> {
             self.wide |= header.len() >= 2;
+            self.header = header.to_vec();
             Ok(())
         }
         fn row(&mut self, row: &[String]) -> Result<bool> {
@@ -2125,7 +2197,14 @@ fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Opt
             Ok(true)
         }
     }
-    let mut run = Run { cells: Default::default(), len: 0, above: false, wide: false };
+    let mut run = Run {
+        cells: Default::default(),
+        len: 0,
+        above: false,
+        wide: false,
+        interior: 0,
+        header: Vec::new(),
+    };
     let framing = crate::profile::framing_of(draft);
     if crate::stream::enabled() && crate::stream::can_stream(&framing) {
         crate::stream::framed_rows(&framing, path, limits, &mut run).ok()?;
@@ -2137,8 +2216,13 @@ fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Opt
         for row in &table.rows {
             run.see(row);
         }
+        table.ensure_header().ok()?;
+        run.header = table.header.take().unwrap_or_default();
     }
-    (run.wide && run.above && run.len > 0 && run.len <= NOTES_UNDER_MAX).then(|| run.cells.into())
+    (run.wide && run.above && run.len > 0 && run.len <= NOTES_UNDER_MAX).then(|| {
+        let (at, cells) = run.cells.into_iter().unzip();
+        TrailingRun { cells, at, header: run.header, interior: run.interior }
+    })
 }
 
 fn fit_one_frame(
@@ -2314,7 +2398,7 @@ fn fit_one_frame(
         };
 
         match type_for(
-            &Want { column: &tc.name, source: &source, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch },
+            &Want { column: &tc.name, source: &source, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values },
             &values,
             target.date_order,
             target.decimal_separator,
@@ -2324,6 +2408,20 @@ fn fit_one_frame(
                     notes.push(n);
                 }
                 notes.push(binding_note(&tc.name, &source));
+                // A declared missing-value token the file does hold: the
+                // declaration authorises the NULL, and the plan says it took it.
+                let seen: Vec<&String> = tc
+                    .na_values
+                    .iter()
+                    .filter(|n| values.iter().any(|v| v.trim().eq_ignore_ascii_case(n)))
+                    .collect();
+                if !seen.is_empty() {
+                    notes.push(format!(
+                        "`{}`: {} read as NULL, as the target declares (na_values)",
+                        tc.name,
+                        seen.iter().map(|n| format!("{n:?}")).collect::<Vec<_>>().join(", ")
+                    ));
+                }
                 columns.push(ColumnSpec {
                     name: tc.name.clone(),
                     source: Some(source),
@@ -2545,7 +2643,7 @@ fn cell_type(
     target: &Target,
 ) -> Result<(DType, ValueParsing, Option<String>), Gap> {
     type_for(
-        &Want { column: &tc.name, source: cell, dtype: &tc.dtype, nullable: false, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch },
+        &Want { column: &tc.name, source: cell, dtype: &tc.dtype, nullable: false, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values },
         &[cell],
         target.date_order,
         target.decimal_separator,
@@ -2636,7 +2734,7 @@ fn plan_wide(target: &Target, probe: &Probe) -> Option<Result<WidePlan, Vec<Gap>
     // The keys, typed together: one format for every header cell.
     let cells: Vec<&str> = keys.iter().map(|(_, h)| h.trim()).collect();
     let (key_dtype, key_parse, key_note) = match type_for(
-        &Want { column: &key.name, source: "the header", dtype: &key.dtype, nullable: false, round: key.round, year_pivot: key.year_pivot, epoch: key.epoch },
+        &Want { column: &key.name, source: "the header", dtype: &key.dtype, nullable: false, round: key.round, year_pivot: key.year_pivot, epoch: key.epoch, na: &[] },
         &cells,
         target.date_order,
         target.decimal_separator,
@@ -2677,7 +2775,7 @@ fn plan_wide(target: &Target, probe: &Probe) -> Option<Result<WidePlan, Vec<Gap>
     };
     let want_value = |source: &'_ str, values: &[&str]| {
         type_for(
-            &Want { column: &value.name, source, dtype: &value.dtype, nullable: value.nullable, round: value.round, year_pivot: value.year_pivot, epoch: None },
+            &Want { column: &value.name, source, dtype: &value.dtype, nullable: value.nullable, round: value.round, year_pivot: value.year_pivot, epoch: None, na: &value.na_values },
             values,
             target.date_order,
             target.decimal_separator,
@@ -2975,6 +3073,8 @@ struct Want<'a> {
     year_pivot: Option<u8>,
     /// The target's declared count unit: the only reading tried.
     epoch: Option<EpochUnit>,
+    /// The target's declared missing-value tokens for the column.
+    na: &'a [String],
 }
 
 /// The two-digit-year date formats, tried only under a declared `year_pivot`:
@@ -3009,13 +3109,63 @@ const TS_FORMATS_2Y: &[&str] = &[
     "%y-%m-%d %H:%M:%S%.f", "%y-%m-%dT%H:%M:%S%.f", "%y-%m-%d %H:%M",
 ];
 
+/// [`type_one`], and for a nullable column that fails, the hint that names
+/// `na_values`: when the column holds cells with no digit and no letter in
+/// them (`.....`, `…`, `*`) and reading exactly those as NULL makes it type,
+/// the gap says so. A hint, never the reading — which token means "no value"
+/// is the source's convention, and the declaration is where a person says it.
 fn type_for(
     req: &Want<'_>,
     values: &[&str],
     date_order: Option<DateOrder>,
     decimal_separator: Option<char>,
 ) -> Result<(DType, ValueParsing, Option<String>), Gap> {
-    let Want { column, source, dtype: want, nullable, round, year_pivot, epoch } = *req;
+    let first = type_one(req, values, date_order, decimal_separator);
+    let Err(Gap::Untypable { column, source, want, why }) = first else { return first };
+    let mut marks: Vec<String> = Vec::new();
+    if req.nullable {
+        for v in values.iter().map(|v| v.trim()) {
+            let mark = !v.is_empty() && !v.chars().any(char::is_alphanumeric);
+            if mark && !marks.iter().any(|m| m == v) && !req.na.iter().any(|n| n.eq_ignore_ascii_case(v)) {
+                marks.push(v.to_string());
+            }
+        }
+    }
+    let cures = !marks.is_empty() && marks.len() <= 4 && {
+        let na: Vec<String> = req.na.iter().cloned().chain(marks.iter().cloned()).collect();
+        let with = Want {
+            column: req.column,
+            source: req.source,
+            dtype: req.dtype,
+            nullable: req.nullable,
+            round: req.round,
+            year_pivot: req.year_pivot,
+            epoch: req.epoch,
+            na: &na,
+        };
+        type_one(&with, values, date_order, decimal_separator).is_ok()
+    };
+    let why = if cures {
+        format!(
+            "{why}\n    {} {} no digit and no letter; if that is how this source writes \
+             \"no value\", declare it by adding `na_values = '{}'` to the OPTIONS of `{column}`",
+            marks.iter().map(|m| format!("{m:?}")).collect::<Vec<_>>().join(", "),
+            if marks.len() == 1 { "holds" } else { "hold" },
+            marks.join(", ")
+        )
+    } else {
+        why
+    };
+    Err(Gap::Untypable { column, source, want, why })
+}
+
+fn type_one(
+    req: &Want<'_>,
+    values: &[&str],
+    date_order: Option<DateOrder>,
+    decimal_separator: Option<char>,
+) -> Result<(DType, ValueParsing, Option<String>), Gap> {
+    let Want { column, source, dtype: want, nullable, round, year_pivot, epoch, na: declared_na } = *req;
     let untypable = |why: String| Gap::Untypable {
         column: column.to_string(),
         source: source.to_string(),
@@ -3031,11 +3181,18 @@ fn type_for(
     // valid label, and nulling a real string is data loss no later step can
     // undo. This carried the vocabulary onto every type at first, which
     // quietly emptied text cells reading `NA`, `none` or `nil`.
-    let base = if matches!(want, ArrowType::Utf8) {
+    // A declared token is another matter: the reviewed target says what the
+    // source writes for "no value", in a text column as in any other.
+    let mut base = if matches!(want, ArrowType::Utf8) {
         ValueParsing::default()
     } else {
         ValueParsing { na_values: na(), ..ValueParsing::default() }
     };
+    for token in declared_na {
+        if !base.na_values.iter().any(|n| n.eq_ignore_ascii_case(token)) {
+            base.na_values.push(token.clone());
+        }
+    }
     let ctx = Ctx {
         column,
         source,

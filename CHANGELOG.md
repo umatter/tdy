@@ -60,6 +60,25 @@ Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
   last row that holds only a key that does read stays a row, and a file that
   fits as it stands is never cut — notes under a `TEXT` column are still read
   as rows.
+- Those rows are now named. When a plan that passed reads a run of one-cell
+  rows at the end of a table as records — each in a column read as text, or
+  not read, and with no such row further up the table — the member carries a
+  note quoting the first of them and the `skip_rows` tail that would cut
+  them. Nothing is cut and nothing waits: the rows read, and only a person
+  can say they are not data.
+- **`OPTIONS(na_values = '....., x')` on a target column declares what its
+  sources write for "no value".** Each listed cell is read as NULL (matched
+  trimmed, in any case), in addition to the vocabulary every typed column
+  already reads so; on a `TEXT` column, which has none, the listed cells are
+  the only ones nulled. Under a declared wide reading it goes on the
+  `from = 'cells'` column. It is never inferred: undeclared, `.....` under a
+  number is a value that does not read and the member is refused. Refused on
+  a `NOT NULL` column and on the `from = 'header'` column. The declaration is
+  enforced — a sidecar that reads the column without a listed token
+  CONTRADICTS, and tdy's own plans are re-planned, also when a token is
+  retracted — and is part of the lock's fingerprint. A gap for a cell that
+  holds no digit and no letter names the option when declaring it would make
+  the column read.
 - A declared wide reading is enforced: a sidecar whose `unpivot` takes a
   column the declaration does not make a key CONTRADICTS, and tdy's own
   unpivot plans are re-planned at every `tdy fit`, so an edit to `keys` takes

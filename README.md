@@ -1170,6 +1170,48 @@ The declaration authorises the planner's reading, not any hand-written one:
 a sidecar reading `%y` under a column that declares no window, or another
 one, still waits for `--accept`.
 
+What a source writes for **"no value"** is declared the same way. A typed
+column already reads an empty cell, `NA`, `n/a` and the like as NULL; a
+statistics office's `.....` is its own convention, so the planner does not
+guess it:
+
+```sh
+printf 'Kanton;Alter\nBern;41\nUri;.....\nZug;43\n' > ages.csv
+cat > ages.tdy.sql <<'SQL'
+CREATE TABLE ages (
+  canton TEXT NOT NULL OPTIONS(matches = 'Kanton'),
+  age    BIGINT OPTIONS(matches = 'Alter', na_values = '.....')
+) WITH (files = 'ages.csv');
+SQL
+tdy fit ages.tdy.sql
+tdy query "SELECT * FROM dataset('ages.tdy.sql')"
+```
+
+```
++--------+-----+
+| canton | age |
++--------+-----+
+| Bern   | 41  |
+| Uri    |     |
+| Zug    | 43  |
++--------+-----+
+```
+
+`na_values` is a comma-separated list, matched against the trimmed cell in any
+case. On a `TEXT` column, which reads no missing-value vocabulary of its own,
+the listed cells are the only ones nulled; under a wide reading it goes on the
+`from = 'cells'` column. It is refused on a `NOT NULL` column, enforced
+against every member's spec, and part of the lock's fingerprint. Without it,
+the file is a gap, and where the cell holds no digit and no letter the gap
+names the option:
+
+```
+  ages.csv                 GAP
+      `age` (BIGINT): reads "Alter", whose values cannot produce that type
+          row 2: cannot parse ".....": invalid digit found in string
+          "....." holds no digit and no letter; if that is how this source writes "no value", declare it by adding `na_values = '.....'` to the OPTIONS of `age`
+```
+
 A **shape** is declared the same way. Many exports carry one column per year
 where the table you want has one row per year. In such a file the name of the
 value appears nowhere: the cells are numbers under `2021`, and that they are

@@ -60,6 +60,10 @@ pub enum Mismatch {
     /// The target declares which sheet of a workbook holds the table
     /// (`sheet`) and the spec reads another, or names none.
     Sheet { declared: String, got: Option<String> },
+    /// The target declares cells that mean "no value" in a column
+    /// (`na_values`) and the spec reads the column without some of them — as
+    /// values, where the column is text.
+    NaValues { column: String, missing: Vec<String> },
 }
 
 impl Mismatch {
@@ -103,6 +107,12 @@ impl Mismatch {
                     Some(g) => format!("with epoch = '{g}'"),
                     None => "with no epoch".to_string(),
                 }
+            ),
+            Mismatch::NaValues { column, missing } => format!(
+                "`{column}`: the target declares na_values the spec does not read as NULL \
+                 ({}). A declared reading is enforced, not advised: add them to the column's \
+                 na_values, or change the declaration",
+                missing.iter().map(|m| format!("{m:?}")).collect::<Vec<_>>().join(", ")
             ),
             Mismatch::Sheet { declared, got } => format!(
                 "the target declares sheet = '{declared}', the spec reads {}. A declared \
@@ -202,6 +212,16 @@ fn readings(spec: &ParseSpec, target: &Target) -> Vec<Mismatch> {
         crate::fit::wide_contradiction(spec, target)
             .map(|(column, why)| Mismatch::Wide { column, why }),
     );
+    out.extend(target.columns.iter().filter(|tc| !tc.na_values.is_empty()).filter_map(|tc| {
+        let c = spec.columns.iter().find(|c| c.name == tc.name)?;
+        let missing: Vec<String> = tc
+            .na_values
+            .iter()
+            .filter(|d| !c.parse.na_values.iter().any(|n| n.eq_ignore_ascii_case(d)))
+            .cloned()
+            .collect();
+        (!missing.is_empty()).then(|| Mismatch::NaValues { column: tc.name.clone(), missing })
+    }));
     out.extend(target.columns.iter().filter_map(|tc| {
         let declared = tc.pointer.as_ref()?;
         let c = spec.columns.iter().find(|c| c.name == tc.name)?;

@@ -470,6 +470,14 @@ What it shows:
   now fits (1,188 rows, sum equal to a Python pass). `Avg age priv FA` is
   still refused: `.....` stands for a missing value there, and a target has
   no option that declares a missing-value token.
+  **Built 2026-12-07**: `OPTIONS(na_values = '.....')` on a column declares
+  the token (on the `from = 'cells'` column of a wide reading), enforced by
+  `conform` and part of `target_hash`. And a frame that fits as it stands
+  with a run of one-cell rows at its end, each under a column read as text
+  or not read, now says so in a note (`fit::ONE_CELL_ROWS_READ`) — a note
+  only, since the rows read and nothing proves they are not data.
+  `Avg age priv FA` fits with it: 9,682 rows, 9,588 non-null (94 cells hold
+  `.....`), sum equal to a Python pass.
 
 ## 10. What building step 1 changed
 

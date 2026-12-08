@@ -1909,9 +1909,58 @@ fn a_frame_that_fits_as_it_stands_loses_no_trailing_row() {
         let text = String::from_utf8_lossy(&out.stdout);
         assert!(out.status.success(), "{ext}: {text}{}", String::from_utf8_lossy(&out.stderr));
         assert!(!text.contains("notes under the table"), "{ext}: {text}");
+        // Nothing is cut, and the report says which rows that leaves in the
+        // data: the three one-cell rows, the date-only one first, since under
+        // a TEXT column nothing tells it from the notes below it.
+        assert!(!text.contains("REVIEW"), "{ext}: {text}");
+        assert!(
+            text.contains(
+                "note: one-cell rows at the end are read as data: the last 3 row(s) hold one cell each \
+                 (the first: \"26.01.2025\") and each is a record with NULL beside it"
+            ),
+            "{ext}: {text}"
+        );
+        assert!(text.contains("skip_rows (tail = 3)"), "{ext}: {text}");
         let q = query(&t, "SELECT count(*) AS n FROM DS");
         assert!(q.contains("| 6 |"), "{ext}: {q}");
+
+        // The refit reuses the plan and still says so.
+        let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(text.contains("one-cell rows at the end are read as data"), "{ext} refit: {text}");
     }
+}
+
+/// The note is held to the shape a legend has. A last row holding only a
+/// key that reads as its type is a record with its values missing, and a
+/// table whose own rows hold one cell here and there has no legend to name.
+#[test]
+fn one_cell_rows_that_are_plainly_data_get_no_note() {
+    // After the cut, the row that holds only its date ends the table.
+    let dir = tempfile::TempDir::new().unwrap();
+    notes_under_pile(dir.path(), "csv", "datum DATE NOT NULL, region TEXT, betrag DECIMAL(10,2)");
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}");
+    assert!(!text.contains("are read as data"), "{text}");
+
+    // One-cell rows above the last run: a name with nothing beside it is
+    // ordinary in this table.
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::write(
+        dir.path().join("u.csv"),
+        "Name;Ort;Betrag\nMeier;Bern;10.00\nHuber;;\nKeller;Chur;20.00\nFrei;;\nGraf;;\n",
+    )
+    .unwrap();
+    let t = dir.path().join("t.tdy.sql");
+    std::fs::write(&t, "CREATE TABLE t (name TEXT NOT NULL, ort TEXT, betrag DECIMAL(10,2)) WITH (files = 'u.csv');")
+        .unwrap();
+    let out = tdy_in(dir.path(), &["fit", "t.tdy.sql"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}{}", String::from_utf8_lossy(&out.stderr));
+    assert!(!text.contains("are read as data"), "{text}");
+    let q = query(&t, "SELECT count(*) AS n FROM DS");
+    assert!(q.contains("| 5 |"), "{q}");
 }
 
 /// Cutting the notes cures only the notes. A column that fails above them

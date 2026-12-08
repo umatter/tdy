@@ -247,6 +247,12 @@ pub fn target_hash(t: &Target) -> String {
             h.update(b"\x1e");
             h.update(k.as_bytes());
         }
+        // A declared missing-value token turns a value (or a refusal) into
+        // a NULL.
+        for n in &c.na_values {
+            h.update(b"\x1dn");
+            h.update(n.as_bytes());
+        }
         for m in &c.matches {
             h.update(b"\x1f");
             h.update(m.as_bytes());
