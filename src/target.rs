@@ -68,6 +68,7 @@ enum ColOpt {
     Pointer(String),
     From(Wide),
     Keys(Vec<String>),
+    NaValues(Vec<String>),
 }
 
 /// A per-column `OPTIONS(...)` entry.
@@ -130,6 +131,16 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
         // The header cells that are the key column's values, when the type
         // alone cannot say (every header cell reads as text).
         "keys" => Ok(ColOpt::Keys(split_globs(&text))),
+        // What this source writes for "no value", beyond the vocabulary every
+        // typed column already reads as NULL. `.....` and `x` are a statistics
+        // office's conventions, not facts a value states, so the planner never
+        // guesses one: undeclared, such a cell is a value that does not type.
+        "na_values" => match split_globs(&text) {
+            list if list.is_empty() => Err(format!(
+                "na_values = {text:?} lists nothing; it is a comma-separated list of the                  cells that mean \"no value\" in this column, e.g. '....., x'"
+            )),
+            list => Ok(ColOpt::NaValues(list)),
+        },
         "from" => match text.to_ascii_lowercase().as_str() {
             "header" => Ok(ColOpt::From(Wide::Header)),
             "cells" => Ok(ColOpt::From(Wide::Cells)),
@@ -157,7 +168,8 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
              digits than the scale instead of refusing it), year_pivot ('N', the century \
              window of a two-digit year), epoch ('seconds', 'milliseconds', 'microseconds' \
              or 'excel_days', a count read as a date), pointer ('/a/b', where inside a JSON \
-             value the column's value lives), from ('header' or 'cells', the two columns \
+             value the column's value lives), na_values ('....., x', cells of this column \
+             that mean \"no value\" and are read as NULL), from ('header' or 'cells', the two columns \
              of a declared wide reading), keys ('a, b', the header cells a from = 'header' \
              column takes)."
         )),
@@ -256,6 +268,15 @@ pub struct TargetColumn {
     /// column's name appears nowhere, so only the declaration says what the
     /// cells are. Part of `target_hash`.
     pub from: Option<Wide>,
+    /// `na_values = '....., x'`: cells of this column that mean "no value"
+    /// and are read as NULL, beyond the vocabulary every typed column already
+    /// carries (and the only ones a TEXT column reads so). Matched after
+    /// trimming and without regard to case, as the executor matches a
+    /// sidecar's `na_values`. Never inferred — which token a source uses for
+    /// a missing value is a convention no cell states — and enforced: a
+    /// member's column must read every listed token as NULL. Nullable columns
+    /// only. Part of `target_hash`.
+    pub na_values: Vec<String>,
     /// `keys = 'Q1, Q2, Q3, Q4'`, on the `from = 'header'` column only: the
     /// header cells that are its values. Listed, exactly those columns are
     /// unpivoted; unlisted, every header cell no declared column claims that
@@ -469,6 +490,7 @@ impl Target {
             let mut pointer: Option<String> = None;
             let mut from: Option<Wide> = None;
             let mut keys: Vec<String> = Vec::new();
+            let mut na_values: Vec<String> = Vec::new();
             let mut twice: Vec<&str> = Vec::new();
             for opt in &c.options {
                 match &opt.option {
@@ -496,6 +518,7 @@ impl Target {
                                     }
                                 }
                                 Ok(ColOpt::Keys(k)) => keys.extend(k),
+                                Ok(ColOpt::NaValues(n)) => na_values.extend(n),
                                 Ok(ColOpt::From(w)) => {
                                     if from.replace(w).is_some() {
                                         twice.push("from");
@@ -518,6 +541,19 @@ impl Target {
                     "column `{cname}`: if_missing = 'null' on a NOT NULL column is a \
                      contradiction — a file without the column would produce nulls the \
                      column forbids"
+                ));
+            }
+            if !na_values.is_empty() && !nullable {
+                errs.push(format!(
+                    "column `{cname}`: na_values on a NOT NULL column is a contradiction — \
+                     each listed cell would be a NULL the column forbids"
+                ));
+            }
+            if !na_values.is_empty() && from == Some(Wide::Header) {
+                errs.push(format!(
+                    "column `{cname}`: na_values cannot be declared on the from = 'header' \
+                     column — a header cell is a key, and a key that means \"no value\" \
+                     is a column to leave out of keys"
                 ));
             }
             for o in twice {
@@ -591,6 +627,7 @@ impl Target {
                         pointer,
                         from,
                         keys,
+                        na_values,
                     })
                 }
                 Err(e) => errs.push(format!("column `{cname}`: {e}")),

@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1125 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1134 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -302,8 +302,34 @@ column are still rows with NULLs beside them (the sniffer's `trailing_prose_bloc
 says so for `messy()`; `fit` says nothing). A failure above the notes leaves the uncut frame's
 report. Prose holding the file's delimiter is two fields and is not cut. Fixtures:
 `regions_notes_under.{csv,xlsx}` (4 rows, 600.00). Corpus: `WealthDistribution` fits (1,188 rows,
-sum equal to a Python pass); the infrastructure workbook's `Avg age priv FA` is still refused for
-`.....` as a missing value, which no target option can declare yet.
+sum equal to a Python pass); the infrastructure workbook's `Avg age priv FA` was still refused for
+`.....` as a missing value, until `na_values` (next paragraph).
+
+**Rows read that look like notes, and a declared missing-value token (2026-12-07).** Two
+follow-ups to the cut. A plan that *passes* and reads a trailing run of one-cell rows as records
+now says so: `fit::note_rows_read_as_data` (called by `fit_with_frame` at `Rigour::Full`, one
+more read of the framed table) adds a shown note (`fit::ONE_CELL_ROWS_READ`) quoting the first
+row and the `skip_rows` tail that would cut the run — a note only, never a cut or a review,
+since the rows read and nothing proves they are not data. It is held to a legend's shape: every
+cell of the run under a column the plan reads as text or does not read (a cell that reads as a
+date or number is a key with its values missing), no one-cell row further up the table
+(`TrailingRun.interior`), and no `unpivot` in the plan. Its wording must not contain "notes
+under the table", which tests use to mean the cut. And `OPTIONS(na_values = '....., x')` on a
+target column (`TargetColumn::na_values`) declares what the source writes for "no value":
+`type_for` adds the tokens to the column's `ValueParsing.na_values` (the only ones a TEXT column
+gets), on the value column of a wide reading too. Never inferred; refused on NOT NULL and on the
+`from = 'header'` column; hashed into `target_hash` only when set; enforced by `conform`
+(`Mismatch::NaValues`: a spec column lacking a declared token), which is what re-plans tdy's own
+sidecars when a token is added. Retraction is the other direction and conformance cannot see it
+(a spec may null more than the target lists, as a person's sidecar does): `fit_pile` re-plans a
+tool-written plan that nulls a token neither `sniff::NA_TOKENS` nor the column's declaration
+names (`report::undeclared_na`, cached per lock-held plan id) — found when the README example,
+with the option removed, still said "fits (existing spec)". `type_for` is now a wrapper over `type_one` that, for a nullable
+column that fails, appends a hint naming the option when the column holds cells with no digit
+and no letter (at most four distinct, none with a comma) and reading exactly those as NULL makes
+it type. `tests/na_values.rs`. Corpus: the infrastructure workbook's `Avg age priv FA` fits
+under `sheet`, the wide pair and `na_values = '.....'` — 9,682 rows, 9,588 non-null, sum equal
+to a Python pass — so all eight wide workbooks of §9.1 are read.
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a
