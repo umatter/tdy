@@ -2,7 +2,7 @@
 
 Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
 
-## Unreleased
+## 0.5.0 — 2026-12-08
 
 ### Security
 

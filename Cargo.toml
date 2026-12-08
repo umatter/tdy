@@ -1,6 +1,6 @@
 [package]
 name = "tdy"
-version = "0.4.1"
+version = "0.5.0"
 edition = "2021"
 # Set by the dependency tree, not by this crate's own code: calamine 0.39+
 # (the line patched for RUSTSEC-2026-0628) requires 1.89; reqwest's url ->
