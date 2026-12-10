@@ -314,11 +314,7 @@ pub fn review_reasons(spec: &ParseSpec) -> Vec<String> {
     | Extraction::Lines { encoding: Some(e), .. } = &spec.extraction
     {
         if sniff::is_multibyte_guess(e) {
-            out.push(format!(
-                "the text is read as {e}, an encoding nothing in the file states, under which \
-                 bytes that are ASCII can be read as part of another character — accept only \
-                 if the file is in that encoding (otherwise set `encoding` in its sidecar)"
-            ));
+            out.push(multibyte_reason(e));
         }
     }
     for t in &spec.transforms {
@@ -389,6 +385,94 @@ fn epoch_reason(column: &str, unit: EpochUnit) -> String {
 /// 'null'`. A spec reading `%y` under a target that declares no window, or a
 /// different one, keeps its reason: the declaration authorises its own
 /// reading, not whatever a hand-written sidecar says.
+fn multibyte_reason(e: &str) -> String {
+    format!(
+        "the text is read as {e}, an encoding nothing in the file states, under which \
+         bytes that are ASCII can be read as part of another character — accept only \
+         if the file is in that encoding (otherwise set `encoding` in its sidecar, or \
+         declare it for the pile: WITH (encoding = '…'))"
+    )
+}
+
+/// The text encoding `spec` reads, when the target declares that very one:
+/// the declaration in the reviewed `.tdy.sql` is the person's claim, and
+/// `text_reading` checked the file's bytes against it.
+fn declared_encoding_of<'a>(spec: &'a ParseSpec, target: &Target) -> Option<&'a str> {
+    let (Extraction::Delimited { encoding: Some(e), .. }
+    | Extraction::FixedWidth { encoding: Some(e), .. }
+    | Extraction::Lines { encoding: Some(e), .. }) = &spec.extraction
+    else {
+        return None;
+    };
+    let label = |l: &str| encoding_rs::Encoding::for_label(l.as_bytes());
+    (label(e).is_some() && label(e) == target.encoding.as_deref().and_then(label)).then_some(e.as_str())
+}
+
+/// What a target's `encoding` says about one file, from the file's bytes.
+///
+/// `None` when the target declares none or the file is not text, which the
+/// option does not speak about. The declaration replaces the *guess*, not a
+/// fact: a file that is valid UTF-8 with non-ASCII bytes, or UTF-16, states
+/// its encoding and is read as that, with a note. Anything else is read as
+/// declared — and refused when its bytes are not text in that encoding,
+/// where the executor would put U+FFFD and go on.
+pub(crate) fn text_reading(
+    path: &Path,
+    target: &Target,
+    limits: Limits,
+) -> Result<Option<sniff::DeclaredEncoding>, FitError> {
+    use crate::sample::FormatGuess;
+    use crate::stream::ByteCensus;
+    let Some(label) = target.encoding.as_deref() else { return Ok(None) };
+    if !matches!(crate::sample::guess_format(path), FormatGuess::Delimited | FormatGuess::Unknown) {
+        return Ok(None);
+    }
+    let declared = encoding_rs::Encoding::for_label(label.as_bytes())
+        .expect("Target::parse stores only labels encoding_rs knows");
+    let census = crate::stream::byte_census(path, limits)
+        .with_context(|| format!("reading {}", path.display()))
+        .map_err(FitError::Unreadable)?;
+    let as_declared = sniff::DeclaredEncoding { declared, read_as: Some(declared), non_ascii: 0 };
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let clean = |d: sniff::DeclaredEncoding| match crate::stream::first_malformed(path, declared, limits) {
+        Ok(None) => Ok(Some(d)),
+        Ok(Some(at)) => Err(FitError::Declared(format!(
+            "the target declares encoding = '{label}', and {name} holds bytes that are not \
+             text in it (near byte {at}). Read anyway they would become U+FFFD. If the \
+             file is in another encoding, exclude it or change the declaration; if it is \
+             damaged, a hand-written sidecar (method = \"manual\", encoding = \"{label}\") \
+             reads it as it is"
+        ))),
+        Err(e) => Err(FitError::Unreadable(e)),
+    };
+    match census {
+        ByteCensus::Utf16 => Ok(Some(sniff::DeclaredEncoding { read_as: None, ..as_declared })),
+        // The same text under every ASCII-compatible encoding; ISO-2022-JP
+        // is the one whose escape sequences are ASCII bytes.
+        ByteCensus::Ascii if declared != encoding_rs::ISO_2022_JP => Ok(Some(as_declared)),
+        ByteCensus::Ascii => clean(as_declared),
+        ByteCensus::Utf8 { .. } if declared == encoding_rs::UTF_8 => Ok(Some(as_declared)),
+        ByteCensus::Utf8 { non_ascii } => Ok(Some(sniff::DeclaredEncoding {
+            read_as: Some(encoding_rs::UTF_8),
+            non_ascii,
+            ..as_declared
+        })),
+        ByteCensus::NotUtf8 { at, .. } if declared == encoding_rs::UTF_8 => Err(FitError::Declared(format!(
+            "the target declares encoding = 'utf-8', and {name} is not valid UTF-8 (first \
+             at byte {at}). Read anyway those bytes would become U+FFFD. If the file is in \
+             another encoding, exclude it or change the declaration; if it is damaged, a \
+             hand-written sidecar (method = \"manual\", encoding = \"utf-8\") reads it as it is"
+        ))),
+        // The executor's decoder obeys a byte order mark over any label.
+        ByteCensus::NotUtf8 { at, bom: true } => Err(FitError::Declared(format!(
+            "{name} begins with a UTF-8 byte order mark and is not valid UTF-8 (first at \
+             byte {at}); the target declares encoding = '{label}', and tdy will not choose \
+             between the mark and the declaration. A hand-written sidecar settles it"
+        ))),
+        ByteCensus::NotUtf8 { .. } => clean(as_declared),
+    }
+}
+
 pub fn review_reasons_for(spec: &ParseSpec, target: &Target) -> Vec<String> {
     let declared = |c: &ColumnSpec| target.columns.iter().find(|tc| tc.name == c.name);
     // An epoch the target column declares, unit for unit, is authorised the
@@ -434,6 +518,7 @@ pub fn review_reasons_for(spec: &ParseSpec, target: &Target) -> Vec<String> {
         .filter(|r| !authorised.iter().any(|a| r.starts_with(a.as_str())))
         .filter(|r| !epochs.contains(r))
         .filter(|r| !unpivots.contains(r))
+        .filter(|r| declared_encoding_of(spec, target).is_none_or(|e| *r != multibyte_reason(e)))
         .collect()
 }
 
@@ -454,6 +539,9 @@ pub enum FitError {
     /// the declared table, and tdy will not choose between two complete,
     /// well-typed, different answers.
     AmbiguousFrame { what: String, field: String, choices: Vec<String> },
+    /// The file contradicts something the target declares about every member
+    /// (its `encoding`), which no frame and no model can cure.
+    Declared(String),
 }
 
 impl std::fmt::Display for FitError {
@@ -500,6 +588,7 @@ impl std::fmt::Display for FitError {
                 Ok(())
             }
             FitError::DryRun(e) => write!(f, "  the plan conforms but does not parse: {e:#}"),
+            FitError::Declared(why) => write!(f, "  {why}"),
         }
     }
 }
@@ -550,18 +639,7 @@ impl Proposal {
 /// parses as `DECIMAL(14,2)` exactly as well as a `Betrag` does, and choosing
 /// between them is the judgement this tool does not make.
 pub fn propose(path: &Path, target: &Target, limits: Limits) -> Result<Vec<Proposal>, FitError> {
-    let sample = crate::sample::build(path, 16 * 1024, limits)
-        .with_context(|| format!("sampling {}", path.display()))
-        .map_err(FitError::Unreadable)?;
-    let draft = sniff::sniff_opts(
-        path,
-        &sample,
-        limits,
-        sniff::SniffOpts { verify: target.verify == Verify::Full },
-    )
-        .with_context(|| format!("framing {}", path.display()))
-        .map_err(FitError::Unreadable)?
-        .spec;
+    let draft = sniff_draft(path, target, limits)?;
     let Probe { header, origin, rows } =
         probe(path, &draft, limits).map_err(FitError::Unreadable)?;
 
@@ -832,10 +910,11 @@ fn sheet_candidates(
 
 /// The frame the sniffer gives this file — what `fit()` starts from.
 fn sniff_draft(path: &Path, target: &Target, limits: Limits) -> Result<ParseSpec, FitError> {
-    let sample = crate::sample::build(path, 16 * 1024, limits)
+    let declared = text_reading(path, target, limits)?;
+    let sample = crate::sample::build_as(path, 16 * 1024, limits, declared.and_then(|d| d.read_as))
         .with_context(|| format!("sampling {}", path.display()))
         .map_err(FitError::Unreadable)?;
-    Ok(sniff::sniff_opts(path, &sample, limits, sniff::SniffOpts { verify: target.verify == Verify::Full })
+    Ok(sniff::sniff_framed(path, &sample, limits, sniff::FrameOpts { sniff: verify_opts(target), declared })
         .with_context(|| format!("framing {}", path.display()))
         .map_err(FitError::Unreadable)?
         .spec)
@@ -944,7 +1023,12 @@ pub fn fit_region(
         Some(s) => Some(sniff::OpenSheet::open(path, s, limits).map_err(FitError::Unreadable)?),
         None => None,
     };
-    let draft = region_frame(path, open.as_ref(), window, verify_opts(target), limits)?;
+    let declared = match sheet {
+        Some(_) => None,
+        None => text_reading(path, target, limits)?,
+    };
+    let opts = sniff::FrameOpts { sniff: verify_opts(target), declared };
+    let draft = region_frame(path, open.as_ref(), window, opts, limits)?;
     fit_framed(path, target, limits, draft, Rigour::Full)
 }
 
@@ -967,7 +1051,7 @@ pub(crate) fn region_frame(
     path: &Path,
     sheet: Option<&sniff::OpenSheet>,
     window: crate::spec::RowWindow,
-    opts: sniff::SniffOpts,
+    opts: sniff::FrameOpts,
     limits: Limits,
 ) -> Result<ParseSpec, FitError> {
     match sheet {
@@ -1095,7 +1179,7 @@ pub(crate) fn frame_blocks(
     path: &Path,
     sheet: Option<&sniff::OpenSheet>,
     regions: &engine::Regions,
-    opts: sniff::SniffOpts,
+    opts: sniff::FrameOpts,
     limits: Limits,
     adoption: Adoption,
 ) -> FramedBlocks {
@@ -1230,8 +1314,15 @@ fn gate_regions(
             // filling each with NULL, a member of rows of nothing.
             .is_some_and(|f| f.spec.columns.iter().any(|c| c.source.is_some()))
     };
+    // A file the declared encoding refuses is refused where it is fitted
+    // (`fit`, `fit_region`); here its blocks are only candidates.
+    let declared = match sheet {
+        Some(_) => None,
+        None => text_reading(path, target, limits).ok().flatten(),
+    };
+    let opts = sniff::FrameOpts { sniff: verify_opts(target), declared };
     let FramedBlocks { regions: framed, frames, over_data, .. } =
-        frame_blocks(path, sheet, regions, verify_opts(target), limits, Adoption::Fit(&|f| gates(f.clone()), &|f| searched_frame(path, target, limits, f)));
+        frame_blocks(path, sheet, regions, opts, limits, Adoption::Fit(&|f| gates(f.clone()), &|f| searched_frame(path, target, limits, f)));
     let mut headed_unfit = Vec::new();
     let mut header_like_data = Vec::new();
     let mut adopted_over_data = Vec::new();
@@ -1542,7 +1633,7 @@ fn frame_could_help(e: &FitError) -> bool {
         }),
         // Proven ambiguities are settled by declarations, never by a model.
         FitError::AmbiguousFrame { .. } => false,
-        FitError::Rejected(_) | FitError::DryRun(_) => false,
+        FitError::Rejected(_) | FitError::DryRun(_) | FitError::Declared(_) => false,
     }
 }
 
@@ -1553,7 +1644,8 @@ async fn fit_with_model(
     cfg: &crate::config::Config,
     progress: Option<&crate::progress::Sink>,
 ) -> Result<Planned, FitError> {
-    let sample = crate::sample::build(path, 16 * 1024, cfg.limits)
+    let declared = text_reading(path, target, cfg.limits)?;
+    let sample = crate::sample::build_as(path, 16 * 1024, cfg.limits, declared.and_then(|d| d.read_as))
         .with_context(|| format!("sampling {}", path.display()))
         .map_err(FitError::Unreadable)?;
     if cfg.is_remote() {
@@ -1604,13 +1696,17 @@ async fn fit_with_model(
             .await
             .map_err(FitError::Unreadable)?;
 
-        let frame = ParseSpec {
+        let mut frame = ParseSpec {
             extraction: inferred.spec.extraction,
             transforms: inferred.spec.transforms,
             columns: Vec::new(),
             confidence: None,
             notes: Vec::new(),
         };
+        // The encoding is the declaration's to say, not the model's.
+        if let Some(d) = declared {
+            sniff::apply_declared(&mut frame, d);
+        }
         match fit_framed(path, target, cfg.limits, frame, Rigour::Full) {
             Ok(mut fitted) => {
                 // Everything below the frame is proved; the frame itself is
@@ -1772,7 +1868,7 @@ fn unbound(e: &FitError) -> usize {
     match e {
         FitError::Gaps(g) => g.iter().filter(|g| matches!(g, Gap::NoCandidate { .. })).count(),
         FitError::Unreadable(_) => usize::MAX,
-        FitError::Rejected(_) | FitError::DryRun(_) | FitError::AmbiguousFrame { .. } => 0,
+        FitError::Rejected(_) | FitError::DryRun(_) | FitError::AmbiguousFrame { .. } | FitError::Declared(_) => 0,
     }
 }
 
@@ -1790,7 +1886,7 @@ fn unbound_by_name(e: &FitError, target: &Target) -> usize {
             })
             .count(),
         FitError::Unreadable(_) => usize::MAX,
-        FitError::Rejected(_) | FitError::DryRun(_) | FitError::AmbiguousFrame { .. } => 0,
+        FitError::Rejected(_) | FitError::DryRun(_) | FitError::AmbiguousFrame { .. } | FitError::Declared(_) => 0,
     }
 }
 
@@ -2281,6 +2377,7 @@ fn fit_one_frame(
         .filter(|n| {
             n.starts_with(sniff::DROPPED_NOTE)
                 || n.starts_with(sniff::ENCODING_GUESSED)
+                || n.starts_with(sniff::ENCODING_DECLARED)
                 || n.as_str() == sniff::SUMMARY_ROW_DROPPED
                 || sniff::is_skipped_leading_note(n)
         })

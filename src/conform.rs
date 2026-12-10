@@ -60,6 +60,10 @@ pub enum Mismatch {
     /// The target declares which sheet of a workbook holds the table
     /// (`sheet`) and the spec reads another, or names none.
     Sheet { declared: String, got: Option<String> },
+    /// The target declares what a text member is read as (`encoding`) and the
+    /// spec reads its text as something else that no file states for itself,
+    /// or leaves the encoding to a guess.
+    Encoding { declared: String, got: Option<String> },
     /// The target declares cells that mean "no value" in a column
     /// (`na_values`) and the spec reads the column without some of them — as
     /// values, where the column is text.
@@ -127,6 +131,15 @@ impl Mismatch {
                  ({}). A declared reading is enforced, not advised: add them to the column's \
                  na_values, or change the declaration",
                 missing.iter().map(|m| format!("{m:?}")).collect::<Vec<_>>().join(", ")
+            ),
+            Mismatch::Encoding { declared, got } => format!(
+                "the target declares encoding = '{declared}', the spec {}. A declared \
+                 reading is enforced, not advised: set encoding = \"{declared}\" in the \
+                 spec (or \"utf-8\" for a file that is valid UTF-8), or change the declaration",
+                match got {
+                    Some(g) => format!("reads the text as {g}"),
+                    None => "leaves the encoding to a guess".to_string(),
+                }
             ),
             Mismatch::Sheet { declared, got } => format!(
                 "the target declares sheet = '{declared}', the spec reads {}. A declared \
@@ -220,6 +233,25 @@ fn readings(spec: &ParseSpec, target: &Target) -> Vec<Mismatch> {
     if let (Some(declared), crate::spec::Extraction::Excel { sheet_name, .. }) = (&target.sheet, &spec.extraction) {
         if sheet_name.as_ref() != Some(declared) {
             out.push(Mismatch::Sheet { declared: declared.clone(), got: sheet_name.clone() });
+        }
+    }
+    if let (
+        Some(declared),
+        crate::spec::Extraction::Delimited { encoding, .. }
+        | crate::spec::Extraction::FixedWidth { encoding, .. }
+        | crate::spec::Extraction::Lines { encoding, .. },
+    ) = (&target.encoding, &spec.extraction)
+    {
+        // UTF-8 and UTF-16 are what a file can state for itself, and the
+        // declaration leaves those alone; which of them a member is, only
+        // its bytes say, and this check reads none.
+        use encoding_rs::{Encoding, UTF_16BE, UTF_16LE, UTF_8};
+        let label = |l: &str| Encoding::for_label(l.as_bytes());
+        let ok = encoding.as_deref().and_then(label).is_some_and(|e| {
+            Some(e) == label(declared) || [UTF_8, UTF_16LE, UTF_16BE].contains(&e)
+        });
+        if !ok {
+            out.push(Mismatch::Encoding { declared: declared.clone(), got: encoding.clone() });
         }
     }
     out.extend(

@@ -478,7 +478,7 @@ fn text_block_frame(path: &Path, (a, b): (u64, u64), limits: Limits) -> Result<(
             }
         }
     }
-    let spec = crate::fit::region_frame(path, None, window, crate::sniff::SniffOpts { verify: false }, limits)
+    let spec = crate::fit::region_frame(path, None, window, crate::sniff::SniffOpts { verify: false }.into(), limits)
         .map_err(|e| anyhow!("{e}"))?;
     Ok((spec, "sniffed (the block's own frame, as fit reads it; not saved)".into()))
 }
@@ -508,7 +508,7 @@ fn sheet_block_frame(path: &Path, sheet: &str, (a, b): (u64, u64), limits: Limit
             }
         }
     }
-    let spec = crate::fit::region_frame(path, Some(&open), window, crate::sniff::SniffOpts { verify: false }, limits)
+    let spec = crate::fit::region_frame(path, Some(&open), window, crate::sniff::SniffOpts { verify: false }.into(), limits)
         .map_err(|e| anyhow!("{e}"))?;
     Ok((spec, "sniffed (the block's own frame, as fit reads it; not saved)".into()))
 }

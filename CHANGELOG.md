@@ -37,6 +37,24 @@ as a target plus SQL and compared with the published CSV.
 
 ### Added
 
+- **A target can declare what its text files are read as: `WITH (encoding =
+  'windows-1252')`.** A text file that is not valid UTF-8 was read under a
+  statistical guess, per file, and the only way to say otherwise was a
+  hand-written sidecar per file. Declared, the guess is not made: every text
+  member that does not state its own encoding is read as declared, with no
+  note and no review (a multi-byte encoding included — the reviewed
+  `.tdy.sql` is the claim). A member that is valid UTF-8 with non-ASCII
+  characters, or UTF-16, states its encoding and keeps it, with a note the
+  fit report shows, so a pile that moved to UTF-8 one year reads under one
+  declaration. A member whose bytes are not text in the declared encoding is
+  refused, naming the byte, where a query would have written U+FFFD and gone
+  on; `encoding = 'utf-8'` therefore means "never guess". The option says
+  nothing about workbooks or JSON, is stored under the encoding's one name
+  (`'latin1'` is `windows-1252`), refuses UTF-16 and unknown labels, is
+  enforced by conformance (a sidecar with `encoding` unset or another legacy
+  encoding CONTRADICTS), and is part of the lock's fingerprint when set.
+  Declaring, changing or removing it plans tdy's own members again. Never
+  inferred; `tdy draft` does not write it.
 - **`OPTIONS(whitespace = 'keep')` on a `TEXT` target column reads its cells
   exactly as written.** Every cell is trimmed before anything else and a cell
   that is then empty is NULL; nothing could turn that off, and a column whose

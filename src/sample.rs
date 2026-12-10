@@ -237,6 +237,17 @@ pub fn decode_owned(bytes: Vec<u8>, label: Option<&str>) -> (String, String, boo
 }
 
 pub fn build(path: &Path, max_bytes: usize, limits: Limits) -> Result<FileSample> {
+    build_as(path, max_bytes, limits, None)
+}
+
+/// As [`build`], with a text file's sample decoded as `encoding` when one is
+/// given — a target's declaration — instead of as a guess from the sample.
+pub(crate) fn build_as(
+    path: &Path,
+    max_bytes: usize,
+    limits: Limits,
+    encoding: Option<&'static encoding_rs::Encoding>,
+) -> Result<FileSample> {
     let meta = std::fs::metadata(path)
         .with_context(|| format!("cannot read {}", path.display()))?;
     if meta.is_dir() {
@@ -268,8 +279,9 @@ pub fn build(path: &Path, max_bytes: usize, limits: Limits) -> Result<FileSample
     // Judge the encoding on every byte we looked at. Detecting from the head
     // alone and then recording that label because the *tail* was non-ASCII
     // would freeze a guess made from evidence that contained none.
-    let enc_name = match (&ht.tail, ascii_only) {
-        (Some(tail), false) => {
+    let enc_name = match (encoding, &ht.tail, ascii_only) {
+        (Some(declared), _, _) => declared.name().to_ascii_lowercase(),
+        (None, Some(tail), false) => {
             // `read_head_tail` seeks the tail to an arbitrary byte offset, so
             // it can begin mid multi-byte sequence even when the file is
             // valid UTF-8 throughout. Fusing the raw bytes and validating the

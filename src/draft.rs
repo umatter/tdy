@@ -211,7 +211,7 @@ pub fn draft_target_opts(files: &[PathBuf], base: Option<&Path>, limits: Limits,
             f,
             sheet.as_ref(),
             &found,
-            crate::sniff::SniffOpts::default(),
+            crate::sniff::SniffOpts::default().into(),
             limits,
             crate::fit::Adoption::Draft,
         );
@@ -219,10 +219,10 @@ pub fn draft_target_opts(files: &[PathBuf], base: Option<&Path>, limits: Limits,
         let frame_block = |w: crate::spec::RowWindow| -> Result<crate::spec::ParseSpec> {
             match &sheet {
                 Some(open) => {
-                    crate::fit::region_frame(f, Some(open), w, crate::sniff::SniffOpts::default(), limits)
+                    crate::fit::region_frame(f, Some(open), w, crate::sniff::SniffOpts::default().into(), limits)
                         .map_err(|e| anyhow::anyhow!("{e}"))
                 }
-                None => crate::sniff::sniff_text_block(f, w, limits, crate::sniff::SniffOpts::default()),
+                None => crate::sniff::sniff_text_block(f, w, limits, crate::sniff::SniffOpts::default().into()),
             }
         };
         // A block none of whose rows holds two fields is a banner or a

@@ -119,6 +119,76 @@ impl Default for SniffOpts {
     }
 }
 
+/// A target's declared `encoding` as it applies to one text file — settled
+/// by `fit::text_reading` from the file's bytes before anything is framed.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct DeclaredEncoding {
+    pub declared: &'static encoding_rs::Encoding,
+    /// What the file is read as: the declared encoding, or UTF-8 for a file
+    /// that is valid UTF-8 with non-ASCII bytes. `None` for a UTF-16 file,
+    /// which the sample's own detection reads.
+    pub read_as: Option<&'static encoding_rs::Encoding>,
+    /// Non-ASCII bytes of a file kept as UTF-8, for the note.
+    pub non_ascii: u64,
+}
+
+/// [`SniffOpts`] and what a target declares about the frame.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct FrameOpts {
+    pub sniff: SniffOpts,
+    pub declared: Option<DeclaredEncoding>,
+}
+
+impl From<SniffOpts> for FrameOpts {
+    fn from(sniff: SniffOpts) -> Self {
+        FrameOpts { sniff, declared: None }
+    }
+}
+
+/// What the note of a text member planned under a declared encoding begins
+/// with, followed by the declared label and `;`. Every such member carries
+/// it, which is how a retracted or changed declaration is seen in a plan
+/// that still conforms ([`declared_label`]).
+pub const ENCODING_DECLARED: &str = "encoding declared: ";
+const AS_DECLARED: &str = "the text is read as the target declares";
+
+/// The declared encoding a plan's note says it was made under.
+pub fn declared_label(note: &str) -> Option<&str> {
+    note.strip_prefix(ENCODING_DECLARED)?.split(';').next()
+}
+
+/// A member read as something other than the declared encoding, because its
+/// bytes state their own: shown in the pile report.
+pub fn is_encoding_exception_note(note: &str) -> bool {
+    note.starts_with(ENCODING_DECLARED) && !note.ends_with(AS_DECLARED)
+}
+
+/// Write a declared encoding into a text extraction, with its note. Nothing
+/// for another extraction: the option says nothing about a workbook.
+pub(crate) fn apply_declared(spec: &mut crate::spec::ParseSpec, d: DeclaredEncoding) {
+    let enc = match &mut spec.extraction {
+        Extraction::Delimited { encoding, .. }
+        | Extraction::FixedWidth { encoding, .. }
+        | Extraction::Lines { encoding, .. } => encoding,
+        _ => return,
+    };
+    if let Some(e) = d.read_as {
+        *enc = Some(e.name().to_ascii_lowercase());
+    }
+    let declared = d.declared.name().to_ascii_lowercase();
+    let what = match d.read_as {
+        Some(e) if e == d.declared => AS_DECLARED.to_string(),
+        Some(_) => format!(
+            "this file is valid UTF-8 ({} non-ASCII byte(s)) and is read as UTF-8, not as \
+             {declared} — text that is valid UTF-8 states its encoding",
+            d.non_ascii
+        ),
+        None => "this file is UTF-16 by its byte order mark or zero bytes and is read as that".to_string(),
+    };
+    spec.notes.retain(|n| !n.starts_with(ENCODING_DECLARED));
+    spec.notes.push(format!("{ENCODING_DECLARED}{declared}; {what}"));
+}
+
 pub fn sniff(path: &Path, sample: &FileSample, limits: Limits) -> Result<SniffResult> {
     sniff_opts(path, sample, limits, SniffOpts::default())
 }
@@ -165,7 +235,18 @@ pub fn is_multibyte_guess(label: &str) -> bool {
 /// whole file — the bytes an execution would judge — and written into the
 /// spec. Either way a guessed legacy encoding gets a note, and a multi-byte
 /// one caps the confidence: `fit` makes it a review reason.
-fn settle_encoding(spec: &mut crate::spec::ParseSpec, path: &Path, limits: Limits, whole: bool) {
+fn settle_encoding(
+    spec: &mut crate::spec::ParseSpec,
+    path: &Path,
+    limits: Limits,
+    whole: bool,
+    declared: Option<DeclaredEncoding>,
+) {
+    // Declared, nothing is guessed: `fit::text_reading` has read the bytes.
+    if let Some(d) = declared {
+        apply_declared(spec, d);
+        return;
+    }
     let enc = match &mut spec.extraction {
         Extraction::Delimited { encoding, region: None, .. } => encoding,
         Extraction::FixedWidth { encoding, .. } | Extraction::Lines { encoding, .. } => encoding,
@@ -226,12 +307,21 @@ pub fn sniff_opts(
     limits: Limits,
     opts: SniffOpts,
 ) -> Result<SniffResult> {
+    sniff_framed(path, sample, limits, opts.into())
+}
+
+pub(crate) fn sniff_framed(
+    path: &Path,
+    sample: &FileSample,
+    limits: Limits,
+    FrameOpts { sniff: opts, declared }: FrameOpts,
+) -> Result<SniffResult> {
     let mut res = match sample.format {
         FormatGuess::Excel => sniff_excel(path, sample, limits),
         FormatGuess::Json => sniff_json(path, limits),
         FormatGuess::Delimited | FormatGuess::Unknown => sniff_text(path, sample, limits),
     }?;
-    settle_encoding(&mut res.spec, path, limits, opts.verify);
+    settle_encoding(&mut res.spec, path, limits, opts.verify, declared);
     if opts.verify {
         verify_types(&mut res.spec, path, limits, &res.probe_empty);
     } else {
@@ -1096,7 +1186,7 @@ pub(crate) fn sniff_text_block(
     path: &Path,
     window: crate::spec::RowWindow,
     limits: Limits,
-    opts: SniffOpts,
+    opts: FrameOpts,
 ) -> Result<crate::spec::ParseSpec> {
     let bytes = block_bytes(path, window, limits)
         .with_context(|| format!("reading block {} of {}", window.ordinal, path.display()))?;
@@ -1107,9 +1197,10 @@ pub(crate) fn sniff_text_block(
         format!("writing block {} of {} to a scratch file", window.ordinal, path.display())
     })?;
     let sniffed = (|| {
-        let sample = crate::sample::build(&tmp, 16 * 1024, limits)
+        let read_as = opts.declared.and_then(|d| d.read_as);
+        let sample = crate::sample::build_as(&tmp, 16 * 1024, limits, read_as)
             .with_context(|| format!("sampling block {} of {}", window.ordinal, path.display()))?;
-        sniff_opts(&tmp, &sample, limits, opts)
+        sniff_framed(&tmp, &sample, limits, opts)
             .map(|r| r.spec)
             .with_context(|| format!("sniffing block {} of {}", window.ordinal, path.display()))
     })();
