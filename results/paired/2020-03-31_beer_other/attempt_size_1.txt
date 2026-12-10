@@ -1,0 +1,70 @@
+size: 11 file(s) match, 5 declared column(s)
+
+  raw/size/ttb_brewery_size_2009.xlsx GAP
+      `total_shipped` (DOUBLE): reads "Total Shipped (Exported) (6)", whose values cannot produce that type
+          row 9: cannot parse "Sum: 12,365.55": invalid float literal
+  raw/size/ttb_brewery_size_2010.xlsx REVIEW    brewer_size<-"Barrels (31 gallons) (2)"  n_of_brewers<-"Number of Breweries (1)"  total_barrels<-"Total Barrels (3)"  taxable_removals<-"Taxable Removals (4)"  total_shipped<-"Total Shipped (Exported) (6)"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 12 line(s) at lines 23–34 was not read
+      REVIEW: a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 23–34 was not read — accept only if those lines are not part of this dataset
+      tdy does not accept a value-changing step on its own judgement.
+      Accept:  tdy fit size.tdy.sql --accept raw/size/ttb_brewery_size_2010.xlsx
+  raw/size/ttb_brewery_size_2011.xlsx REVIEW    brewer_size<-"Barrels (31 gallons) (2)"  n_of_brewers<-"Number of Breweries (1)"  total_barrels<-"Total Barrels (3)"  taxable_removals<-"Taxable Removals (4)"  total_shipped<-"Total Shipped (Exported) (6)"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 12 line(s) at lines 24–35 was not read
+      REVIEW: a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 24–35 was not read — accept only if those lines are not part of this dataset
+      tdy does not accept a value-changing step on its own judgement.
+      Accept:  tdy fit size.tdy.sql --accept raw/size/ttb_brewery_size_2011.xlsx
+  raw/size/ttb_brewery_size_2012.xlsx REVIEW    brewer_size<-"Barrels (31 gallons) (2)"  n_of_brewers<-"Number of Breweries (1)"  total_barrels<-"Total Barrels (3)"  taxable_removals<-"Taxable Removals (4)"  total_shipped<-"Total Shipped (Exported) (6)"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 12 line(s) at lines 24–35 was not read
+      REVIEW: a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 24–35 was not read — accept only if those lines are not part of this dataset
+      tdy does not accept a value-changing step on its own judgement.
+      Accept:  tdy fit size.tdy.sql --accept raw/size/ttb_brewery_size_2012.xlsx
+  raw/size/ttb_brewery_size_2013.xlsx REVIEW    brewer_size<-"Barrels (31 gallons) (2)"  n_of_brewers<-"Number of Breweries (1)"  total_barrels<-"Total Barrels (3)"  taxable_removals<-"Taxable Removals (4)"  total_shipped<-"Total Shipped (Exported) (6)"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 12 line(s) at lines 24–35 was not read
+      REVIEW: a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 24–35 was not read — accept only if those lines are not part of this dataset
+      tdy does not accept a value-changing step on its own judgement.
+      Accept:  tdy fit size.tdy.sql --accept raw/size/ttb_brewery_size_2013.xlsx
+  raw/size/ttb_brewery_size_2014.xlsx REVIEW    brewer_size<-"Barrels (31 gallons) (2)"  n_of_brewers<-"Number of Breweries (1)"  total_barrels<-"Total Barrels (3)"  taxable_removals<-"Taxable Removals (4)"  total_shipped<-"Total Shipped (Exported) (6)"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 12 line(s) at lines 24–35 was not read
+      REVIEW: a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 24–35 was not read — accept only if those lines are not part of this dataset
+      tdy does not accept a value-changing step on its own judgement.
+      Accept:  tdy fit size.tdy.sql --accept raw/size/ttb_brewery_size_2014.xlsx
+  raw/size/ttb_brewery_size_2015.xlsx REVIEW    brewer_size<-"Barrels (31 gallons) (2)"  n_of_brewers<-"Number of Breweries (1)"  total_barrels<-"Total Barrels (3)"  taxable_removals<-"Taxable Removals (4)"  total_shipped<-"Total Shipped (Exported) (6)"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 12 line(s) at lines 25–36 was not read
+      REVIEW: a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 25–36 was not read — accept only if those lines are not part of this dataset
+      tdy does not accept a value-changing step on its own judgement.
+      Accept:  tdy fit size.tdy.sql --accept raw/size/ttb_brewery_size_2015.xlsx
+  raw/size/ttb_brewery_size_2016.xlsx REVIEW    brewer_size<-"Barrels (31 gallons) (2)"  n_of_brewers<-"Number of Breweries (1)"  total_barrels<-"Total Barrels (3)"  taxable_removals<-"Taxable Removals (4)"  total_shipped<-"Total Shipped (Exported) (6)"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 12 line(s) at lines 25–36 was not read
+      REVIEW: a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 25–36 was not read — accept only if those lines are not part of this dataset
+      tdy does not accept a value-changing step on its own judgement.
+      Accept:  tdy fit size.tdy.sql --accept raw/size/ttb_brewery_size_2016.xlsx
+  raw/size/ttb_brewery_size_2017.xlsx REVIEW    brewer_size<-"Barrels (31 gallons) (2)"  n_of_brewers<-"Number of Breweries (1)"  total_barrels<-"Total Barrels (3)"  taxable_removals<-"Taxable Removals (4)"  total_shipped<-"Total Shipped (Exported) (6)"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 12 line(s) at lines 25–36 was not read
+      REVIEW: a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 25–36 was not read — accept only if those lines are not part of this dataset
+      tdy does not accept a value-changing step on its own judgement.
+      Accept:  tdy fit size.tdy.sql --accept raw/size/ttb_brewery_size_2017.xlsx
+  raw/size/ttb_brewery_size_2018.xlsx REVIEW    brewer_size<-"Barrels (31 gallons) (2)"  n_of_brewers<-"Number of Breweries (1)"  total_barrels<-"Total Barrels (3)"  taxable_removals<-"Taxable Removals (4)"  total_shipped<-"Total Shipped (Exported) (6)"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 12 line(s) at lines 25–36 was not read
+      REVIEW: a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 25–36 was not read — accept only if those lines are not part of this dataset
+      tdy does not accept a value-changing step on its own judgement.
+      Accept:  tdy fit size.tdy.sql --accept raw/size/ttb_brewery_size_2018.xlsx
+  raw/size/ttb_brewery_size_2019.xlsx REVIEW    brewer_size<-"Barrels (31 gallons) (2)"  n_of_brewers<-"Number of Breweries (1)"  total_barrels<-"Total Barrels (3)"  taxable_removals<-"Taxable Removals (4)"  total_shipped<-"Total Shipped (Exported) (6)"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 12 line(s) at lines 27–38 was not read
+      REVIEW: a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 27–38 was not read — accept only if those lines are not part of this dataset
+      tdy does not accept a value-changing step on its own judgement.
+      Accept:  tdy fit size.tdy.sql --accept raw/size/ttb_brewery_size_2019.xlsx
+
+10 of 11 file(s) fit `size`.
+10 member(s) need a human before they can join. Nothing is wrong with them mechanically — that is the point.
+plans: 10 member(s) share 10 plan(s), held in the lock (none written)
+Error: 1 file(s) cannot reach the declared schema; no lock written. Fix them, exclude them, or widen the target.

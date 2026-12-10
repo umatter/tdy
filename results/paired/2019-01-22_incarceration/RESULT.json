@@ -1,0 +1,62 @@
+[
+  {
+    "week": "2019-01-22", "table": "prison_population.csv",
+    "raw_files": ["incarceration_trends.csv"], "raw_format": "csv",
+    "outcome": "IDENTICAL_BUT_FOR_SOURCE",
+    "rows_published": 1327797, "rows_tdy": 1327797,
+    "cells_compared": 6638985, "cells_exact": 5614105, "cells_close": 0, "cells_both_missing": 989237,
+    "cells_different": 35643,
+    "differences": [
+      {"kind": "published_wrong", "count": 35643, "example": "1984 IL Adams County Black: raw black_prison_pop = 18.8, tdy 18.8, published NA. Every non-integer *_prison_pop cell of the raw file (35,643) is NA in the published table; tdy equals the raw value in all of them"}
+    ],
+    "targets": 2, "sql_lines": 6, "acceptances": 0, "attempts": 1,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["wide reading", "keys", "plans in the lock"],
+    "blockers": [],
+    "notes": "Every row compared, key (year, state, county_name, pop_category). Targets population and prison_pop, joined on yfips and group in SQL; the header name is recoded to the published label in SQL."
+  },
+  {
+    "week": "2019-01-22", "table": "pretrial_population.csv",
+    "raw_files": ["incarceration_trends.csv"], "raw_format": "csv",
+    "outcome": "IDENTICAL",
+    "rows_published": 1327797, "rows_tdy": 1327797,
+    "cells_compared": 6638985, "cells_exact": 5461747, "cells_close": 4, "cells_both_missing": 1177234,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 2, "sql_lines": 6, "acceptances": 0, "attempts": 1,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["wide reading", "keys", "plans in the lock"],
+    "blockers": [],
+    "notes": "Every row compared. The 4 close cells: published 4.8422789999999996, raw text and tdy 4.842279."
+  },
+  {
+    "week": "2019-01-22", "table": "prison_summary.csv",
+    "raw_files": ["incarceration_trends.csv"], "raw_format": "csv",
+    "outcome": "IDENTICAL_BUT_FOR_SOURCE",
+    "rows_published": 1000, "rows_tdy": 1000,
+    "cells_compared": 1000, "cells_exact": 198, "cells_close": 0, "cells_both_missing": 0,
+    "cells_different": 802,
+    "differences": [
+      {"kind": "published_wrong", "count": 802, "example": "1984 rural Black: published 1139.2303616135348, tdy 1145.572478830142. The published rate sums a prison_population column in which the raw file's 35,643 non-integer values are NA; with those cells also dropped in SQL (prison_population = floor(prison_population)) the query gives 1000 of 1000 exact"}
+    ],
+    "targets": 2, "sql_lines": 18, "acceptances": 0, "attempts": 2,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["wide reading", "keys", "plans in the lock"],
+    "blockers": [],
+    "notes": "The published summary also drops county-years with a missing commuting_zone, metro_area or land_area, which the script on disk would not (it removes those columns before na.omit); established on pretrial_summary, where that rule gives 552/552, and used here. Attempt 1 without it: 884 different."
+  },
+  {
+    "week": "2019-01-22", "table": "pretrial_summary.csv",
+    "raw_files": ["incarceration_trends.csv"], "raw_format": "csv",
+    "outcome": "IDENTICAL",
+    "rows_published": 552, "rows_tdy": 552,
+    "cells_compared": 552, "cells_exact": 382, "cells_close": 170, "cells_both_missing": 0,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 2, "sql_lines": 18, "acceptances": 0, "attempts": 2,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["wide reading", "keys", "plans in the lock"],
+    "blockers": [],
+    "notes": "170 cells equal within 1e-9 relative (summation order), none different. Attempt 1 with the script's own rule: 186 different; the published file follows a rule that also requires commuting_zone, metro_area and land_area to be present (see LOG.md)."
+  }
+]

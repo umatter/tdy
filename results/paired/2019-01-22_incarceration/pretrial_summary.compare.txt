@@ -1,0 +1,4 @@
+columns equal (names and order): True
+rows published 552 rows tdy 552 keys only in published 0 only in tdy 0
+cells compared 552 exact 382 close(1e-9) 170 both missing 0 different 0
+   rate_per_100000 {'close': 170, 'exact': 382}

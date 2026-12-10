@@ -1,0 +1,17 @@
+[
+  {
+    "week": "2019-11-26", "table": "loans.csv",
+    "raw_files": ["Default_Recoveries_PCA.xls", "PCA_Report_FY16Q1.xls", "PCA_Report_FY16Q2.xls", "PCA_Report_FY16Q3.xlsx", "PCA_Report_FY16Q4.xls", "PCA_Report_FY17Q1.xls", "PCA_Report_FY17Q2.xls", "PCA_Report_FY17Q3.xls", "PCA_Report_FY17Q4.xls", "PCA_Report_FY18Q1.xls", "PCA_Report_FY18Q2.xls", "PCA_Report_FY18Q3.xls", "pca-report-fy18q4.xls"],
+    "raw_format": "xls, xlsx",
+    "outcome": "IDENTICAL",
+    "rows_published": 291, "rows_tdy": 291,
+    "cells_compared": 2037, "cells_exact": 1857, "cells_close": 0, "cells_both_missing": 180,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 13, "acceptances": 0, "attempts": 2,
+    "manual_sidecar": true, "sql_did_structural_work": false,
+    "tdy_features": ["matches", "sheet elimination", "region split / title rows", "provenance (_member)", "plans in the lock", "manual sidecar"],
+    "blockers": ["PCA_Report_FY18Q1.xls: fit framed the sheet headerless (`the file has [\"col_1\" … \"col_8\"]`) though its layout equals FY18Q2's, which fits; needed a hand-written sidecar (skip 4, promote header)", "no target-level way to turn the file name into a column (source_name is sidecar-only); year and quarter are parsed from `_member` in SQL"],
+    "notes": "12 of 13 members planned by fit with no review. Year/quarter derived in SQL from _member via provenance = 'true'. In 6 members the plan drops the trailing Total row (note only in the lock, not in the fit report); SQL drops the remaining one and turns 0 into NULL as the script does. Compared 7 numeric columns on key (agency_name, year, quarter)."
+  }
+]

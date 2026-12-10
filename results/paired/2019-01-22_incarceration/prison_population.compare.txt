@@ -1,0 +1,34 @@
+columns equal (names and order): True
+rows published 1327797 rows tdy 1327797 keys only in published 0 only in tdy 0
+cells compared 6638985 exact 5614105 close(1e-9) 0 both missing 989237 different 35643
+   urbanicity {'exact': 1327797}
+   region {'exact': 1327797}
+   division {'exact': 1327797}
+   population {'exact': 1054704, 'both_missing': 273093}
+   prison_population {'exact': 576010, 'both_missing': 716144, 'different': 35643}
+  diff kind ('prison_population',) 35643
+   ('prison_population', ('1984', 'IL', 'Adams County', 'Black'), 'NA', '18.8')
+   ('prison_population', ('1984', 'IL', 'Adams County', 'Female'), 'NA', '3.8')
+   ('prison_population', ('1984', 'IL', 'Adams County', 'Male'), 'NA', '81.2')
+   ('prison_population', ('1984', 'IL', 'Adams County', 'Other'), 'NA', '0.4')
+   ('prison_population', ('1984', 'IL', 'Adams County', 'White'), 'NA', '65.8')
+   ('prison_population', ('1984', 'IL', 'Alexander County', 'Black'), 'NA', '32.6')
+   ('prison_population', ('1984', 'IL', 'Alexander County', 'White'), 'NA', '13.4')
+   ('prison_population', ('1984', 'IL', 'Bond County', 'Other'), 'NA', '1.8')
+   ('prison_population', ('1984', 'IL', 'Bond County', 'Total'), 'NA', '18.4')
+   ('prison_population', ('1984', 'IL', 'Bond County', 'White'), 'NA', '16.6')
+   ('prison_population', ('1984', 'IL', 'Boone County', 'Other'), 'NA', '1.4')
+   ('prison_population', ('1984', 'IL', 'Boone County', 'White'), 'NA', '19.6')
+   ('prison_population', ('1984', 'IL', 'Brown County', 'Male'), 'NA', '9.2')
+   ('prison_population', ('1984', 'IL', 'Brown County', 'Other'), 'NA', '1.8')
+   ('prison_population', ('1984', 'IL', 'Brown County', 'Total'), 'NA', '9.2')
+   ('prison_population', ('1984', 'IL', 'Brown County', 'White'), 'NA', '7.4')
+   ('prison_population', ('1984', 'IL', 'Bureau County', 'Other'), 'NA', '2.8')
+   ('prison_population', ('1984', 'IL', 'Bureau County', 'Total'), 'NA', '14.4')
+   ('prison_population', ('1984', 'IL', 'Bureau County', 'White'), 'NA', '11.6')
+   ('prison_population', ('1984', 'IL', 'Calhoun County', 'Other'), 'NA', '3.4')
+   ('prison_population', ('1984', 'IL', 'Calhoun County', 'Total'), 'NA', '3.4')
+   ('prison_population', ('1984', 'IL', 'Carroll County', 'Male'), 'NA', '13.2')
+   ('prison_population', ('1984', 'IL', 'Carroll County', 'Total'), 'NA', '13.2')
+   ('prison_population', ('1984', 'IL', 'Carroll County', 'White'), 'NA', '13.2')
+   ('prison_population', ('1984', 'IL', 'Cass County', 'Total'), 'NA', '10.2')

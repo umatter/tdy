@@ -1,0 +1,91 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "boston_measures"
+target_hash = "b3:23f669d662999a5cb9f1c52363c23bc70438b5a5d1665aa5a4c51e8ff3ddce0e"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:34:40Z"
+
+[[spec]]
+id = "b3:4739da65a19a134835e5dc81098561c23dd25d721e74e5b1abc25cd9820e0660"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`name` <- "name"',
+    '`category` <- "category"',
+    """`slot` and `measure`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 6 column(s) unpivoted: "measurement-1", "measurement-2", "measurement-3", "measurement-4", "measurement-5", "measurement-6"""",
+    """not unpivoted, and in no declared column: "ingredient-1", "ingredient-2", "ingredient-3", "ingredient-4", "ingredient-5", "ingredient-6", "instructions", "glass", "glass-size" — `slot`'s `keys` does not list them (a key is matched as written)""",
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+encoding = "utf-8"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = [
+    "name",
+    "category",
+]
+value_columns = [
+    "measurement-1",
+    "measurement-2",
+    "measurement-3",
+    "measurement-4",
+    "measurement-5",
+    "measurement-6",
+]
+variable_name = "slot"
+value_name = "measure"
+
+[[spec.columns]]
+name = "name"
+source = "name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "category"
+source = "category"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "slot"
+source = "slot"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "measure"
+source = "measure"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[member]]
+path = "raw/mr-boston-flattened.csv"
+blake3 = "ea9c447192362fbd06a4a751f7876a89967451f06b8d8147cbfa9156b97ddf49"
+bytes = 238239
+spec = "b3:4739da65a19a134835e5dc81098561c23dd25d721e74e5b1abc25cd9820e0660"
+plan_check = "b3:bf1f0e79b7baac8ed266a924193edb461afa89023ddc7a53bd191c0998342405"

@@ -1,0 +1,215 @@
+spec_version = 1
+
+[source]
+path = "PCA_Report_FY18Q1.xls"
+blake3 = "dc6a4b1f1cac714be62931a75ebea99f8dbbf44900100cc43b97fd3e906a4d09"
+bytes = 37888
+
+[provenance]
+method = "manual"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:34:03Z"
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Data"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 4
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "agency_name"
+source = "Agency Name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "starting"
+source = "At Start of Quarter"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "added"
+source = "Added"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total"
+source = "Total"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "consolidation"
+source = "Consolidation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "rehabilitation"
+source = "Rehabilitation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "voluntary_payments"
+source = "Voluntary Payments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wage_garnishments"
+source = "Wage Garnishments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]

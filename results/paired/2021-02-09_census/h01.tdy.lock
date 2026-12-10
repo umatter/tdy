@@ -1,0 +1,60 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 1
+target = "h01"
+target_hash = "b3:1356c6438447ee0ff038bbadcc179137612f3e6f8f07703ea269d20b9eeee6c5"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:37:25Z"
+
+[[member]]
+path = "raw_h01/h01a.xlsx"
+blake3 = "d18251f8c5dcb8e65b27d2a1a5c33f108a22357a98d2433da9cf3b98dad483e3"
+bytes = 11428
+spec_digest = "b3:f1ac9c13743097fc60ea04b5263174e2aedfb413fc30a2cc299bdb56bcc20d6e"
+review = "`dollars` is read from the cells under 5 column(s) unpivoted into `quintile_col` — no column of the file is named `dollars`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw_h01/h01ar.xlsx"
+blake3 = "d0a7b5939f7ad430881debc9a72e6c30bf547da838543e1b226f9d9f92715756"
+bytes = 12735
+spec_digest = "b3:2bfd889ba45dcb07a6013fcd4e62d73ff3ce7d624db90ee31a945bb9fbf794a4"
+review = "`dollars` is read from the cells under 5 column(s) unpivoted into `quintile_col` — no column of the file is named `dollars`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw_h01/h01b.xlsx"
+blake3 = "20e3a18d58c2a56109f52fb75a74e755ac69b1a20e71d4ebeb4fce60dcaec498"
+bytes = 14993
+spec_digest = "b3:d17ac928f8a7308cf5f22f0f584413f9ee1819497d16357a1bdb79869b98ee04"
+review = "`dollars` is read from the cells under 5 column(s) unpivoted into `quintile_col` — no column of the file is named `dollars`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw_h01/h01h.xlsx"
+blake3 = "8023de7048c3c935bb270801cfae1b07647aebd34206858dff0d01798b3212c3"
+bytes = 12119
+spec_digest = "b3:f72d092eb3b19d0b3be7637ca276701d559efa8c08c60f7a1d0b4f371682142d"
+review = "`dollars` is read from the cells under 5 column(s) unpivoted into `quintile_col` — no column of the file is named `dollars`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw_h01/h01w.xlsx"
+blake3 = "467f6682f5c177e0cd9d2bbd854f1baaf4bbf3f4a157e464a3a374513c2fa780"
+bytes = 13137
+spec_digest = "b3:85c8c66b0dad8f7818c5638598babd1cec9e3529c01aef9a05869606e2ce17a0"
+review = "`dollars` is read from the cells under 5 column(s) unpivoted into `quintile_col` — no column of the file is named `dollars`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw_h01/h01wnh.xlsx"
+blake3 = "a8c74ec65b88720ff423261facd00c8941c54b93c52abe14d518e49de1e2c90b"
+bytes = 12615
+spec_digest = "b3:e06a8a6e1ef41c375f7f1c85e4027932cf156f0daa1e53eda1e0a1a65a218ac3"
+review = "`dollars` is read from the cells under 5 column(s) unpivoted into `quintile_col` — no column of the file is named `dollars`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true

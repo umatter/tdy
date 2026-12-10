@@ -1,0 +1,63 @@
+spec_version = 1
+
+[source]
+path = "journal.csv"
+blake3 = "cdb25e1c5efb5c9486cd3e65a53204fdb5b76faf21f93c6db9a6c34449b00eb6"
+bytes = 972
+
+[provenance]
+method = "heuristic"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:35:56Z"
+
+[spec]
+notes = [
+    '`laureate_id` <- "Laureate ID"',
+    '`journal` <- "Journal"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+encoding = "shift_jis"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "laureate_id"
+source = "Laureate ID"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "journal"
+source = "Journal"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"

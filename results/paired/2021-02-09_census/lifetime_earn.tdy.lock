@@ -1,0 +1,81 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "lifetime_earn"
+target_hash = "b3:f55508ead0e648192377f9cade77f682c834916ae2269220c1ac2e524f07ac35"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:39:23Z"
+
+[[spec]]
+id = "b3:d7371913a4f04a1b72920bdf42a6643cce6edebd02e26cdbcc08a2aaabbae2db"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`col_1` <- "col_1"',
+    '`col_2` <- "col_2"',
+    '`col_3` <- "col_3"',
+    """one-cell rows at the end are read as data: the last 4 row(s) hold one cell each (the first: "Source: Melissa Favreault, Urban Institute's tabulations fro") and each is a record with NULL beside it — if they are footnotes, cut them with skip_rows (tail = 4) in the member's sidecar""",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Lifetime Earnings"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.columns]]
+name = "col_1"
+source = "col_1"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "col_2"
+source = "col_2"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "col_3"
+source = "col_3"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw_urban/LifetimeEarnings/LifetimeEarnings.xlsx"
+blake3 = "aa86d31b02d043bcb479ffe33c11b5a71f0b1df8884992d2326f028479d57ebc"
+bytes = 57162
+spec = "b3:d7371913a4f04a1b72920bdf42a6643cce6edebd02e26cdbcc08a2aaabbae2db"
+plan_check = "b3:b8f76b6aecf341d4ad9b4e16f64f4532aa8da4a471b12e1df49853ebea864409"

@@ -1,0 +1,244 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "lifetime_wealth"
+target_hash = "b3:92f62a44eed09d6e8bb41d574fb538e0c80a68b11f2ec772f320382c7577f362"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:39:35Z"
+
+[[spec]]
+id = "b3:6a303c8157ba1b1ac8b91679f96ff9df6bff7b3714fe22ca074fd3e46e9f7744"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`race` <- "col_1"',
+    """`year` and `wealth_lifetime`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 11 column(s) unpivoted: "1983", "1989", "1992", "1995", "1998", "2001", "2004", "2007", "2010", "2013", "2016"""",
+    "table 1 of 2 in this file, split at blank rows",
+    "a run of 3 line(s) at lines 11–13 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Wealth by Race over Lifetime"
+range = "A1:L4"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["col_1"]
+value_columns = [
+    "1983",
+    "1989",
+    "1992",
+    "1995",
+    "1998",
+    "2001",
+    "2004",
+    "2007",
+    "2010",
+    "2013",
+    "2016",
+]
+variable_name = "year"
+value_name = "wealth_lifetime"
+
+[[spec.columns]]
+name = "race"
+source = "col_1"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "year"
+source = "year"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wealth_lifetime"
+source = "wealth_lifetime"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:e29df4d5a12b6c15a74a5a993ee921f654f950e92362d6dd5836a67625b94863"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`race` <- "col_1"',
+    """`year` and `wealth_lifetime`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 11 column(s) unpivoted: "1983", "1989", "1992", "1995", "1998", "2001", "2004", "2007", "2010", "2013", "2016"""",
+    "table 2 of 2 in this file, split at blank rows",
+    "a run of 3 line(s) at lines 11–13 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Wealth by Race over Lifetime"
+range = "A6:L9"
+region_ordinal = 2
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["col_1"]
+value_columns = [
+    "1983",
+    "1989",
+    "1992",
+    "1995",
+    "1998",
+    "2001",
+    "2004",
+    "2007",
+    "2010",
+    "2013",
+    "2016",
+]
+variable_name = "year"
+value_name = "wealth_lifetime"
+
+[[spec.columns]]
+name = "race"
+source = "col_1"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "year"
+source = "year"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wealth_lifetime"
+source = "wealth_lifetime"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw_urban/WealthbyRaceoverLifetime/WealthbyRaceoverLifetime.xlsx"
+region = 1
+blake3 = "ce7b5d2c81be2cba30614a6c0f824ae27f5c98d6ab69aa70f1b5980802b6c453"
+bytes = 57245
+review = "table 1 of 2 in this file, split at blank rows — accept only if it is the same kind of table as the others; a run of 3 line(s) at lines 11–13 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:6a303c8157ba1b1ac8b91679f96ff9df6bff7b3714fe22ca074fd3e46e9f7744"
+plan_check = "b3:6d8fe91c7e0dee2077a5bd896f781627cd07bc469992368fe2a59da0c695fa81"
+
+[[member]]
+path = "raw_urban/WealthbyRaceoverLifetime/WealthbyRaceoverLifetime.xlsx"
+region = 2
+blake3 = "ce7b5d2c81be2cba30614a6c0f824ae27f5c98d6ab69aa70f1b5980802b6c453"
+bytes = 57245
+review = "table 2 of 2 in this file, split at blank rows — accept only if it is the same kind of table as the others; a run of 3 line(s) at lines 11–13 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:e29df4d5a12b6c15a74a5a993ee921f654f950e92362d6dd5836a67625b94863"
+plan_check = "b3:78e7db757faf90ccc30589238e7df5278b8f5a733e22fa71834022be43db170f"

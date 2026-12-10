@@ -1716,11 +1716,15 @@ Details worth knowing:
 
   A file whose sidecar names a non-UTF-8 encoding is still decoded whole,
   because choosing an encoding correctly needs the whole file: one of the test
-  fixtures is ASCII for 12 KB and then is not, and a spec deliberately leaves
-  `encoding` unset rather than freeze a guess made from a sample. When it is
-  unset, tdy checks incrementally whether the file is valid UTF-8 throughout —
-  the same question the whole-file decoder asks, answered in a fixed buffer —
-  and streams if it is.
+  fixtures is ASCII for 12 KB and then is not, so a guess made from a sample
+  is never frozen. When the sidecar is written, tdy checks incrementally
+  whether the file is valid UTF-8 throughout — in a fixed buffer — and leaves
+  `encoding` unset if it is, so the file streams. If it is not, the encoding
+  is guessed from the whole file, written into the sidecar, and named in a
+  note; a multi-byte guess (Shift_JIS, GBK, …), under which a wrong guess can
+  swallow ASCII characters, lowers the confidence to 0.50 and makes a pile
+  member wait for `--accept`. (`--quick` reads no further than the sample and
+  leaves an ASCII sample's encoding unset, to be decided at each query.)
 
   Above 64 MB a streamable file also stops being loaded into a table at all:
   `messy()` returns a lazy provider that re-reads the file on each scan and

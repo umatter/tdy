@@ -1,0 +1,9 @@
+winners: 1 file(s) match, 18 declared column(s)
+
+  raw/archive.csv          GAP
+      `birth_date` (DATE): reads "Birth Date", whose values cannot produce that type
+          row 1: cannot parse "1852-08-30": date does not match format "%Y%m%d": input contains invalid characters
+
+0 of 1 file(s) fit `winners`.
+plans: 0 member(s) share 0 plan(s), held in the lock (none written)
+Error: 1 file(s) cannot reach the declared schema; no lock written. Fix them, exclude them, or widen the target.

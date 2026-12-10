@@ -1,0 +1,39 @@
+[
+  {
+    "week": "2021-02-23", "table": "employed.csv",
+    "raw_files": ["bls-2015.xlsx", "bls-2016.xlsx", "bls-2017.xlsx", "bls-2018.xlsx", "bls-2019.xlsx", "bls-2020.xlsx"],
+    "raw_format": "xlsx",
+    "outcome": "IDENTICAL_BUT_FOR_SOURCE",
+    "rows_published": 8184, "rows_tdy": 8184,
+    "cells_compared": 32736, "cells_exact": 30954, "cells_close": 0, "cells_both_missing": 1650,
+    "cells_different": 132,
+    "differences": [
+      {"kind": "published_wrong", "count": 132,
+       "example": "industry, 2017 and 2018 mining rows: published 'Mining, quarrying, and\\r\\noil and gas extraction', tdy '...and\\noil...'. sharedStrings.xml holds a literal CR LF inside <t>; XML line-end normalisation (tdy/calamine, openpyxl) gives LF, readxl keeps the CR. Reader artifact; the bytes on disk do contain the CR, so this classification is arguable."}
+    ],
+    "targets": 1, "sql_lines": 19, "acceptances": 6, "attempts": 4,
+    "manual_sidecar": true, "sql_did_structural_work": true,
+    "tdy_features": ["manual sidecar", "range", "promote_header rows=3 with join", "unpivot", "provenance (_member, _row)", "review gate / --accept"],
+    "blockers": [
+      "from = 'header' on a TEXT key needs keys = '...', and keys/matches are comma-separated with no escape: header cells containing commas ('Industry, sex, and race', 'Management, business, and financial operations occupations') cannot be declared",
+      "the planner does not compose a multi-row header with a wide reading (README: a header in two rows is still a hand-written sidecar); this one has three rows",
+      "no operator turns one-cell section-label rows (TOTAL, Men, Women, ...) into a column; done in SQL with window functions over _row",
+      "no target-level way to say the year (in the header's top row / the file name); taken from the promoted header key in SQL"
+    ],
+    "notes": "Six hand-specified sidecars (one spec, header strings per workbook copied by gen_sidecars.py and proved by `tdy validate --stamp`), each accepted for its unpivot review. SQL splits the joined header key year|major|minor, derives race_gender from the label rows, and re-creates as all-NULL records the 330 blank spacer rows the published table keeps and tdy drops (without that UNION branch: 7,854 tdy rows, all present in the published table). Per-year employ_n sums equal an openpyxl pass over the raw sheets. compare key removes CR from industry; with CR in the key, 132 keys were unmatched on each side and 0 cells differed."
+  },
+  {
+    "week": "2021-02-23", "table": "earn.csv",
+    "raw_files": ["bls-all.htm"], "raw_format": "html",
+    "outcome": "OUT_OF_SCOPE",
+    "rows_published": 4224, "rows_tdy": 0,
+    "cells_compared": 0, "cells_exact": 0, "cells_close": 0, "cells_both_missing": 0,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 0, "sql_lines": 0, "acceptances": 0, "attempts": 1,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": [],
+    "blockers": ["tdy has no HTML table extraction; bls-all.htm is an HTML page whose tables the script scrapes with rvest"],
+    "notes": "Tried once: `tdy sniff bls-all.htm --no-llm` warned 'heuristics are only 0% confident', then failed with 'Error: resolving output column `col_2`: the spec names `col_2`, but this file's rows yield 1 column(s). Two reads of the file disagreed about its width ...' — yet left a sidecar (delimited, 5 text columns, confidence 0.0). With it, `tdy validate` says ok and messy() returns 16584 rows of HTML source lines under a confidence-0.00 note. Not refused by name. No SQL, compare script or out.csv exists for this table."
+  }
+]

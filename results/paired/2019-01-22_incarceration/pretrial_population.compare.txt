@@ -1,0 +1,8 @@
+columns equal (names and order): True
+rows published 1327797 rows tdy 1327797 keys only in published 0 only in tdy 0
+cells compared 6638985 exact 5461747 close(1e-9) 4 both missing 1177234 different 0
+   urbanicity {'exact': 1327797}
+   region {'exact': 1327797}
+   division {'exact': 1327797}
+   population {'exact': 1054704, 'both_missing': 273093}
+   pretrial_population {'exact': 423652, 'both_missing': 904141, 'close': 4}

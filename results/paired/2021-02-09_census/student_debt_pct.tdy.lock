@@ -1,0 +1,120 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "student_debt_pct"
+target_hash = "b3:05527ffa036e68ce078086d5e861adca12f0c580c5b9b50aa5eaebdef0c07ad7"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:38:55Z"
+
+[[spec]]
+id = "b3:4e3739863850de4fe0c910fe8743278a206fcf616f03fe5c8cfa4da93dc03ed2"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "col_1"',
+    """`race` and `loan_debt_pct`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 3 column(s) unpivoted: "White", "Black", "Hispanic"""",
+    "table 2 of 2 in this file, split at blank rows",
+    "a run of 3 line(s) at lines 27–29 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Student Loans"
+range = "A14:D25"
+region_ordinal = 2
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["col_1"]
+value_columns = [
+    "White",
+    "Black",
+    "Hispanic",
+]
+variable_name = "race"
+value_name = "loan_debt_pct"
+
+[[spec.columns]]
+name = "year"
+source = "col_1"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "race"
+source = "race"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "loan_debt_pct"
+source = "loan_debt_pct"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw_urban/StudentLoans/StudentLoans.xlsx"
+region = 2
+blake3 = "0a86aa9343c09c6d8702785bbd2c49c4cb9c13524a62409bc252e5ea93bba661"
+bytes = 57642
+review = "table 2 of 2 in this file, split at blank rows — accept only if it is the same kind of table as the others; a run of 3 line(s) at lines 27–29 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:4e3739863850de4fe0c910fe8743278a206fcf616f03fe5c8cfa4da93dc03ed2"
+plan_check = "b3:87730717ae058c9e2b42ae7ed31cf602bd2379df160cbabb2281ecc14c2d673c"

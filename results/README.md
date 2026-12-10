@@ -40,6 +40,29 @@ Not tracked: the Prolific study records (`subs.json`, `annotator_stats.json`, `s
 `probe_*`, `resp_probe.out`). They carry participant identifiers and are never published; the
 votes in the tracked files carry none.
 
+## paired/ — published cleaned tables reproduced from their raw files (2026-12-10, 0.5.0)
+
+The question the tool is built for, asked of real files: given the raw files and the cleaned
+table somebody else published from them, can the table be **declared** (target DDL plus stock
+SQL) and come out identical? `PROTOCOL.md` is the rule book. One folder per case: the targets,
+one SQL query and compare script per table, `LOG.md` (every attempt), `RESULT.json` (outcome,
+counts, acceptances, whether a hand-written sidecar or structural SQL was needed), the locks,
+and any hand-written sidecar under `raw*/`. `recheck_pairs.py` compares every saved output with
+its published table under one rule, independently of the per-case scripts; it agreed with all
+of them.
+
+First wave: twelve tidytuesday weeks whose raw files, cleaning script and cleaned CSV are all in
+the corpus; 38 published tables, 6 out of scope (PDF, HTML or a raw file not on disk). Of the
+32: 22 identical, 5 identical except where the published file is wrong or a reader differs
+(CR LF in a cell), 5 partial. 17 of the 27 needed only a declaration and ordinary SQL; 7 needed
+hand-written sidecars and 3 structural SQL. Each case was worked by a model agent under the
+protocol, not by a person, and `2020-03-31_beer_states` was written by the session that
+developed the features it uses. The study found one silent wrong value (an encoding guess,
+`2019-05-14_nobel/SILENT_WRONG.md`) and the defects fixed after 0.5.0 (`CHANGELOG.md`).
+
+Not tracked: the raw copies (`raw*/`, from `corpus/`) and tdy's outputs (`*.out.csv`, rerun the
+case's SQL), and the five-line reproduction CSV (`tests/encoding.rs` builds the same bytes).
+
 ## corpus_sweep/ — the 26-repository corpus sweep
 
 Outputs of `TDY_CORPUS=corpus cargo test --release --test corpus -- --nocapture`

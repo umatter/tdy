@@ -1,0 +1,196 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "rain"
+target_hash = "b3:6c8d72a5b30d395901b89b4fee604b88d4a9b67db1e280835b276e0e070d0147"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:36:23Z"
+
+[[spec]]
+id = "b3:e7087e56641c2bdc6a50e288f791fe2186d50ae5f28fe965f5182629f33e8edc"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`station_code` <- "Bureau of Meteorology station number"',
+    '`year` <- "Year"',
+    '`month` <- "Month"',
+    '`day` <- "Day"',
+    '`rainfall` <- "Rainfall amount (millimetres)"',
+    '`period` <- "Period over which rainfall was measured (days)"',
+    '`quality` <- "Quality"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "station_code"
+source = "Bureau of Meteorology station number"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "year"
+source = "Year"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "month"
+source = "Month"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "day"
+source = "Day"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "rainfall"
+source = "Rainfall amount (millimetres)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "period"
+source = "Period over which rainfall was measured (days)"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "quality"
+source = "Quality"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[member]]
+path = "raw/IDCJAC0009_009151_1800_Data.csv"
+blake3 = "14e4c317e3f67b0b89093184bfcac913097a48f2710aef670e87e2df117af1d9"
+bytes = 721830
+spec = "b3:e7087e56641c2bdc6a50e288f791fe2186d50ae5f28fe965f5182629f33e8edc"
+plan_check = "b3:5ed165164b2730e28e3e7d920645ce8d8ca6b9b4acc258cc1c85c1084089b77d"
+
+[[member]]
+path = "raw/IDCJAC0009_023011_1800_Data.csv"
+blake3 = "9403215dd51509b94eec44a926a1f0c7979633c42961fd0ec4ee6895f7c0b666"
+bytes = 1849610
+spec = "b3:e7087e56641c2bdc6a50e288f791fe2186d50ae5f28fe965f5182629f33e8edc"
+plan_check = "b3:f1bb4b234369dfa27e76ea013c87185ba0cd26b188edc73bd26286b1b21ad195"
+
+[[member]]
+path = "raw/IDCJAC0009_040383_1800_Data.csv"
+blake3 = "91991512202da94301417908da30dbe44e3310cff743dcc130e1e7ae456130e1"
+bytes = 661622
+spec = "b3:e7087e56641c2bdc6a50e288f791fe2186d50ae5f28fe965f5182629f33e8edc"
+plan_check = "b3:ebbf957bf282770a168d55e0032719d8bf2cd36affeb559f0634bc8c3cdf99b2"
+
+[[member]]
+path = "raw/IDCJAC0009_040913_1800_Data.csv"
+blake3 = "9d39da380177dd036f70cdd90fda933112230fa47c439c6e67d036c81c15ba8b"
+bytes = 289571
+spec = "b3:e7087e56641c2bdc6a50e288f791fe2186d50ae5f28fe965f5182629f33e8edc"
+plan_check = "b3:2be9e4af4a1851e054f5dcc3b6768edd81aedee1d03015b599aa203e92c94c74"
+
+[[member]]
+path = "raw/IDCJAC0009_066062_1800_Data.csv"
+blake3 = "64f322806cccc180700ef1d4b479d02def11390a31682bc0fb89bf245cc2d6a5"
+bytes = 2220021
+spec = "b3:e7087e56641c2bdc6a50e288f791fe2186d50ae5f28fe965f5182629f33e8edc"
+plan_check = "b3:b6ab2093b0bcf69d2d330af74225b36c1565747729d9eeb3b95c7a2d6576f2c7"
+
+[[member]]
+path = "raw/IDCJAC0009_070351_1800_Data.csv"
+blake3 = "75e7e5270faa45df6c40deb6d9ae454297b768173019deb6992d3829125b44af"
+bytes = 164668
+spec = "b3:e7087e56641c2bdc6a50e288f791fe2186d50ae5f28fe965f5182629f33e8edc"
+plan_check = "b3:4a6cb238da6098c14c09416a89e022cf07c2d5f8f433e1c536a9db63d4706ea0"
+
+[[member]]
+path = "raw/IDCJAC0009_086232_1800_Data.csv"
+blake3 = "56e6e4f9d22e14bd51ba0d2fb1ac4a38e2bf2ee23e9ec2424245c37dbc22a495"
+bytes = 755639
+spec = "b3:e7087e56641c2bdc6a50e288f791fe2186d50ae5f28fe965f5182629f33e8edc"
+plan_check = "b3:336166b8c05762e752eb4ae4af99678479c81f89aa2d83c549b485ad26929e09"

@@ -1,0 +1,101 @@
+spec_version = 1
+
+[source]
+path = "h02h.xlsx"
+blake3 = "2228a4b068f7fbf56fa44b468b332f5155239486186030cc2c9ecbb7cf4db0fc"
+bytes = 9619
+
+[provenance]
+method = "manual"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:37:10Z"
+
+[spec.extraction]
+format = "excel"
+sheet_name = "h02h"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 3
+tail = 2
+
+[[spec.transforms]]
+op = "drop_rows_matching"
+pattern = '^Year\tNumber \(thousands\)\tShares of aggregate income\t\t\t\t\t$'
+
+[[spec.transforms]]
+op = "drop_rows_matching"
+pattern = '^\t\tLowest\nfifth\tSecond\nfifth\tThird\nfifth\tFourth\nfifth\tHighest\nfifth\tTop 5\npercent$'
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = [
+    "col_1",
+    "col_2",
+]
+value_columns = [
+    "col_3",
+    "col_4",
+    "col_5",
+    "col_6",
+    "col_7",
+    "col_8",
+]
+variable_name = "quintile_col"
+value_name = "share"
+
+[[spec.columns]]
+name = "year"
+source = "col_1"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "number"
+source = "col_2"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[[spec.columns]]
+name = "income_quintile"
+source = "quintile_col"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns.parse.replace]]
+from = "col_3"
+to = "Lowest fifth"
+
+[[spec.columns.parse.replace]]
+from = "col_4"
+to = "Second fifth"
+
+[[spec.columns.parse.replace]]
+from = "col_5"
+to = "Third fifth"
+
+[[spec.columns.parse.replace]]
+from = "col_6"
+to = "Fourth fifth"
+
+[[spec.columns.parse.replace]]
+from = "col_7"
+to = "Highest fifth"
+
+[[spec.columns.parse.replace]]
+from = "col_8"
+to = "Top 5 percent"
+
+[[spec.columns]]
+name = "income_share"
+source = "share"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"

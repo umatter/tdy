@@ -1,0 +1,63 @@
+spec_version = 1
+
+[source]
+path = "bls-all.htm"
+blake3 = "b18397b428737a9508811bf055c14103655310e0f34543bc67180d94be14bb28"
+bytes = 913804
+
+[provenance]
+method = "heuristic"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:36:27Z"
+sampled_bytes = 16384
+
+[spec]
+confidence = 0.0
+notes = [
+    "no delimiter or column alignment was found: each line is being read as a single value. If this is a fixed-width report or a log format, pass a hint to the LLM tier or write the extraction by hand in the sidecar.",
+    "rows have differing field counts; short rows are padded with nulls",
+    "no header row detected; columns are named col_1, col_2, ...",
+    "42 trailing row(s) starting at row 1959 look like a legend or footnote block rather than data, and were read as rows; if so, add skip_rows (tail = 42) or drop_rows_matching to the sidecar",
+    "nearly every column typed as text; the layout may be misread",
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.columns]]
+name = "col_1"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "col_2"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "col_3"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "col_4"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "col_5"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"

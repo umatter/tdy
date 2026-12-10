@@ -1,0 +1,1065 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "monthly"
+target_hash = "b3:24606a9fa1cee55e06dd26fd1ac0eab9a4751cf7e3117ede99d38ed369802eb3"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:35:05Z"
+
+[[spec]]
+id = "b3:cdbdb9474f238370da8a16db323a43c88374362254c449693de92067966b6be0"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`removal_group` <- "col_3"',
+    '`type` <- "col_4"',
+    '`month_current` <- "Current\nMonth"',
+    '`month_prior_year` <- "Prior Year\nCurrent\nMonth"',
+    '`ytd_current` <- "Current\nYear\nCumulative\nto Date"',
+    '`ytd_current`: "." read as NULL, as the target declares (na_values)',
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    '`ytd_prior_year`: "." read as NULL, as the target declares (na_values)',
+    "one proper block in this file, split at blank rows (lines 8–18)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 3 line(s) at lines 20–22 was not read",
+    "a run of 1 line(s) at lines 24–24 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "REPORT"
+range = "A8:H18"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "removal_group"
+source = "col_3"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "type"
+source = "col_4"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "month_current"
+source = """
+Current
+Month"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "month_prior_year"
+source = """
+Prior Year
+Current
+Month"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "ytd_current"
+source = """
+Current
+Year
+Cumulative
+to Date"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    ".",
+]
+
+[[spec.columns]]
+name = "ytd_prior_year"
+source = """
+Prior Year
+Cumulative
+to Date"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    ".",
+]
+
+[[spec]]
+id = "b3:61564f61b499078ee847f3ff6b99d60e12cd3eb73dceb85dff47f16b05807cbd"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`removal_group` <- "col_3"',
+    '`type` <- "col_4"',
+    '`month_current` <- "Current\nMonth"',
+    '`month_prior_year` <- "Prior Year\nCurrent\nMonth"',
+    '`ytd_current` <- "Current\nYear\nCumulative\nto Date"',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Consolidated"
+range = "A9:H20"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "removal_group"
+source = "col_3"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "type"
+source = "col_4"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "month_current"
+source = """
+Current
+Month"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "month_prior_year"
+source = """
+Prior Year
+Current
+Month"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "ytd_current"
+source = """
+Current
+Year
+Cumulative
+to Date"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    ".",
+]
+
+[[spec.columns]]
+name = "ytd_prior_year"
+source = """
+Prior Year
+Cumulative
+to Date"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    ".",
+]
+
+[[spec]]
+id = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`removal_group` <- "col_3"',
+    '`type` <- "col_4"',
+    '`month_current` <- "Current\nMonth"',
+    '`month_prior_year` <- "Prior Year\nCurrent\nMonth"',
+    '`ytd_current` <- "Current\nYear\nCumulative\nto Date"',
+    '`ytd_current`: "." read as NULL, as the target declares (na_values)',
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    '`ytd_prior_year`: "." read as NULL, as the target declares (na_values)',
+    "one proper block in this file, split at blank rows (lines 8–19)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 3 line(s) at lines 21–23 was not read",
+    "a run of 1 line(s) at lines 25–25 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "REPORT"
+range = "A8:H19"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "removal_group"
+source = "col_3"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "type"
+source = "col_4"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "month_current"
+source = """
+Current
+Month"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "month_prior_year"
+source = """
+Prior Year
+Current
+Month"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "ytd_current"
+source = """
+Current
+Year
+Cumulative
+to Date"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    ".",
+]
+
+[[spec.columns]]
+name = "ytd_prior_year"
+source = """
+Prior Year
+Cumulative
+to Date"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    ".",
+]
+
+[[spec]]
+id = "b3:a2ace8bcfb13ace3252ec03f78768922be4ff3998edd131f197c0f1d3489ec8e"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`removal_group` <- "col_3"',
+    '`type` <- "col_4"',
+    '`month_current` <- "Current\nMonth"',
+    '`month_prior_year` <- "Prior Year\nCurrent\nMonth"',
+    '`ytd_current` <- "Current\nYear\nCumulative\nto Date"',
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    "one proper block in this file, split at blank rows (lines 9–19)",
+    "a run of 3 line(s) at lines 1–3 was not read",
+    "a run of 3 line(s) at lines 5–7 was not read",
+    "a run of 3 line(s) at lines 21–23 was not read",
+    "a run of 1 line(s) at lines 25–25 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Consolidated"
+range = "A9:H19"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "removal_group"
+source = "col_3"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "type"
+source = "col_4"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "month_current"
+source = """
+Current
+Month"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "month_prior_year"
+source = """
+Prior Year
+Current
+Month"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "ytd_current"
+source = """
+Current
+Year
+Cumulative
+to Date"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    ".",
+]
+
+[[spec.columns]]
+name = "ytd_prior_year"
+source = """
+Prior Year
+Cumulative
+to Date"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    ".",
+]
+
+[[spec]]
+id = "b3:7601dec3b99e822c0fb6eb23b7720ecca9f43d676913d89ff4c6aa20cd7e5160"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`removal_group` <- "col_3"',
+    '`type` <- "col_4"',
+    '`month_current` <- "Current\nMonth"',
+    '`month_prior_year` <- "Prior Year\nCurrent\nMonth"',
+    '`ytd_current` <- "Current\nYear\nCumulative\nto Date"',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "REPORT"
+range = "A9:H20"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "removal_group"
+source = "col_3"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "type"
+source = "col_4"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "month_current"
+source = """
+Current
+Month"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "month_prior_year"
+source = """
+Prior Year
+Current
+Month"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "ytd_current"
+source = """
+Current
+Year
+Cumulative
+to Date"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    ".",
+]
+
+[[spec.columns]]
+name = "ytd_prior_year"
+source = """
+Prior Year
+Cumulative
+to Date"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    ".",
+]
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-01.xlsx"
+blake3 = "48e096d54c4b5b7d3637e36c4cf1e35b9e44d0851781fe0616cd5c957bac57ef"
+bytes = 43030
+spec = "b3:cdbdb9474f238370da8a16db323a43c88374362254c449693de92067966b6be0"
+plan_check = "b3:196f39a4d49608a0c66cb58314aaf7e5d7b1f239ea0988e6f7b5f9ce6fe37f10"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-02.xlsx"
+blake3 = "949c76234731d6ba8906f4f163a47947239af5a3babf1b06f8329609048c4b66"
+bytes = 372442
+spec = "b3:61564f61b499078ee847f3ff6b99d60e12cd3eb73dceb85dff47f16b05807cbd"
+notes = [
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    "one proper block in this file, split at blank rows (lines 9–20)",
+    "a run of 3 line(s) at lines 1–3 was not read",
+    "a run of 3 line(s) at lines 5–7 was not read",
+    "a run of 3 line(s) at lines 22–24 was not read",
+    "a run of 1 line(s) at lines 26–26 was not read",
+]
+plan_check = "b3:746706f45226089f6779c0ce7ddd0886f8aeeb8152e277bd50848d631813a9d6"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-03.xlsx"
+blake3 = "94330cfd456b09c7c742d0a14f8606d8f88f29d36d72f5581b5efba4f5a75dc4"
+bytes = 43203
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:5ee5f6bfa9d488a007bbc1da728883fa78d2d1db034bd7b38f18f5af07b955e5"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-04.xlsx"
+blake3 = "0a5965547794aeb489160545a1c55a3c22ad1c1886c6137135b49c19a2dac18e"
+bytes = 43193
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:38d3ad3d6f300b6c62d677a039f66c8d55ca70d52c345ade382afebaddef9b8b"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-05.xlsx"
+blake3 = "8615a80fd5dcb9412e3c6f3b2bb01af126acab3be1f8036b75f0fc8b5a24db2f"
+bytes = 43214
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:11909f692fd14adc319c016d008b715c1e33f02ebb618c08e9bab22524b3c9ab"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-06.xlsx"
+blake3 = "df73b14a000fffe255d9d136007a80a4fb40727b33ebb335229928552c84df10"
+bytes = 43207
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:038803070deecf4c4cd7f17def91f95385e5f120c77ec4c6cad70d8fe43af388"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-07.xlsx"
+blake3 = "29380794d70ec3c36cdbe71f9fac5f29acafd8f7d1977783b85707fb3f306000"
+bytes = 43213
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:a19821c64608c5cce37b13c65a4ed7976cb21bde09f5717d0ea011457072476d"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-08.xlsx"
+blake3 = "e42f9410fcb9afaf443a99ad0aa62c296df6c9adb5ad267d545f8d25a7cdf6a2"
+bytes = 43205
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:37fa9b101b31999df9091a9585d09fea54595ae18ecd4143889d5a62f17ab14d"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-09.xlsx"
+blake3 = "3c18e5cad05bbb7f469a929df69fa6f5f2d6b7576af65d772c7f4ecee26d9e0c"
+bytes = 43224
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:2c4983f90cc4f820837b3759ea9ee22a6ab411c1e89ec05b4561fecc1e66005c"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-10.xlsx"
+blake3 = "278fe8e48bc783b69872ed13266808bdabcc537f8e03606ccd0d5132b03e920d"
+bytes = 43207
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:fb2b8d3da13ec589a95cfd112c1b98702a14d0b607d916dc1d63172258226e9e"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-11.xlsx"
+blake3 = "a3aab7181443be6acf30d20b186405cd1aaa58b8a9b35c9bf653078cd0dd7b3f"
+bytes = 43207
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:ae13b107bcb4c4e4c6ee50edd6a211f0346874779e8ffc0b1d6bd6000cad2eb1"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2018-12.xlsx"
+blake3 = "f9eef98628dd1609901ff7a0240d6c05814870b7e995712a6b293313c3817047"
+bytes = 372461
+spec = "b3:61564f61b499078ee847f3ff6b99d60e12cd3eb73dceb85dff47f16b05807cbd"
+notes = [
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    "one proper block in this file, split at blank rows (lines 9–20)",
+    "a run of 3 line(s) at lines 1–3 was not read",
+    "a run of 3 line(s) at lines 5–7 was not read",
+    "a run of 3 line(s) at lines 22–24 was not read",
+    "a run of 1 line(s) at lines 26–26 was not read",
+]
+plan_check = "b3:aab18b822ef782639dd883d1a77c1bbbb35d39c4a05d5f76eee4599372ce2a50"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-01.xlsx"
+blake3 = "809a53ba0edb1d898d33bff7b36b3d64d5a6b10aa4d04017cc516484dc507bb0"
+bytes = 43234
+spec = "b3:cdbdb9474f238370da8a16db323a43c88374362254c449693de92067966b6be0"
+plan_check = "b3:537c36f72e8062e6fe9f2847046c7d4972aa5f31ab34940b975fd27844937572"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-02.xlsx"
+blake3 = "7178556c7f0cc988b160f60903750124d1931077d323f51581fce82c5f2a91a9"
+bytes = 372384
+spec = "b3:a2ace8bcfb13ace3252ec03f78768922be4ff3998edd131f197c0f1d3489ec8e"
+plan_check = "b3:a93d322fcaa0653f745640be4d5831c92697680569b529fb06a2a24ee80f0432"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-03.xlsx"
+blake3 = "069f5f22382a1a3c20e2b31a863253aa5f14262bdae760d6c46a7d8c90dbfa88"
+bytes = 43390
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:096b23be52347994d3f54c4b01fcbb0120d4e2e4ae2c848c73061cd5aa693b4a"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-04.xlsx"
+blake3 = "47d7adf61d0ba781eefe7a59e10654c7fe0327b347471af5a16b62dc84e65fa4"
+bytes = 43391
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:8dfe15af232d800bca6edb07479c84e99bbf65c88f446f78ff04367f10508426"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-05.xlsx"
+blake3 = "8b6d895358d9ee29af7f5afcb8d165bb6f31d2bb72458c67bc53a699dc020aa1"
+bytes = 43398
+spec = "b3:3b48efce3523e3ac2dbf1d4a923b8b9c72849958766ad49d8cd4372e89f878b1"
+plan_check = "b3:3187a43d518c3cb529b16fc19b1412aecfd08297582ed84a02f9cc94ae7fc294"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-06.xlsx"
+blake3 = "ff7c14913a170eeab59876c4adb1317ebf141123eebdf2075d4aa014a2a46318"
+bytes = 372400
+spec = "b3:7601dec3b99e822c0fb6eb23b7720ecca9f43d676913d89ff4c6aa20cd7e5160"
+notes = [
+    '`ytd_current`: "." read as NULL, as the target declares (na_values)',
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    '`ytd_prior_year`: "." read as NULL, as the target declares (na_values)',
+    "one proper block in this file, split at blank rows (lines 9–20)",
+    "a run of 3 line(s) at lines 1–3 was not read",
+    "a run of 3 line(s) at lines 5–7 was not read",
+    "a run of 3 line(s) at lines 22–24 was not read",
+    "a run of 1 line(s) at lines 26–26 was not read",
+]
+plan_check = "b3:4240d15ca9ee45eb94d19551bdd381c3104561a37356e74d7046caa679cf35a8"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-07.xlsx"
+blake3 = "14ac1913a89c32f1a2a8a81ea7cf22ae2a4ac15fecd585b6f01d768ca20785da"
+bytes = 372501
+spec = "b3:7601dec3b99e822c0fb6eb23b7720ecca9f43d676913d89ff4c6aa20cd7e5160"
+notes = [
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    "one proper block in this file, split at blank rows (lines 9–20)",
+    "a run of 3 line(s) at lines 1–3 was not read",
+    "a run of 3 line(s) at lines 5–7 was not read",
+    "a run of 3 line(s) at lines 22–24 was not read",
+    "a run of 1 line(s) at lines 26–26 was not read",
+]
+plan_check = "b3:fababac128bdca8dc40fad315960ae18aecac89eecccf3211f7c51d233eccf88"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-08.xlsx"
+blake3 = "c27e19120d8a6ff06a0ce0c6b807d2a2b4f0c887b2049364d74f8aef5857f3a0"
+bytes = 372154
+spec = "b3:7601dec3b99e822c0fb6eb23b7720ecca9f43d676913d89ff4c6aa20cd7e5160"
+notes = [
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    "one proper block in this file, split at blank rows (lines 9–20)",
+    "a run of 3 line(s) at lines 1–3 was not read",
+    "a run of 3 line(s) at lines 5–7 was not read",
+    "a run of 3 line(s) at lines 22–24 was not read",
+    "a run of 1 line(s) at lines 26–26 was not read",
+]
+plan_check = "b3:47c49bfc26b7a89898fbdec558a2175779aedb4ce4bf20d48378f1d8917ddc30"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-09.xlsx"
+blake3 = "5f2d0d432467bd66fc2351a464173bf6d5cc9f23a342e230f3fb83998da3df98"
+bytes = 372446
+spec = "b3:61564f61b499078ee847f3ff6b99d60e12cd3eb73dceb85dff47f16b05807cbd"
+notes = [
+    '`ytd_current`: "." read as NULL, as the target declares (na_values)',
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    '`ytd_prior_year`: "." read as NULL, as the target declares (na_values)',
+    "one proper block in this file, split at blank rows (lines 9–20)",
+    "a run of 3 line(s) at lines 1–3 was not read",
+    "a run of 3 line(s) at lines 5–7 was not read",
+    "a run of 3 line(s) at lines 22–24 was not read",
+    "a run of 1 line(s) at lines 26–26 was not read",
+]
+plan_check = "b3:b92948a4ad9f8d77f189124a042e75697e096727e182ae6cd6fb88e62feda176"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-10.xlsx"
+blake3 = "567df76c5fc7611ce77cd55e2f796f6600b23e4570d7a0bb4d63badd0d071811"
+bytes = 372440
+spec = "b3:61564f61b499078ee847f3ff6b99d60e12cd3eb73dceb85dff47f16b05807cbd"
+notes = [
+    '`ytd_current`: "." read as NULL, as the target declares (na_values)',
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    '`ytd_prior_year`: "." read as NULL, as the target declares (na_values)',
+    "one proper block in this file, split at blank rows (lines 9–20)",
+    "a run of 3 line(s) at lines 1–3 was not read",
+    "a run of 3 line(s) at lines 5–7 was not read",
+    "a run of 3 line(s) at lines 22–24 was not read",
+    "a run of 1 line(s) at lines 26–26 was not read",
+]
+plan_check = "b3:fd63292cec34c07a6617e564308a14bec47085fbe964c3af30e9abb2cce4e1cd"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-11.xlsx"
+blake3 = "c13b8674b5488e943e6528b662a5e829ca03ad5a17d1d6a2f0b3a9b29089a7f4"
+bytes = 372446
+spec = "b3:61564f61b499078ee847f3ff6b99d60e12cd3eb73dceb85dff47f16b05807cbd"
+notes = [
+    '`ytd_current`: "." read as NULL, as the target declares (na_values)',
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    '`ytd_prior_year`: "." read as NULL, as the target declares (na_values)',
+    "one proper block in this file, split at blank rows (lines 9–20)",
+    "a run of 3 line(s) at lines 1–3 was not read",
+    "a run of 3 line(s) at lines 5–7 was not read",
+    "a run of 3 line(s) at lines 22–24 was not read",
+    "a run of 1 line(s) at lines 26–26 was not read",
+]
+plan_check = "b3:a6ca4aa854416eb7aa5cb0155083dc24a2ced099a46d923042ff659fb97788a7"
+
+[[member]]
+path = "raw/monthly/ttb_monthly_stats_2019-12.xlsx"
+blake3 = "132894a669b1afbd7ad6cb8eaf2f5857ad0d2cdca84835a5ea0eab6bdc8f2a6e"
+bytes = 372466
+spec = "b3:61564f61b499078ee847f3ff6b99d60e12cd3eb73dceb85dff47f16b05807cbd"
+notes = [
+    '`ytd_prior_year` <- "Prior Year\nCumulative\nto Date"',
+    "one proper block in this file, split at blank rows (lines 9–20)",
+    "a run of 3 line(s) at lines 1–3 was not read",
+    "a run of 3 line(s) at lines 5–7 was not read",
+    "a run of 3 line(s) at lines 22–24 was not read",
+    "a run of 1 line(s) at lines 26–26 was not read",
+]
+plan_check = "b3:7ea7fb9e755ea31c774db141a47e1e74fd776bca2bff99a8361909cfa6c3c9ec"

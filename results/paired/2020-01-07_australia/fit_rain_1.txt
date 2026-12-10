@@ -1,0 +1,15 @@
+rain: 7 file(s) match, 7 declared column(s)
+
+  raw/IDCJAC0009_009151_1800_Data.csv fits      station_code<-"Bureau of Meteorology station number"  year<-"Year"  month<-"Month"  day<-"Day"  rainfall<-"Rainfall amount (millimetres)"  period<-"Period over which rainfall was measured (days)"  quality<-"Quality"
+  raw/IDCJAC0009_023011_1800_Data.csv fits      station_code<-"Bureau of Meteorology station number"  year<-"Year"  month<-"Month"  day<-"Day"  rainfall<-"Rainfall amount (millimetres)"  period<-"Period over which rainfall was measured (days)"  quality<-"Quality"
+  raw/IDCJAC0009_040383_1800_Data.csv fits      station_code<-"Bureau of Meteorology station number"  year<-"Year"  month<-"Month"  day<-"Day"  rainfall<-"Rainfall amount (millimetres)"  period<-"Period over which rainfall was measured (days)"  quality<-"Quality"
+  raw/IDCJAC0009_040913_1800_Data.csv fits      station_code<-"Bureau of Meteorology station number"  year<-"Year"  month<-"Month"  day<-"Day"  rainfall<-"Rainfall amount (millimetres)"  period<-"Period over which rainfall was measured (days)"  quality<-"Quality"
+  raw/IDCJAC0009_066062_1800_Data.csv fits      station_code<-"Bureau of Meteorology station number"  year<-"Year"  month<-"Month"  day<-"Day"  rainfall<-"Rainfall amount (millimetres)"  period<-"Period over which rainfall was measured (days)"  quality<-"Quality"
+  raw/IDCJAC0009_070351_1800_Data.csv fits      station_code<-"Bureau of Meteorology station number"  year<-"Year"  month<-"Month"  day<-"Day"  rainfall<-"Rainfall amount (millimetres)"  period<-"Period over which rainfall was measured (days)"  quality<-"Quality"
+  raw/IDCJAC0009_086232_1800_Data.csv fits      station_code<-"Bureau of Meteorology station number"  year<-"Year"  month<-"Month"  day<-"Day"  rainfall<-"Rainfall amount (millimetres)"  period<-"Period over which rainfall was measured (days)"  quality<-"Quality"
+
+7 of 7 file(s) fit `rain`.
+plans: 7 member(s) share 1 plan(s), held in the lock
+wrote rain.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('rain.tdy.sql')"

@@ -1,0 +1,255 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "winners"
+target_hash = "b3:8b1555d57ec535072b0e3b1fa8aada22586c150d9b15e8e2e57b1aa5217e1def"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:34:24Z"
+
+[[spec]]
+id = "b3:ecbcf7b529ec2f928cd44c307c83b07af6b25e494b88e8c59599cde807b320a7"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`prize_year` <- "Year"',
+    '`category` <- "Category"',
+    '`prize` <- "Prize"',
+    '`motivation` <- "Motivation"',
+    '`prize_share` <- "Prize Share"',
+    '`laureate_id` <- "Laureate ID"',
+    '`laureate_type` <- "Laureate Type"',
+    '`full_name` <- "Full Name"',
+    '`birth_date` <- "Birth Date"',
+    '`birth_city` <- "Birth City"',
+    '`birth_country` <- "Birth Country"',
+    '`gender` <- "Sex"',
+    '`organization_name` <- "Organization Name"',
+    '`organization_city` <- "Organization City"',
+    '`organization_country` <- "Organization Country"',
+    '`death_date` <- "Death Date"',
+    '`death_city` <- "Death City"',
+    '`death_country` <- "Death Country"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+encoding = "utf-8"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "prize_year"
+source = "Year"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "category"
+source = "Category"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "prize"
+source = "Prize"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "motivation"
+source = "Motivation"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "prize_share"
+source = "Prize Share"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "laureate_id"
+source = "Laureate ID"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "laureate_type"
+source = "Laureate Type"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "full_name"
+source = "Full Name"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "birth_date"
+source = "Birth Date"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "birth_city"
+source = "Birth City"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "birth_country"
+source = "Birth Country"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "gender"
+source = "Sex"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "organization_name"
+source = "Organization Name"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "organization_city"
+source = "Organization City"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "organization_country"
+source = "Organization Country"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "death_date"
+source = "Death Date"
+nullable = true
+
+[spec.columns.dtype]
+type = "date"
+format = "%Y-%m-%d"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "death_city"
+source = "Death City"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "death_country"
+source = "Death Country"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[member]]
+path = "raw/archive.csv"
+blake3 = "f1a82c209b5aea82d23b190ae2b650ca9099cac0b625ceddc6afef6707667dd4"
+bytes = 289963
+spec = "b3:ecbcf7b529ec2f928cd44c307c83b07af6b25e494b88e8c59599cde807b320a7"
+plan_check = "b3:fea5469b6c6827d81a2cc0d98c5549cbc6c87fa91815e877095a57738e9b9bb8"

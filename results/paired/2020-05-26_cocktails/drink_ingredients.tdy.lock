@@ -1,0 +1,20 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 1
+target = "drink_ingredients"
+target_hash = "b3:78bf902540c67b7d3c9f27394f2dd66686d974f325125284b14e2c2cd35a8b5b"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:35:30Z"
+
+[[member]]
+path = "raw/ingredients/all_drinks.csv"
+blake3 = "2f5371bb683628d2a21cdd0b6a32745725f402a8d721869356a2a158b5557ceb"
+bytes = 213123
+spec_digest = "b3:30245aa195b5c45c438ec3ef6fcc1e79d080accb70f1852607e6f8b2cba3d2f8"
+review = "this spec reads the whole file including a table-shaped run at lines 787–1125 — accept only if that is intended"
+accepted = true

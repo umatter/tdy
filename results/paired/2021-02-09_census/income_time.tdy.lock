@@ -1,0 +1,114 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "income_time"
+target_hash = "b3:06e06fd661c72a0f9b28424e40aab1900253a26df60656a71d4a60d9c1c6c7be"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:39:22Z"
+
+[[spec]]
+id = "b3:9e8c6612b98624a255c8bcda9cdf8aabfb3b95ce05654ae9c679a31c99431046"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "Year"',
+    """`percentile` and `income_family`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 3 column(s) unpivoted: "10th Percentile", "50th Percentile", "90th Percentile"""",
+    """notes under the table: the last 3 row(s) hold one cell each, and the first of them ("Source: Karen Smith, Urban Institute's tabulations from the ") cannot be read as the column it sits in — they are not read""",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Income"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 3
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["Year"]
+value_columns = [
+    "10th Percentile",
+    "50th Percentile",
+    "90th Percentile",
+]
+variable_name = "percentile"
+value_name = "income_family"
+
+[[spec.columns]]
+name = "year"
+source = "Year"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "percentile"
+source = "percentile"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_family"
+source = "income_family"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw_urban/IncomeDistribution/IncomeDistribution.xlsx"
+blake3 = "0da5a9253b14f0afcab36f6dc650eec5c8eb33c9d829042a6f40198bb4fb7c76"
+bytes = 59659
+spec = "b3:9e8c6612b98624a255c8bcda9cdf8aabfb3b95ce05654ae9c679a31c99431046"
+plan_check = "b3:a30c457107c2cb4c5e682a45ef7fe4803829e4b93bd2c48bc9a6eb6d06c55dd6"

@@ -1,0 +1,281 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "population"
+target_hash = "b3:f4df2ff229f19866f4eefd987a261a4a845adb9d23ce034be35c48a3b966950d"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:40:42Z"
+
+[[spec]]
+id = "b3:362b74b1e55585e2e0233bfbaa25464f620f3a5f9399c304fcf588b0d5464595"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`yfips` <- "yfips"',
+    '`year` <- "year"',
+    '`state` <- "state"',
+    '`county_name` <- "county_name"',
+    '`urbanicity` <- "urbanicity"',
+    '`region` <- "region"',
+    '`division` <- "division"',
+    '`commuting_zone` <- "commuting_zone"',
+    '`metro_area` <- "metro_area"',
+    '`land_area` <- "land_area"',
+    """`series` and `population`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 9 column(s) unpivoted: "total_pop_15to64", "female_pop_15to64", "male_pop_15to64", "asian_pop_15to64", "black_pop_15to64", "latino_pop_15to64", "native_pop_15to64", "other_pop_15to64", "white_pop_15to64"""",
+    """not unpivoted, and in no declared column: "fips", "total_pop", "total_jail_adm", "total_jail_adm_dcrp", "female_jail_adm_dcrp", "male_jail_adm_dcrp", "total_jail_pop", "female_jail_pop", "male_jail_pop", "asian_jail_pop", "black_jail_pop", "latino_jail_pop", … 48 more — `series`'s `keys` does not list them (a key is matched as written)""",
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = [
+    "yfips",
+    "year",
+    "state",
+    "county_name",
+    "urbanicity",
+    "region",
+    "division",
+    "commuting_zone",
+    "metro_area",
+    "land_area",
+]
+value_columns = [
+    "total_pop_15to64",
+    "female_pop_15to64",
+    "male_pop_15to64",
+    "asian_pop_15to64",
+    "black_pop_15to64",
+    "latino_pop_15to64",
+    "native_pop_15to64",
+    "other_pop_15to64",
+    "white_pop_15to64",
+]
+variable_name = "series"
+value_name = "population"
+
+[[spec.columns]]
+name = "yfips"
+source = "yfips"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "year"
+source = "year"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "state"
+source = "state"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "county_name"
+source = "county_name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "urbanicity"
+source = "urbanicity"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "region"
+source = "region"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "division"
+source = "division"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "commuting_zone"
+source = "commuting_zone"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "metro_area"
+source = "metro_area"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "land_area"
+source = "land_area"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "series"
+source = "series"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "population"
+source = "population"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/incarceration_trends.csv"
+blake3 = "dd8e9b6e2a426fe0b10bdb4ef3081c69ea41d96706e1c9f72301bf3d1a4ba041"
+bytes = 40832087
+spec = "b3:362b74b1e55585e2e0233bfbaa25464f620f3a5f9399c304fcf588b0d5464595"
+plan_check = "b3:43dccf4e9fc1fc50ceb25056bfaef77cb6eab606ec01c253d4bd148151388818"

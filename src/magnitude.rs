@@ -78,11 +78,14 @@ impl Outlier {
     /// a person has to answer.
     pub fn reason(&self) -> String {
         format!(
-            "`{}`: this member's typical value (median {}) is {}× the pile's (median {}) — a \
+            "`{}`: this member's typical value (median {}) is {}×{} the pile's (median {}) — a \
              different unit? Accept only if these really are the same unit as the other members'",
             self.column,
             fmt(self.median),
             fmt(self.ratio),
+            // The ratio is the reciprocal when the member is the smaller one;
+            // "54 is 12.14× 655.5" read as a claim the numbers contradict.
+            if self.median < self.pile_median { " below" } else { "" },
             fmt(self.pile_median)
         )
     }
@@ -234,6 +237,18 @@ mod tests {
 
     fn m(pairs: &[(&str, f64)]) -> Medians {
         pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect()
+    }
+
+    /// A member below the pile is said to be below it: the ratio is a
+    /// reciprocal there, and "54 is 12.14× 655.5" contradicted itself.
+    #[test]
+    fn the_reason_says_which_way_the_member_is_off() {
+        let low = vec![m(&[("n", 54.0)]), m(&[("n", 655.5)]), m(&[("n", 700.0)])];
+        let r = outliers(&low, 10.0)[0].reason();
+        assert!(r.contains("(median 54) is 12.14× below the pile's (median 655.5)"), "{r}");
+        let high = vec![m(&[("n", 1100.0)]), m(&[("n", 1200.0)]), m(&[("n", 115000.0)])];
+        let r = outliers(&high, 10.0)[0].reason();
+        assert!(r.contains("× the pile's") && !r.contains("below"), "{r}");
     }
 
     #[test]

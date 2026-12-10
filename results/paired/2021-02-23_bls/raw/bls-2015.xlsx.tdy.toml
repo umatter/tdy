@@ -1,0 +1,171 @@
+spec_version = 1
+
+[source]
+path = "bls-2015.xlsx"
+blake3 = "ebf604205e2bf79a26ed59b1556148ba29593e7a2548744e34b5e5a6f740e647"
+bytes = 20472
+
+[provenance]
+method = "manual"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:35:21Z"
+
+[spec.extraction]
+format = "excel"
+sheet_name = "cpsaat17"
+range = "A4:M132"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 3
+join = "|"
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = [
+    "Industry, sex, and race",
+    """
+2015|Total
+em-
+ployed""",
+]
+value_columns = [
+    """
+2015|Management,
+professional,
+and related
+occupations|Manage-
+ment,
+business,
+and
+financial
+opera-
+tions
+occupa-
+tions""",
+    """
+2015|Management,
+professional,
+and related
+occupations|Profes-
+sional
+and
+related
+occupa-
+tions""",
+    """
+2015|Service
+occupations|Protec-
+tive
+service
+occupa-
+tions""",
+    """
+2015|Service
+occupations|Service
+occupa-
+tions,
+except
+protec-
+tive""",
+    """
+2015|Sales and office
+occupations|Sales
+and
+related
+occupa-
+tions""",
+    """
+2015|Sales and office
+occupations|Office
+and
+adminis-
+trative
+support
+occupa-
+tions""",
+    """
+2015|Natural resources,
+construction, and
+maintenance occupations|Farming,
+fishing,
+and
+forestry
+occupa-
+tions""",
+    """
+2015|Natural resources,
+construction, and
+maintenance occupations|Construc-
+tion
+and
+extrac-
+tion
+occupa-
+tions""",
+    """
+2015|Natural resources,
+construction, and
+maintenance occupations|Instal-
+lation,
+mainte-
+nance,
+and
+repair
+occupa-
+tions""",
+    """
+2015|Production, trans-
+portation, and
+material moving
+occupations|Produc-
+tion
+occupa-
+tions""",
+    """
+2015|Production, trans-
+portation, and
+material moving
+occupations|Transpor-
+tation
+and
+material
+moving
+occupa-
+tions""",
+]
+variable_name = "occupation"
+value_name = "employ_n"
+
+[[spec.columns]]
+name = "industry"
+source = "Industry, sex, and race"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "industry_total"
+source = """
+2015|Total
+em-
+ployed"""
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[[spec.columns]]
+name = "occupation"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "employ_n"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"

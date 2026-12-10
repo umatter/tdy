@@ -1,0 +1,89 @@
+spec_version = 1
+
+[source]
+path = "Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+
+[provenance]
+method = "manual"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:34:38Z"
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Table 1; Table A-M"
+range = "C80:R95"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 2
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["col_1"]
+value_columns = [
+    "DK 2016",
+    "DK 2017",
+    "DK 2018",
+    "DE 2016",
+    "DE 2017",
+    "DE 2018",
+    "EE 2016",
+    "EE 2017",
+    "EE 2018",
+]
+variable_name = "country_year"
+value_name = "gwh"
+
+[[spec.transforms]]
+op = "split_column"
+source = "country_year"
+into = [
+    "country",
+    "year",
+]
+on_short = "error"
+
+[spec.transforms.by]
+kind = "delimiter"
+value = " "
+
+[[spec.columns]]
+name = "type"
+source = "col_1"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "country"
+source = "country"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "year"
+source = "year"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[[spec.columns]]
+name = "gwh"
+source = "gwh"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    ":",
+]

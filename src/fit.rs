@@ -306,6 +306,21 @@ pub fn review_reasons(spec: &ParseSpec) -> Vec<String> {
             ));
         }
     }
+    // A legacy multi-byte encoding is never stated by the file: it is a
+    // statistical guess or a person's claim, and under a wrong one bytes that
+    // were ASCII become half of another character.
+    if let Extraction::Delimited { encoding: Some(e), .. }
+    | Extraction::FixedWidth { encoding: Some(e), .. }
+    | Extraction::Lines { encoding: Some(e), .. } = &spec.extraction
+    {
+        if sniff::is_multibyte_guess(e) {
+            out.push(format!(
+                "the text is read as {e}, an encoding nothing in the file states, under which \
+                 bytes that are ASCII can be read as part of another character — accept only \
+                 if the file is in that encoding (otherwise set `encoding` in its sidecar)"
+            ));
+        }
+    }
     for t in &spec.transforms {
         if let Transform::Unpivot { value_columns, variable_name, value_name, .. } = t {
             out.push(unpivot_reason(value_columns.len(), variable_name, value_name));
@@ -2063,7 +2078,7 @@ fn fit_with_frame(
     }
     let note = format!(
         "{NOTES_UNDER}the last {hi} row(s) hold one cell each, and the first of them (\"{}\") \
-         cannot be read as the column it sits in — they are not read",
+         is in a row the plan cannot read — they are not read",
         run[run.len() - hi]
     );
     fitted.notes.push(note.clone());
@@ -2253,7 +2268,11 @@ fn fit_one_frame(
     let mut notes: Vec<String> = draft
         .notes
         .iter()
-        .filter(|n| n.starts_with(sniff::DROPPED_NOTE))
+        .filter(|n| {
+            n.starts_with(sniff::DROPPED_NOTE)
+                || n.starts_with(sniff::ENCODING_GUESSED)
+                || n.as_str() == sniff::SUMMARY_ROW_DROPPED
+        })
         .cloned()
         .collect();
     // Declared columns that are this file's *values*, judged once over every

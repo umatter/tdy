@@ -1,0 +1,119 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "retirement"
+target_hash = "b3:80780a2d72c44cef6d1f31a27123220d9610e8f966908d0ab5535166625079fd"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:38:55Z"
+
+[[spec]]
+id = "b3:85cf93de7ecc3ab4adf0c25a04aee8a9434323eda0fe002fff280f5477f1549f"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "col_1"',
+    """`race` and `retirement`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 3 column(s) unpivoted: "White", "Black", "Hispanic"""",
+    "one proper block in this file, split at blank rows (lines 1–12)",
+    "a run of 3 line(s) at lines 14–16 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Retirement"
+range = "A1:D12"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["col_1"]
+value_columns = [
+    "White",
+    "Black",
+    "Hispanic",
+]
+variable_name = "race"
+value_name = "retirement"
+
+[[spec.columns]]
+name = "year"
+source = "col_1"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "race"
+source = "race"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "retirement"
+source = "retirement"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw_urban/Retirement/Retirement.xlsx"
+blake3 = "2ddb48aabd7bc03052c060a52c6123a8fe87bfdfc705e400db4d5db16f3f4128"
+bytes = 56868
+review = "a run of 3 line(s) at lines 14–16 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:85cf93de7ecc3ab4adf0c25a04aee8a9434323eda0fe002fff280f5477f1549f"
+plan_check = "b3:4282c25bee2ee184d03e56e48ef384fd0c6d4b4da38fd30a8cf6976392fcbc5e"

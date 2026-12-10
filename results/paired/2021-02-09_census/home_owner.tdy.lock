@@ -1,0 +1,119 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "home_owner"
+target_hash = "b3:55d760cc528383fd02df19c8dc7d5283155ba2f994a4c322ea700de09de559f4"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:39:34Z"
+
+[[spec]]
+id = "b3:527f7021873eb2652e019dd519da1ccb896ebe7f8111e0fadf56fabe29cf940c"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "col_1"',
+    """`race` and `home_owner_pct`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 3 column(s) unpivoted: "White", "Black", "Hispanic"""",
+    "one proper block in this file, split at blank rows (lines 1–43)",
+    "a run of 3 line(s) at lines 45–47 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Homeownership"
+range = "A1:D43"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["col_1"]
+value_columns = [
+    "White",
+    "Black",
+    "Hispanic",
+]
+variable_name = "race"
+value_name = "home_owner_pct"
+
+[[spec.columns]]
+name = "year"
+source = "col_1"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "race"
+source = "race"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "home_owner_pct"
+source = "home_owner_pct"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw_urban/Homeownership/Homeownership.xlsx"
+blake3 = "a719e6aaf5e85af285537af30705aeef91a8b12ed0096d06952dad0110b6ce74"
+bytes = 58558
+review = "a run of 3 line(s) at lines 45–47 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:527f7021873eb2652e019dd519da1ccb896ebe7f8111e0fadf56fabe29cf940c"
+plan_check = "b3:61bbad364995ba713a22f3a182f3ce606b99635a653b5fbafe41793f4c37959c"

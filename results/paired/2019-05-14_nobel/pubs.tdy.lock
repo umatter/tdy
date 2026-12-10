@@ -1,0 +1,213 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "pubs"
+target_hash = "b3:d9a224aa1aa094e4a2760639fd81af99159a444c3b488203042e753d2d98f91d"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:34:03Z"
+
+[[spec]]
+id = "b3:093f570de4c5c0b12adf7a4aead23b6b006667507c54a9cf7e61be2a8935f6b5"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`laureate_id` <- "Laureate ID"',
+    '`laureate_name` <- "Laureate name"',
+    '`prize_year` <- "Prize year"',
+    '`title` <- "Title"',
+    '`pub_year` <- "Pub year"',
+    '`paper_id` <- "Paper ID"',
+    '`doi` <- "DOI"',
+    '`journal` <- "Journal"',
+    '`affiliation` <- "Affiliation"',
+    '`is_prize_winning_paper` <- "Is prize-winning paper"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "laureate_id"
+source = "Laureate ID"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "laureate_name"
+source = "Laureate name"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "prize_year"
+source = "Prize year"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "title"
+source = "Title"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "pub_year"
+source = "Pub year"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "paper_id"
+source = "Paper ID"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "doi"
+source = "DOI"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "journal"
+source = "Journal"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "affiliation"
+source = "Affiliation"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "is_prize_winning_paper"
+source = "Is prize-winning paper"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[member]]
+path = "raw/Chemistry publication record.csv"
+blake3 = "ce928f816bfc5dca02a16664fbf1654ed83e13922702183d8b40afe9d976d312"
+bytes = 9021259
+spec = "b3:093f570de4c5c0b12adf7a4aead23b6b006667507c54a9cf7e61be2a8935f6b5"
+plan_check = "b3:c4653d3358068dfd180dd291f5e3c65d64357a699cfcb940081eba668c9f36b9"
+
+[[member]]
+path = "raw/Medicine publication record.csv"
+blake3 = "d3b6676ba85ae8b863d6a24d2cdd5acef8a931c69cbc81004286acc40584e483"
+bytes = 6205439
+spec = "b3:093f570de4c5c0b12adf7a4aead23b6b006667507c54a9cf7e61be2a8935f6b5"
+plan_check = "b3:21b89f4a1faf790e80e408fcc015fc6664fc31a1f3be40169c753adbd2d298e6"
+
+[[member]]
+path = "raw/Physics publication record.csv"
+blake3 = "e39cb7fe082ce4d7bb301462fabc08370b95d2c9f3d878ed2d53babcf7afadf1"
+bytes = 4004327
+spec = "b3:093f570de4c5c0b12adf7a4aead23b6b006667507c54a9cf7e61be2a8935f6b5"
+plan_check = "b3:7dffe9913352ba7b95d7f8b03928bd63117104364f4ca343b023724e66a288d1"

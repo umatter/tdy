@@ -1,0 +1,60 @@
+[
+  {
+    "week": "2020-03-31", "table": "brewer_size.csv",
+    "raw_files": ["ttb_brewery_size_2009.xlsx", "ttb_brewery_size_2010.xlsx", "ttb_brewery_size_2011.xlsx", "ttb_brewery_size_2012.xlsx", "ttb_brewery_size_2013.xlsx", "ttb_brewery_size_2014.xlsx", "ttb_brewery_size_2015.xlsx", "ttb_brewery_size_2016.xlsx", "ttb_brewery_size_2017.xlsx", "ttb_brewery_size_2018.xlsx", "ttb_brewery_size_2019.xlsx"],
+    "raw_format": "xlsx",
+    "outcome": "IDENTICAL",
+    "rows_published": 137, "rows_tdy": 137,
+    "cells_compared": 548, "cells_exact": 543, "cells_close": 2, "cells_both_missing": 3,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 14, "acceptances": 11, "attempts": 2,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["title block and header found", "region split (letterhead, legend)", "provenance (_member for year)", "plans in the lock"],
+    "blockers": [],
+    "notes": "Two things the zero hides. (1) tdy dropped each sheet's Total line ('dropped a trailing summary row', a note that is in the lock only, not in the fit report, and no review); the 11 published Total rows (44 cells) are recomputed in SQL by sum, not read. (2) total_shipped is declared TEXT because the 2009 sheet holds 'Sum: 12,365.55' in three cells (DOUBLE was refused naming the row); the SQL takes the first digit run, which is the script's own rule, so the published truncations (3639970.11 -> 3639970; 'Sum: 12,365.55' -> 12) are reproduced, although the raw contradicts the published 12, 123 and 119. Key is (year, brewer_size, occurrence): 2019 has 'Under 1 Barrel' twice after the script's recode. All 11 reviews were about the letterhead and legend runs, each checked against the workbook before accepting."
+  },
+  {
+    "week": "2020-03-31", "table": "beer_taxed.csv",
+    "raw_files": ["ttb_monthly_stats_2018-01.xlsx .. ttb_monthly_stats_2019-12.xlsx (24 files)"],
+    "raw_format": "xlsx (in scope) + pdf (not attempted)",
+    "outcome": "PARTIAL",
+    "rows_published": 1580, "rows_tdy": 260,
+    "cells_compared": 1820, "cells_exact": 1772, "cells_close": 0, "cells_both_missing": 48,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 26, "acceptances": 0, "attempts": 3,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["title block and header found", "multi-line header cells matched", "na_values", "provenance (_member for year and month)", "plans in the lock"],
+    "blockers": ["1320 of 1580 published rows (2008-2017) come from PDFs (2010 derived from the 2009 and 2011 PDFs): out of scope"],
+    "notes": "Compared only the published rows with year >= 2018: 260 rows, same key set, 0 cells different. The label columns have no header cell, so the target binds tdy's positional names (matches = 'col_3', 'col_4'). The script labels rows by position; the SQL recodes the file's own labels to the same vocabulary through a VALUES table. One raw row is absent from both sides by the script's filter(!is.na(month_current)), added to the SQL as WHERE month_current IS NOT NULL: 2019-07 'For vessels and aircraft' (month cells empty, cumulative 352 / 694), which tdy read with two NULLs."
+  },
+  {
+    "week": "2020-03-31", "table": "brewing_materials.csv",
+    "raw_files": ["ttb_monthly_stats_{2008,2009,2011..2017}-*.pdf"], "raw_format": "pdf",
+    "outcome": "OUT_OF_SCOPE",
+    "rows_published": 1440, "rows_tdy": 0,
+    "cells_compared": 0, "cells_exact": 0, "cells_close": 0, "cells_both_missing": 0,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 0, "sql_lines": 0, "acceptances": 0, "attempts": 0,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": [],
+    "blockers": ["source is PDF text only (pdftools); no xlsx contributes a row (published years 2008-2017)"],
+    "notes": "Nothing was run."
+  },
+  {
+    "week": "2020-03-31", "table": "brewing_products.csv",
+    "raw_files": ["ttb_monthly_stats_{2008,2009,2011..2017}-*.pdf"], "raw_format": "pdf",
+    "outcome": "OUT_OF_SCOPE",
+    "rows_published": 1440, "rows_tdy": 0,
+    "cells_compared": 0, "cells_exact": 0, "cells_close": 0, "cells_both_missing": 0,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 0, "sql_lines": 0, "acceptances": 0, "attempts": 0,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": [],
+    "blockers": ["byte-identical to brewing_materials.csv, whose source is PDF only; no script in the folder writes this file"],
+    "notes": "Nothing was run."
+  }
+]

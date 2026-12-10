@@ -1,0 +1,85 @@
+loans: 13 file(s) match, 8 declared column(s)
+
+  raw/Default_Recoveries_PCA.xls fits      agency_name<-"Agency Name"  starting<-"Starting"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 2 line(s) at lines 1–2 was not read
+      note: a run of 7 line(s) at lines 29–35 was not read
+  raw/PCA_Report_FY16Q1.xls fits      agency_name<-"Agency Name"  starting<-"At Start of Quarter"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 2 line(s) at lines 1–2 was not read
+      note: a run of 3 line(s) at lines 33–35 was not read
+  raw/PCA_Report_FY16Q2.xls fits      agency_name<-"Agency Name"  starting<-"At Start of Quarter"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 2 line(s) at lines 1–2 was not read
+  raw/PCA_Report_FY16Q3.xlsx fits      agency_name<-"Agency Name"  starting<-"At Start of Quarter"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 2 line(s) at lines 1–2 was not read
+  raw/PCA_Report_FY16Q4.xls fits      agency_name<-"Agency Name"  starting<-"At Start of Quarter"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 2 line(s) at lines 1–2 was not read
+  raw/PCA_Report_FY17Q1.xls fits      agency_name<-"Agency Name"  starting<-"At Start of Quarter"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 3 line(s) at lines 1–3 was not read
+  raw/PCA_Report_FY17Q2.xls fits      agency_name<-"Agency Name"  starting<-"At Start of Quarter"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 2 line(s) at lines 1–2 was not read
+  raw/PCA_Report_FY17Q3.xls fits      agency_name<-"Agency Name"  starting<-"At Start of Quarter"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 2 line(s) at lines 1–2 was not read
+      note: a run of 3 line(s) at lines 25–27 was not read
+  raw/PCA_Report_FY17Q4.xls fits      agency_name<-"Agency Name"  starting<-"At Start of Quarter"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 2 line(s) at lines 1–2 was not read
+      note: a run of 2 line(s) at lines 25–26 was not read
+  raw/PCA_Report_FY18Q1.xls GAP
+      `agency_name` (TEXT): no column of this file binds
+          looked for "agency_name", "Agency Name"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8"]
+          If one of those supplies it, say so:
+            agency_name TEXT OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+      `starting` (DOUBLE): no column of this file binds
+          looked for "starting", "Starting", "At Start of Quarter"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8"]
+          If one of those supplies it, say so:
+            starting DOUBLE OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+      `added` (DOUBLE): no column of this file binds
+          looked for "added", "Added"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8"]
+          If one of those supplies it, say so:
+            added DOUBLE OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+      `total` (DOUBLE): no column of this file binds
+          looked for "total", "Total"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8"]
+          If one of those supplies it, say so:
+            total DOUBLE OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+      `consolidation` (DOUBLE): no column of this file binds
+          looked for "consolidation", "Consolidation"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8"]
+          If one of those supplies it, say so:
+            consolidation DOUBLE OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+      `rehabilitation` (DOUBLE): no column of this file binds
+          looked for "rehabilitation", "Rehabilitation"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8"]
+          If one of those supplies it, say so:
+            rehabilitation DOUBLE OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+      `voluntary_payments` (DOUBLE): no column of this file binds
+          looked for "voluntary_payments", "Voluntary Payments"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8"]
+          If one of those supplies it, say so:
+            voluntary_payments DOUBLE OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+      `wage_garnishments` (DOUBLE): no column of this file binds
+          looked for "wage_garnishments", "Wage Garnishments"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8"]
+          If one of those supplies it, say so:
+            wage_garnishments DOUBLE OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+  raw/PCA_Report_FY18Q2.xls fits      agency_name<-"Agency Name"  starting<-"At Start of Quarter"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 2 line(s) at lines 1–2 was not read
+  raw/PCA_Report_FY18Q3.xls fits      agency_name<-"Agency Name"  starting<-"At Start of Quarter"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 2 line(s) at lines 1–2 was not read
+      note: a run of 1 line(s) at lines 26–26 was not read
+  raw/pca-report-fy18q4.xls fits      agency_name<-"Agency Name"  starting<-"At Start of Quarter"  added<-"Added"  total<-"Total"  consolidation<-"Consolidation"  rehabilitation<-"Rehabilitation"  voluntary_payments<-"Voluntary Payments"  wage_garnishments<-"Wage Garnishments"
+      note: a run of 2 line(s) at lines 1–2 was not read
+      note: a run of 1 line(s) at lines 26–26 was not read
+
+12 of 13 file(s) fit `loans`.
+plans: 12 member(s) share 9 plan(s), held in the lock (none written)
+Error: 1 file(s) cannot reach the declared schema; no lock written. Fix them, exclude them, or widen the target.

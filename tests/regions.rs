@@ -1883,7 +1883,7 @@ fn notes_directly_under_the_table_are_not_read() {
         assert!(
             text.contains(
                 "note: notes under the table: the last 2 row(s) hold one cell each, and the first of them \
-                 (\"Quelle: Buchhaltung\") cannot be read as the column it sits in"
+                 (\"Quelle: Buchhaltung\") is in a row the plan cannot read"
             ),
             "{ext}: {text}"
         );
@@ -1978,4 +1978,53 @@ fn a_failure_above_the_notes_is_still_a_refusal() {
         assert!(!text.contains("notes under the table"), "{ext}: {text}");
         assert!(!dir.path().join("t.tdy.lock").exists());
     }
+}
+
+/// A blank physical line inside a quoted cell is part of the cell, not a
+/// boundary between tables. From the paired study (tidytuesday 2020-05-26,
+/// `all_drinks.csv`): a recipe's instructions held an empty line, the split
+/// took it for the end of a table, and accepting the review it asked would
+/// have dropped 154 of 546 drinks.
+#[test]
+fn a_blank_line_inside_a_quoted_cell_is_not_a_boundary() {
+    let d = tempfile::TempDir::new().unwrap();
+    let mut csv = String::from("id,name,how\n");
+    for i in 1..=4 {
+        csv.push_str(&format!("{i},drink {i},stir\n"));
+    }
+    csv.push_str("5,drink 5,\"shake hard\n\nthen strain\"\n");
+    for i in 6..=9 {
+        csv.push_str(&format!("{i},drink {i},stir\n"));
+    }
+    let f = d.path().join("u.csv");
+    std::fs::write(&f, &csv).unwrap();
+    let regions = tdy::engine::regions_of(&f, None, tdy::config::Limits::default()).unwrap();
+    assert!(regions.windows.is_empty() && regions.dropped.is_empty(), "one run, nothing to split: {regions:?}");
+    std::fs::write(
+        d.path().join("t.tdy.sql"),
+        "CREATE TABLE t (id BIGINT NOT NULL, name TEXT, how TEXT) WITH (files = 'u.csv');",
+    )
+    .unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_tdy"))
+        .args(["fit", "t.tdy.sql"])
+        .current_dir(d.path())
+        .env("TDY_BACKEND", "none")
+        .output()
+        .unwrap();
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success() && !text.contains("REVIEW") && !text.contains("was not read"), "{text}");
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_tdy"))
+        .args(["query", "SELECT count(*) AS n, max(id) AS m FROM dataset('t.tdy.sql')", "--format", "csv"])
+        .current_dir(d.path())
+        .env("TDY_BACKEND", "none")
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "n,m\n9,9");
+
+    // The control: the same rows with the blank line outside any quote are
+    // two blocks, as before.
+    let stacked = csv.replace("\"shake hard\n\nthen strain\"\n", "shake\n\n");
+    std::fs::write(&f, stacked).unwrap();
+    let regions = tdy::engine::regions_of(&f, None, tdy::config::Limits::default()).unwrap();
+    assert_eq!(regions.windows.len(), 2, "{regions:?}");
 }

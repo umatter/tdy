@@ -1,0 +1,37 @@
+columns equal (names and order): True
+rows published 6974 rows tdy 7084 keys only in published 28 only in tdy 138
+  only in published by entity : {'Syrian Arab Republic': 28}
+  only in tdy by entity : {'Abkhazia': 1, 'Akrotiri and Dhekelia': 1, 'Austria-Hungary': 1, 'Baden': 1, 'Bavaria': 1, 'British Indian Ocean Territory': 1, 'Channel Islands': 30, 'Cocos Islands': 1, 'Czechoslovakia': 1, 'East Germany': 1, 'Eritrea and Ethiopia': 1, 'Hanover': 1, 'Hesse Electoral': 1, 'Hesse Grand Ducal': 1, 'Kosovo': 18, 'Mecklenburg Schwerin': 1, 'Micronesia (country)': 30, 'Modena': 1, 'Nagorno-Karabakh': 1, 'Parma': 1, 'Saxony': 1, 'Serbia and Montenegro': 1, 'South Georgia and the South Sandwich Islands': 1, 'South Ossetia': 1, 'Timor': 30, 'Transnistria': 1, 'Tuscany': 1, 'Two Sicilies': 1, 'United States Minor Outlying Islands': 1, 'Wuerttemburg': 1, 'Yemen Arab Republic': 1, "Yemen People's Republic": 1, 'Yugoslavia': 1, 'Zanzibar': 1}
+cells compared 34730 exact 31531 close(1e-9) 2 both missing 3166 different 31
+   code {'exact': 6946}
+   total_pop {'exact': 6930, 'both_missing': 16}
+   gdp_per_cap {'exact': 5074, 'both_missing': 1871, 'close': 1}
+   landline_subs {'exact': 5666, 'both_missing': 1279, 'close': 1}
+   continent {'exact': 6915, 'different': 31}
+  diff kind ('continent', 'Asia', 'Europe') 30
+  diff kind ('continent', 'Oceania', 'Asia') 1
+   ('continent', ('Christmas Island', '2015'), 'Oceania', 'Asia')
+   ('continent', ('Cyprus', '1990'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '1991'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '1992'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '1993'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '1994'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '1995'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '1996'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '1997'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '1998'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '1999'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2000'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2001'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2002'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2003'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2004'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2005'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2006'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2007'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2008'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2009'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2010'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2011'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2012'), 'Asia', 'Europe')
+   ('continent', ('Cyprus', '2013'), 'Asia', 'Europe')

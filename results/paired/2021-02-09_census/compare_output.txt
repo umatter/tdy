@@ -1,0 +1,131 @@
+=== income_limits
+columns published ['year', 'race', 'dollar_type', 'number', 'income_quintile', 'income_dollars']
+columns tdy       ['year', 'race', 'dollar_type', 'number', 'income_quintile', 'income_dollars'] -> same names and order: True
+rows published 3090 rows tdy 3090
+distinct keys published 2910 tdy 3090 | keys only in published 0 only in tdy 180
+duplicate-key rows published 180 tdy 0
+-- strict comparison (published as it stands)
+rows only in published 180, rows only in tdy 180
+cells compared 5820: exact 5650, close(1e-9) 0, both missing 0, different 170
+    ('ROWCOUNT', ('2019', 'Asian Alone or in Combination', 'Current Dollars', 'Lowest'), 2, 1)
+    ('ROWCOUNT', ('2019', 'Asian Alone or in Combination', 'Current Dollars', 'Second'), 2, 1)
+    ('ROWCOUNT', ('2019', 'Asian Alone or in Combination', 'Current Dollars', 'Third'), 2, 1)
+    ('ROWCOUNT', ('2019', 'Asian Alone or in Combination', 'Current Dollars', 'Fourth'), 2, 1)
+    ('ROWCOUNT', ('2019', 'Asian Alone or in Combination', 'Current Dollars', 'Top 5%'), 2, 1)
+    ('ROWCOUNT', ('2018', 'Asian Alone or in Combination', 'Current Dollars', 'Lowest'), 2, 1)
+    ('ROWCOUNT', ('2018', 'Asian Alone or in Combination', 'Current Dollars', 'Second'), 2, 1)
+    ('ROWCOUNT', ('2018', 'Asian Alone or in Combination', 'Current Dollars', 'Third'), 2, 1)
+    ('ROWCOUNT', ('2018', 'Asian Alone or in Combination', 'Current Dollars', 'Fourth'), 2, 1)
+    ('ROWCOUNT', ('2018', 'Asian Alone or in Combination', 'Current Dollars', 'Top 5%'), 2, 1)
+    ('ROWCOUNT', ('2017', 'Asian Alone or in Combination', 'Current Dollars', 'Lowest'), 2, 1)
+    ('ROWCOUNT', ('2017', 'Asian Alone or in Combination', 'Current Dollars', 'Second'), 2, 1)
+    ... 530 items in all
+-- diagnostic comparison: published Asian rows relabelled by their position in the file (the script's rep(each = 36) labels the 2nd block of 18 years 'Asian Alone or in Combination'/'Current Dollars' and the 3rd 'Asian Alone'/'2019 Dollars'; the workbook says Asian Alone/Current and Asian Alone or in Combination/2019)
+[diagnostic] rows only in published 0, rows only in tdy 0
+[diagnostic] cells compared 6180: exact 6180, close(1e-9) 0, both missing 0, different 0
+=== income_mean
+columns published ['year', 'race', 'dollar_type', 'income_quintile', 'income_dollars']
+columns tdy       ['year', 'race', 'dollar_type', 'income_quintile', 'income_dollars'] -> same names and order: True
+rows published 3708 rows tdy 3708
+distinct keys published 3492 tdy 3708 | keys only in published 0 only in tdy 216
+duplicate-key rows published 216 tdy 0
+-- strict comparison (published as it stands)
+rows only in published 216, rows only in tdy 216
+cells compared 3492: exact 3385, close(1e-9) 0, both missing 0, different 107
+    ('ROWCOUNT', ('2019', 'Asian Alone or in Combination', 'Current Dollars', 'Lowest'), 2, 1)
+    ('ROWCOUNT', ('2019', 'Asian Alone or in Combination', 'Current Dollars', 'Second'), 2, 1)
+    ('ROWCOUNT', ('2019', 'Asian Alone or in Combination', 'Current Dollars', 'Middle'), 2, 1)
+    ('ROWCOUNT', ('2019', 'Asian Alone or in Combination', 'Current Dollars', 'Fourth'), 2, 1)
+    ('ROWCOUNT', ('2019', 'Asian Alone or in Combination', 'Current Dollars', 'Highest'), 2, 1)
+    ('ROWCOUNT', ('2019', 'Asian Alone or in Combination', 'Current Dollars', 'Top 5%'), 2, 1)
+    ('ROWCOUNT', ('2018', 'Asian Alone or in Combination', 'Current Dollars', 'Lowest'), 2, 1)
+    ('ROWCOUNT', ('2018', 'Asian Alone or in Combination', 'Current Dollars', 'Second'), 2, 1)
+    ('ROWCOUNT', ('2018', 'Asian Alone or in Combination', 'Current Dollars', 'Middle'), 2, 1)
+    ('ROWCOUNT', ('2018', 'Asian Alone or in Combination', 'Current Dollars', 'Fourth'), 2, 1)
+    ('ROWCOUNT', ('2018', 'Asian Alone or in Combination', 'Current Dollars', 'Highest'), 2, 1)
+    ('ROWCOUNT', ('2018', 'Asian Alone or in Combination', 'Current Dollars', 'Top 5%'), 2, 1)
+    ... 539 items in all
+-- diagnostic comparison: published Asian rows relabelled by their position in the file (the script's rep(each = 36) labels the 2nd block of 18 years 'Asian Alone or in Combination'/'Current Dollars' and the 3rd 'Asian Alone'/'2019 Dollars'; the workbook says Asian Alone/Current and Asian Alone or in Combination/2019)
+[diagnostic] rows only in published 0, rows only in tdy 0
+[diagnostic] cells compared 3708: exact 3708, close(1e-9) 0, both missing 0, different 0
+=== income_aggregate
+columns published ['year', 'race', 'number', 'income_quintile', 'income_share']
+columns tdy       ['year', 'race', 'number', 'income_quintile', 'income_share'] -> same names and order: True
+rows published 1854 rows tdy 1854
+distinct keys published 1854 tdy 1854 | keys only in published 0 only in tdy 0
+duplicate-key rows published 0 tdy 0
+-- strict comparison (published as it stands)
+rows only in published 0, rows only in tdy 0
+cells compared 3708: exact 3708, close(1e-9) 0, both missing 0, different 0
+=== income_distribution
+columns published ['year', 'race', 'number', 'income_median', 'income_med_moe', 'income_mean', 'income_mean_moe', 'income_bracket', 'income_distribution']
+columns tdy       ['year', 'race', 'number', 'income_median', 'income_med_moe', 'income_mean', 'income_mean_moe', 'income_bracket', 'income_distribution'] -> same names and order: True
+rows published 2916 rows tdy 2916
+distinct keys published 2916 tdy 2916 | keys only in published 0 only in tdy 0
+duplicate-key rows published 0 tdy 0
+-- strict comparison (published as it stands)
+rows only in published 0, rows only in tdy 0
+cells compared 17496: exact 17451, close(1e-9) 0, both missing 45, different 0
+=== student_debt
+columns published ['year', 'race', 'loan_debt', 'loan_debt_pct']
+columns tdy       ['year', 'race', 'loan_debt', 'loan_debt_pct'] -> same names and order: True
+rows published 30 rows tdy 30
+distinct keys published 30 tdy 30 | keys only in published 0 only in tdy 0
+duplicate-key rows published 0 tdy 0
+-- strict comparison (published as it stands)
+rows only in published 0, rows only in tdy 0
+cells compared 60: exact 60, close(1e-9) 0, both missing 0, different 0
+=== retirement
+columns published ['year', 'race', 'retirement']
+columns tdy       ['year', 'race', 'retirement'] -> same names and order: True
+rows published 30 rows tdy 30
+distinct keys published 30 tdy 30 | keys only in published 0 only in tdy 0
+duplicate-key rows published 0 tdy 0
+-- strict comparison (published as it stands)
+rows only in published 0, rows only in tdy 0
+cells compared 30: exact 30, close(1e-9) 0, both missing 0, different 0
+=== home_owner
+columns published ['year', 'race', 'home_owner_pct']
+columns tdy       ['year', 'race', 'home_owner_pct'] -> same names and order: True
+rows published 123 rows tdy 123
+distinct keys published 123 tdy 123 | keys only in published 0 only in tdy 0
+duplicate-key rows published 0 tdy 0
+-- strict comparison (published as it stands)
+rows only in published 0, rows only in tdy 0
+cells compared 123: exact 123, close(1e-9) 0, both missing 0, different 0
+=== lifetime_earn
+columns published ['gender', 'race', 'lifetime_earn']
+columns tdy       ['gender', 'race', 'lifetime_earn'] -> same names and order: True
+rows published 6 rows tdy 6
+distinct keys published 6 tdy 6 | keys only in published 0 only in tdy 0
+duplicate-key rows published 0 tdy 0
+-- strict comparison (published as it stands)
+rows only in published 0, rows only in tdy 0
+cells compared 6: exact 6, close(1e-9) 0, both missing 0, different 0
+=== lifetime_wealth
+columns published ['type', 'race', 'year', 'wealth_lifetime']
+columns tdy       ['type', 'race', 'year', 'wealth_lifetime'] -> same names and order: True
+rows published 44 rows tdy 44
+distinct keys published 44 tdy 44 | keys only in published 0 only in tdy 0
+duplicate-key rows published 0 tdy 0
+-- strict comparison (published as it stands)
+rows only in published 0, rows only in tdy 0
+cells compared 44: exact 44, close(1e-9) 0, both missing 0, different 0
+=== race_wealth
+columns published ['type', 'year', 'race', 'wealth_family']
+columns tdy       ['type', 'year', 'race', 'wealth_family'] -> same names and order: True
+rows published 96 rows tdy 96
+distinct keys published 96 tdy 96 | keys only in published 0 only in tdy 0
+duplicate-key rows published 0 tdy 0
+-- strict comparison (published as it stands)
+rows only in published 0, rows only in tdy 0
+cells compared 96: exact 72, close(1e-9) 0, both missing 24, different 0
+=== income_time
+columns published ['year', 'percentile', 'income_family']
+columns tdy       ['year', 'percentile', 'income_family'] -> same names and order: True
+rows published 156 rows tdy 156
+distinct keys published 156 tdy 156 | keys only in published 0 only in tdy 0
+duplicate-key rows published 0 tdy 0
+-- strict comparison (published as it stands)
+rows only in published 0, rows only in tdy 0
+cells compared 156: exact 156, close(1e-9) 0, both missing 0, different 0

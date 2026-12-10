@@ -1,0 +1,16 @@
+[
+  {
+    "week": "2020-03-31", "table": "beer_states.csv",
+    "raw_files": ["ttb_brewery_state_2008-2019.xlsx"], "raw_format": "xlsx",
+    "outcome": "IDENTICAL",
+    "rows_published": 1872, "rows_tdy": 1872,
+    "cells_compared": 1872, "cells_exact": 1853, "cells_close": 0, "cells_both_missing": 19,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 3, "sql_lines": 8, "acceptances": 3, "attempts": 1,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["wide reading", "sheet", "header search", "plans in the lock"],
+    "blockers": [],
+    "notes": "Pilot, written by the session that also developed these features and had seen this workbook before; not blind. SQL strips '**' from five year headers on sheet 1 and recomputes the 'total' rows the split dropped (each a review, accepted)."
+  }
+]

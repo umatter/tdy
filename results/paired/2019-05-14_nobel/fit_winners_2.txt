@@ -1,0 +1,9 @@
+winners: 1 file(s) match, 18 declared column(s)
+
+  raw/archive.csv          fits      prize_year<-"Year"  category<-"Category"  prize<-"Prize"  motivation<-"Motivation"  prize_share<-"Prize Share"  laureate_id<-"Laureate ID"  laureate_type<-"Laureate Type"  full_name<-"Full Name"  birth_date<-"Birth Date"  birth_city<-"Birth City"  birth_country<-"Birth Country"  gender<-"Sex"  organization_name<-"Organization Name"  organization_city<-"Organization City"  organization_country<-"Organization Country"  death_date<-"Death Date"  death_city<-"Death City"  death_country<-"Death Country"
+
+1 of 1 file(s) fit `winners`.
+plans: 1 member(s) share 1 plan(s), held in the lock
+wrote winners.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('winners.tdy.sql')"
