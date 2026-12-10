@@ -840,18 +840,23 @@ fn shown_notes(m: &MemberReport) -> impl Iterator<Item = &String> {
                 || n.starts_with(crate::fit::ONE_CELL_ROWS_READ)
                 || n.starts_with(crate::sniff::ENCODING_GUESSED)
                 || n.as_str() == crate::sniff::SUMMARY_ROW_DROPPED
+                || crate::sniff::is_skipped_leading_note(n)
                 || n.starts_with(crate::magnitude::UNCHECKED_PREFIX)
         })
 }
 
 /// Whether `spec` reads, in a column the target declares, a token as NULL
 /// that is neither in the built-in vocabulary nor in that column's declared
-/// `na_values`.
+/// `na_values`. A text column has no built-in vocabulary (`fit::type_one`
+/// gives it none: "NA" is Namibia), so there every token must be declared —
+/// counting the vocabulary for it left a retracted `na_values = 'NA'` on a
+/// TEXT column nulling `NA` after the refit, under "fits (existing spec)".
 fn undeclared_na(spec: &crate::spec::ParseSpec, target: &Target) -> bool {
     spec.columns.iter().any(|c| {
         let declared = target.columns.iter().find(|tc| tc.name == c.name).map(|tc| tc.na_values.as_slice());
+        let text = c.dtype == crate::spec::DType::Utf8;
         c.parse.na_values.iter().any(|n| {
-            !crate::sniff::NA_TOKENS.iter().any(|t| t.eq_ignore_ascii_case(n))
+            (text || !crate::sniff::NA_TOKENS.iter().any(|t| t.eq_ignore_ascii_case(n)))
                 && !declared.is_some_and(|d| d.iter().any(|t| t.eq_ignore_ascii_case(n)))
         })
     })

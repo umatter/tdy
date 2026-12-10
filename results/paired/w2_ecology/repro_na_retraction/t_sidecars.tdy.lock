@@ -1,0 +1,18 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 1
+target = "t_sidecars"
+target_hash = "b3:341358d9a6b8d0c1e1dcdf41574a98bfc9bb19b78678aa4dba64a8ef05c763bb"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:55:34Z"
+
+[[member]]
+path = "data/c.csv"
+blake3 = "f9d8a4f7caeaeab5670fd774a686305910c1f74fd2003c53115df2b6c74562f0"
+bytes = 51
+spec_digest = "b3:07641b9841b146717d356c025416ad0b4dfb1694d9c36c34b46f9143bada1d45"

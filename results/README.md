@@ -60,6 +60,12 @@ protocol, not by a person, and `2020-03-31_beer_states` was written by the sessi
 developed the features it uses. The study found one silent wrong value (an encoding guess,
 `2019-05-14_nobel/SILENT_WRONG.md`) and the defects fixed after 0.5.0 (`CHANGELOG.md`).
 
+A second wave (`w2_*`, six cases from five other repositories, on the build after those fixes)
+is reported separately: 9 tables in scope, 6 identical, 1 identical but for five published rows
+the raw workbook does not hold, 2 partial with every in-scope column identical. `SUMMARY.md` has
+both waves, what was found and the limits of the evidence; `recheck_wave2.py` is the second
+wave's independent comparison.
+
 Not tracked: the raw copies (`raw*/`, from `corpus/`) and tdy's outputs (`*.out.csv`, rerun the
 case's SQL), and the five-line reproduction CSV (`tests/encoding.rs` builds the same bytes).
 

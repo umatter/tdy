@@ -1,0 +1,9 @@
+tweets: 1 file(s) match, 5 declared column(s)
+
+  raw/tweet_json.txt       fits      (hand-written spec)  id_str<-"id_str"  created_at<-"created_at"  retweet_count<-"retweet_count"  favorite_count<-"favorite_count"  full_text<-"full_text"
+
+1 of 1 file(s) fit `tweets`.
+plans: 0 member(s) share 0 plan(s), held in the lock
+wrote tweets.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('tweets.tdy.sql')"

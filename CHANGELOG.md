@@ -35,8 +35,50 @@ as a target plus SQL and compared with the published CSV.
   below it. The split now keeps quote state (under the delimiter the start
   of the file uses most) and such a line is part of its cell.
 
+### Added
+
+- **`OPTIONS(whitespace = 'keep')` on a `TEXT` target column reads its cells
+  exactly as written.** Every cell is trimmed before anything else and a cell
+  that is then empty is NULL; nothing could turn that off, and a column whose
+  line breaks or padding are content lost them (123 measures holding only a
+  line break were read as missing in the study). Declared, nothing in that
+  column is trimmed and a whitespace-only cell is a value; an empty cell is
+  still NULL. Never inferred, refused off a `TEXT` column, enforced in both
+  directions (a sidecar that trims a declared column, or keeps whitespace in
+  an undeclared one, CONTRADICTS; tdy's own plans are planned again), and
+  part of the lock's fingerprint when set. In a sidecar it is
+  `keep_whitespace = true` in the column's `parse`, on `utf8` columns only
+  and not beside `strip`.
+
+### Fixed — silent wrong values
+
+- **A retracted `na_values` token on a `TEXT` column is read as a value
+  again.** With `na_values = 'NA'` removed from a `TEXT` column, `tdy fit`
+  said `fits (existing spec)` and queries kept returning NULL where the file
+  says `NA`. The check that plans a member again after a retraction took
+  `NA` for part of the built-in vocabulary, which a text column does not
+  read; there, every nulled token now has to be declared, or the member is
+  planned again.
+
+### Fixed
+
+- **A target's `timezone` may be spelled `'UTC'`, `'Z'` or `'-0500'`.** It
+  was stored as written while every spec produces `+00:00`, so such a target
+  conformed to nothing (`the target declares TIMESTAMP (offset UTC), the spec
+  produces TIMESTAMP (offset +00:00)`).
+- **A header cut off by a blank row is found over a first record with an
+  empty cell.** The header was matched to the table below it by the width of
+  that table's first row, so one missing value in the first record left the
+  block headerless (`col_1 … col_8`) and the workbook refused, while a
+  neighbour laid out identically fit. The header is now also adopted when it
+  is as wide as the block's widest row.
+
 ### Changed
 
+- The `tdy fit` report now shows the frame's note that rows above the header
+  are not read (`skipped 5 leading row(s) before the header`). A title block
+  is usually only that, but a label row cut with it is information the
+  reading no longer has, and the report said nothing.
 - The `tdy fit` report now shows the note `dropped a trailing summary row`
   under a member whose frame cut a `Total` line. The note was written to the
   spec and never printed.

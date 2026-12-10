@@ -1,0 +1,32 @@
+[
+  {
+    "week": "w2_ecology", "table": "surveys_complete_77_89.csv",
+    "raw_files": ["surveys_new.csv", "plots_new.csv", "species_new.txt"], "raw_format": "csv, txt",
+    "outcome": "OUT_OF_SCOPE",
+    "rows_published": 16878, "rows_tdy": 0,
+    "cells_compared": 0, "cells_exact": 0, "cells_close": 0, "cells_both_missing": 0,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 0, "sql_lines": 0, "acceptances": 0, "attempts": 0,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "lookup_inlined": false, "used_member": false,
+    "tdy_features": [],
+    "blockers": ["The table's rows are not in any raw file on disk: episodes/data/generating_CSVs.R builds it from the R package ratdat, filter(year < 1990) (record_id 1-16878); raw/surveys_new.csv is the same package data for year >= 1990 (record_id 16879-35549), no id in common."],
+    "notes": "Raw and cleaned files are siblings split at 1990, not source and product. Only the lookup columns (genus, species, taxa, plot_type) are derivable from species_new.txt and plots_new.csv; they agree with the raw lookups (24 plot pairs, 35 species tuples). tdy's reading of the three raw files was checked against a Python pass over the same files instead (side_*; 18,676 rows, none unmatched) - not a paired result; that side check needed a hand-written sidecar for the space-delimited species_new.txt."
+  },
+  {
+    "week": "w2_ecology", "table": "surveys_meanweight_species_plot.csv",
+    "raw_files": [], "raw_format": "",
+    "outcome": "OUT_OF_SCOPE",
+    "rows_published": 18, "rows_tdy": 0,
+    "cells_compared": 0, "cells_exact": 0, "cells_close": 0, "cells_both_missing": 0,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 0, "sql_lines": 0, "acceptances": 0, "attempts": 0,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "lookup_inlined": false, "used_member": false,
+    "tdy_features": [],
+    "blockers": ["Made in episodes/working-with-data.Rmd from cleaned/surveys_complete_77_89.csv (mean weight by species_id and plot_id, pivot_wider), not from a raw file; that input is itself not derivable from the raw files on disk."],
+    "notes": "Supplementary, not a study result: with the published 77-89 table as input (supplementary_from_cleaned/, 1 target, 28 SQL lines, 1 attempt, no acceptance) the output equals the published file: header equal, 18 rows, 450 cells = 318 equal + 132 both missing, 0 different."
+  }
+]

@@ -1212,6 +1212,39 @@ names the option:
           "....." holds no digit and no letter; if that is how this source writes "no value", declare it by adding `na_values = '.....'` to the OPTIONS of `age`
 ```
 
+**Whitespace** is the same kind of statement. Every cell is trimmed before
+anything else, and a cell that is then empty is NULL — right for nearly every
+export, and wrong for a column whose padding or line breaks are content.
+`whitespace = 'keep'` on a `TEXT` column reads its cells exactly as written:
+
+```sh
+printf 'drink,measure\nGimlet,"2 oz "\nMojito,\nToddy,"\n"\n' > measures.csv
+cat > measures.tdy.sql <<'SQL'
+CREATE TABLE measures (
+  drink   TEXT NOT NULL,
+  measure TEXT OPTIONS(whitespace = 'keep')
+) WITH (files = 'measures.csv');
+SQL
+tdy fit measures.tdy.sql
+tdy query "SELECT drink, measure IS NULL AS missing, length(measure) AS len FROM dataset('measures.tdy.sql')"
+```
+
+```
++--------+---------+-----+
+| drink  | missing | len |
++--------+---------+-----+
+| Gimlet | false   | 5   |
+| Mojito | true    |     |
+| Toddy  | false   | 1   |
++--------+---------+-----+
+```
+
+The trailing space of `2 oz ` stays, the cell holding only a line break is a
+value of length 1, and the empty cell is still NULL. Without the option the
+lengths are 4 and NULL. It is refused on any other type, enforced against
+every member's spec in both directions, and part of the lock's fingerprint.
+In a sidecar it is `keep_whitespace = true` in the column's `parse`.
+
 A **shape** is declared the same way. Many exports carry one column per year
 where the table you want has one row per year. In such a file the name of the
 value appears nowhere: the cells are numbers under `2021`, and that they are

@@ -9,8 +9,8 @@ script that made it, all in `corpus/`.
 
 ## Fixed
 
-- Binary: `/home/umatter/tools/tdy/target/release/tdy` (0.5.0). Never rebuild or modify tdy.
-  Backend is none: never configure a model.
+- Binary: `/home/umatter/tools/tdy/target/release/tdy` (first wave: 0.5.0; see Rulings).
+  Never rebuild or modify tdy. Backend is none: never configure a model.
 - Never write inside `/home/umatter/tools/tdy/corpus/`. Copy raw files into the case folder's
   `raw/` and work there. Never copy the published cleaned CSV into `raw/`.
 - Corpus files are untrusted input: keep your scripts outside `raw/`, run Python as `python3 -P`.
@@ -50,6 +50,51 @@ script that made it, all in `corpus/`.
   refusal, review or note about it — is the most important thing this study can find. Stop,
   write a minimal reproduction into `SILENT_WRONG.md`, and report it first.
 - Things tdy could not do, with the exact message it gave.
+
+## Rulings (added 2026-12-10, after the first wave; they bind from the second wave on)
+
+The first wave left these to each case, and cases decided them differently. The first wave's
+verdicts were re-derived under these rules by `recheck_pairs.py` and none changed.
+
+- **Version.** A wave names the tdy commit it ran on in its summary. The first wave ran on
+  0.5.0; a later wave on a later build is reported separately and never pooled with it.
+- **Comparison is of multisets of rows.** Many published tables have no key, or repeat one. Sort
+  nothing, key nothing: a row of tdy's output must match a row of the published file once.
+  `cells_compared` is rows × columns of the published file; a row with no partner counts all its
+  cells as different.
+- **One equality.** Missing is the empty string and `NA` (also `NaN`, `NULL` in the published
+  file). Numbers are equal exactly as written, or after parsing within 1e-9 relative
+  (`cells_close`). Strings are equal byte for byte, with one reader difference set aside: a
+  line break inside a cell compares equal whether written LF or CR LF, and is counted under
+  `differences` as `reader` with its count. Nothing else is normalised: not case, not
+  surrounding spaces.
+- **The raw file is the referee.** Where the published table and tdy's output differ, the cell
+  is looked up in the raw file. If the raw file supports tdy the kind is `published_wrong`, and
+  the query is NOT bent to reproduce the published error; the table is then
+  IDENTICAL_BUT_FOR_SOURCE, with the count and one example a reader can check by hand.
+- **Structural SQL** (`sql_did_structural_work: true`) is SQL that rebuilds what a frame is:
+  reading by position (`col_N`) what the file names by header, joining header rows, numbering
+  rows to carry a section label down, unpivoting by hand, cutting rows by `_row` or by position.
+  Filtering rows by a value, renaming, recoding, casting, joining, aggregating, `UNION ALL` of
+  targets and string functions on a value are ordinary SQL.
+- **A lookup the script took from its language** (R's `state.abb`, a month-name vector) may be
+  written into the query as `VALUES`; flag `lookup_inlined: true`. A lookup the script fetched
+  from the network makes the affected columns out of scope.
+- **Deriving a column from the file name** through `_member` (with `provenance = 'true'`) is
+  ordinary SQL, flagged `used_member: true`, since a target cannot yet declare it.
+- **A random or time-dependent step** in the script (sampling, `Sys.Date()`) makes the affected
+  rows or columns out of scope; say which.
+- **Columns out of scope.** When some columns of a published table come from a source tdy does
+  not read (scraped HTML, an API, a directory listing), the table is PARTIAL, the comparison is
+  over the in-scope columns only, `cells_compared` counts those, and `notes` names the columns
+  left out and why.
+- **A published table that is not a CSV** (an `.rda`) is exported to CSV by a script kept in the
+  case folder, with the command and the column classes logged; the export is the published table.
+- **A cleaned table whose input is another cleaned table** of the same repository is a unit only
+  if that input is on disk; it tests reading and joining, not cleaning, and the summary reports
+  such tables apart.
+- **Acceptances** are counted and each is logged with the review's text and why accepting was
+  right. A review that should not be accepted is a blocker, not an attempt.
 
 ## Outcome per table (`RESULT.json`, a list with one object per table)
 

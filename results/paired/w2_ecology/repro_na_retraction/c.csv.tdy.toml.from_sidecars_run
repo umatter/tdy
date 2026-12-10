@@ -1,0 +1,75 @@
+spec_version = 1
+
+[source]
+path = "c.csv"
+blake3 = "f9d8a4f7caeaeab5670fd774a686305910c1f74fd2003c53115df2b6c74562f0"
+bytes = 51
+
+[provenance]
+method = "heuristic"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:55:34Z"
+
+[spec]
+notes = [
+    '`country` <- "country"',
+    '`code` <- "code"',
+    '`code`: "NA" read as NULL, as the target declares (na_values)',
+    '`n` <- "n"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "country"
+source = "country"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "code"
+source = "code"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[spec.columns.parse]
+na_values = ["NA"]
+
+[[spec.columns]]
+name = "n"
+source = "n"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]

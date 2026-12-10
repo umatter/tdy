@@ -1,0 +1,86 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "t_lock"
+target_hash = "b3:e952292f21aabcbf214c9f51ec51a80c1e860444939a0d4fa177493827bfe22d"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:55:34Z"
+
+[[spec]]
+id = "b3:1fe3c7d54f2198216e8f3ba09352da6f9f1d79504e74561fd5b2e9308d1bd245"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`country` <- "country"',
+    '`code` <- "code"',
+    '`code`: "NA" read as NULL, as the target declares (na_values)',
+    '`n` <- "n"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "country"
+source = "country"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "code"
+source = "code"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[spec.columns.parse]
+na_values = ["NA"]
+
+[[spec.columns]]
+name = "n"
+source = "n"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "data/c.csv"
+blake3 = "f9d8a4f7caeaeab5670fd774a686305910c1f74fd2003c53115df2b6c74562f0"
+bytes = 51
+spec = "b3:1fe3c7d54f2198216e8f3ba09352da6f9f1d79504e74561fd5b2e9308d1bd245"
+plan_check = "b3:c78901dce481980dcc86759e50e126020297cc7d6c2aaf5b370419d3de83c877"

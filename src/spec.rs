@@ -696,7 +696,8 @@ pub enum NegativeStyle {
 }
 
 /// String-level cleanup applied before the typed cast, in this order:
-/// trim -> replace -> na check -> strip -> sign -> separators -> parse.
+/// trim (unless `keep_whitespace`) -> replace -> na check -> strip -> sign ->
+/// separators -> parse.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ValueParsing {
@@ -714,6 +715,17 @@ pub struct ValueParsing {
     /// than resolving it silently.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub na_values: Vec<String>,
+    /// Keep a text cell exactly as the file writes it: nothing is trimmed,
+    /// and a cell holding only whitespace (a lone line break, say) is a
+    /// value, not NULL. An empty cell is still NULL.
+    ///
+    /// Unset, every cell is trimmed before anything else and a cell that is
+    /// empty after trimming is NULL — right for nearly every export, and
+    /// wrong for a column whose whitespace is content. Only on a `utf8`
+    /// column (a number or a date has no whitespace to keep), and not
+    /// together with `strip`, which trims what it leaves. Never inferred.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keep_whitespace: bool,
     /// Literal substring replacements applied before parsing. The dumb,
     /// explicit fix for locale issues (e.g. "Mär" -> "Mar", "Dez" -> "Dec")
     /// — no locale tables shipped, everything auditable in the sidecar.
@@ -928,6 +940,22 @@ impl ParseSpec {
                     "column `{}`: decimal_separator equals thousands_separator",
                     c.name
                 ));
+            }
+            if c.parse.keep_whitespace {
+                if c.dtype != DType::Utf8 {
+                    errs.push(format!(
+                        "column `{}`: `keep_whitespace` is only meaningful on a utf8 column — a \
+                         number or a date has no whitespace to keep",
+                        c.name
+                    ));
+                }
+                if c.parse.strip.is_some() {
+                    errs.push(format!(
+                        "column `{}`: `keep_whitespace` and `strip` cannot be set together — \
+                         `strip` trims what it leaves",
+                        c.name
+                    ));
+                }
             }
             if let Some(pat) = &c.parse.strip {
                 if let Err(e) = regex::Regex::new(pat) {

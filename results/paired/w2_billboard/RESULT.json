@@ -1,0 +1,17 @@
+[
+  {
+    "week": "w2_billboard", "table": "billboard_cleaned.csv",
+    "raw_files": ["billboard.csv"], "raw_format": "csv",
+    "outcome": "IDENTICAL",
+    "rows_published": 4265, "rows_tdy": 4265,
+    "cells_compared": 29855, "cells_exact": 29855, "cells_close": 0, "cells_both_missing": 0,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 9, "acceptances": 0, "attempts": 6,
+    "manual_sidecar": true, "sql_did_structural_work": false,
+    "lookup_inlined": false, "used_member": false,
+    "tdy_features": ["wide reading", "keys", "whitespace = 'keep'", "encoding guess note", "manual sidecar (encoding)"],
+    "blockers": [],
+    "notes": "By declaration and ordinary SQL alone (attempt 5): 29835 exact, 20 different, all `artist` '98¡' (published, iso-8859-1 as the notebook declares) vs '98Ą' (tdy's noted guess iso-8859-2 for the file's single non-ASCII byte 0xA1). A target cannot declare an encoding, so the sidecar was hand-edited for `encoding` only. The raw file names no encoding; the byte is probably Mac Roman '°' (98 Degrees), so neither reading is established by the file. tdy version 0.5.0, HEAD 34c37a7 with a dirty tree. Other cleaned tables of this repository (pew, tb, weather) exist only as notebook output and are not units."
+  }
+]

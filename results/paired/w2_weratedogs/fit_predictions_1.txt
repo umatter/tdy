@@ -1,0 +1,9 @@
+predictions: 1 file(s) match, 5 declared column(s)
+
+  raw/image_predictions.txt fits      tweet_id<-"tweet_id"  jpg_url<-"jpg_url"  p1<-"p1"  p1_conf<-"p1_conf"  p1_dog<-"p1_dog"
+
+1 of 1 file(s) fit `predictions`.
+plans: 1 member(s) share 1 plan(s), held in the lock
+wrote predictions.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('predictions.tdy.sql')"

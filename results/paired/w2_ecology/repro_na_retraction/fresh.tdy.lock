@@ -1,0 +1,82 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "fresh"
+target_hash = "b3:a946e079bc64875ff3946ee7668da4d4b4a7ef14d028b8e1e237f689eb095ed1"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:55:35Z"
+
+[[spec]]
+id = "b3:10d95052884696cc8fb38b0d07adce135b2c9c7c394e5fc557c09e684fbeee18"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`country` <- "country"',
+    '`code` <- "code"',
+    '`n` <- "n"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "country"
+source = "country"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "code"
+source = "code"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n"
+source = "n"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "data/c.csv"
+blake3 = "f9d8a4f7caeaeab5670fd774a686305910c1f74fd2003c53115df2b6c74562f0"
+bytes = 51
+spec = "b3:10d95052884696cc8fb38b0d07adce135b2c9c7c394e5fc557c09e684fbeee18"
+plan_check = "b3:1a5569f27a45e2d0358e17e4d49542c7737c8f20352491fc31057e6a71d13b7c"

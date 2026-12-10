@@ -1,0 +1,191 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "ratings"
+target_hash = "b3:4f81756f474864a6329edea80606675b97cea2e841f3701277c788a7a1e8d78a"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:27Z"
+
+[[spec]]
+id = "b3:c205646ff281b03f82361de168ce5e4133a1849280b44b30393de55e0ad3f3ab"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`ranking` <- "ranking"',
+    '`critic_score` <- "critic_score"',
+    '`title` <- "title"',
+    '`number_of_critic_ratings` <- "number_of_critic_ratings"',
+    '`title_aud` <- "title_aud"',
+    '`audience_score` <- "audience_score"',
+    '`audience_rating` <- "audience_rating"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+encoding = "utf-8"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "ranking"
+source = "ranking"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "critic_score"
+source = "critic_score"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "title"
+source = "title"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "number_of_critic_ratings"
+source = "number_of_critic_ratings"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "title_aud"
+source = "title_aud"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "audience_score"
+source = "audience_score"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "audience_rating"
+source = "audience_rating"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/join/critics_audience_ratings.csv"
+blake3 = "ec4456a90043d8895c4097e342e3ab35437d852bb77f0ad645e893b4363fd776"
+bytes = 7156
+spec = "b3:c205646ff281b03f82361de168ce5e4133a1849280b44b30393de55e0ad3f3ab"
+plan_check = "b3:ad121c707ac7d7e42a836c1e0097ecbc53c67e055e685e075af833ddfe6f796a"

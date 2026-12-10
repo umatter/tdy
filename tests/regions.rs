@@ -2028,3 +2028,30 @@ fn a_blank_line_inside_a_quoted_cell_is_not_a_boundary() {
     let regions = tdy::engine::regions_of(&f, None, tdy::config::Limits::default()).unwrap();
     assert_eq!(regions.windows.len(), 2, "{regions:?}");
 }
+
+/// A header cut off by a blank row is adopted when it is as wide as the
+/// block's widest row, not only its first: the first record below may lack a
+/// value. The paired study's loans workbook `PCA_Report_FY18Q1.xls` was
+/// refused as headerless (`col_1 … col_8`) for one empty `Added` cell, while
+/// its neighbour, laid out identically, fit. (A text file of this layout is
+/// refused for another reason, before and after: its band row.)
+#[test]
+fn a_cut_off_header_is_adopted_over_a_first_record_with_an_empty_cell() {
+    let d = tempfile::TempDir::new().unwrap();
+    let name = "regions_header_short_first_row.xlsx";
+    std::fs::copy(fixture(name), d.path().join(name)).unwrap();
+    std::fs::write(
+        d.path().join("t.tdy.sql"),
+        format!("CREATE TABLE t (agency TEXT NOT NULL, start BIGINT, added BIGINT, total BIGINT) WITH (files = '{name}');"),
+    )
+    .unwrap();
+    let out = tdy_in(d.path(), &["fit", "t.tdy.sql"]);
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success() && !text.contains("REVIEW"), "{text}");
+    assert!(text.contains("agency<-\"Agency\"") && text.contains("dropped a trailing summary row"), "{text}");
+    let out = tdy_in(
+        d.path(),
+        &["query", "SELECT count(*) AS n, sum(total) AS t, count(added) AS a FROM dataset('t.tdy.sql')", "--format", "csv"],
+    );
+    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "n,t,a\n4,108,3");
+}

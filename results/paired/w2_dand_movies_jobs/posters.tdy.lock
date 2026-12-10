@@ -1,0 +1,83 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "posters"
+target_hash = "b3:0f9823be78fd2ff01003883fee0fd87e94581246fb1cf1bdfcf2747257966383"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:27Z"
+
+[[spec]]
+id = "b3:395a05191dff5b889ff9f6058e23d69380ba0031cdb49efbd6c39e99eaddc0a0"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`ranking` <- "ranking"',
+    '`title` <- "title"',
+    '`poster_url` <- "poster_url"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+encoding = "utf-8"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "ranking"
+source = "ranking"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "title"
+source = "title"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "poster_url"
+source = "poster_url"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[member]]
+path = "raw/join/movie_poster_urls.csv"
+blake3 = "7c2d803fe8b86a951bfd111a3bbc4ae7d383163713de1b228844f21e5b866fa9"
+bytes = 9738
+spec = "b3:395a05191dff5b889ff9f6058e23d69380ba0031cdb49efbd6c39e99eaddc0a0"
+plan_check = "b3:0dc7a7eda81c161a1b328fb85cf15038ace4eea3e417d3028f3fd55a0da107a4"

@@ -1,0 +1,8 @@
+tweets: 1 file(s) match, 5 declared column(s)
+
+  raw/tweet_json.txt       CONTRADICTS  (hand-written spec)
+      `created_at`: the target declares TIMESTAMP (offset UTC), the spec produces TIMESTAMP (offset +00:00)
+
+0 of 1 file(s) fit `tweets`.
+plans: 0 member(s) share 0 plan(s), held in the lock (none written)
+Error: 1 file(s) cannot reach the declared schema; no lock written. Fix them, exclude them, or widen the target.

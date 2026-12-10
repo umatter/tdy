@@ -1,0 +1,37 @@
+tweets: 1 file(s) match, 5 declared column(s)
+
+  raw/tweet_json.txt       GAP
+      `id_str` (TEXT): no column of this file binds
+          looked for "id_str"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8", "col_9", "col_10", "col_11", "col_12", … 385 more]
+          If one of those supplies it, say so:
+            id_str TEXT OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+      `created_at` (TIMESTAMP): no column of this file binds
+          looked for "created_at"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8", "col_9", "col_10", "col_11", "col_12", … 385 more]
+          If one of those supplies it, say so:
+            created_at TIMESTAMP OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+      `retweet_count` (BIGINT): no column of this file binds
+          looked for "retweet_count"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8", "col_9", "col_10", "col_11", "col_12", … 385 more]
+          If one of those supplies it, say so:
+            retweet_count BIGINT OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+      `favorite_count` (BIGINT): no column of this file binds
+          looked for "favorite_count"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8", "col_9", "col_10", "col_11", "col_12", … 385 more]
+          If one of those supplies it, say so:
+            favorite_count BIGINT OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+      `full_text` (TEXT): no column of this file binds
+          looked for "full_text"
+          the file has ["col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8", "col_9", "col_10", "col_11", "col_12", … 385 more]
+          If one of those supplies it, say so:
+            full_text TEXT OPTIONS(matches = '…')
+          If none does, this file cannot join the dataset.
+
+0 of 1 file(s) fit `tweets`.
+plans: 0 member(s) share 0 plan(s), held in the lock (none written)
+Error: 1 file(s) cannot reach the declared schema; no lock written. Fix them, exclude them, or widen the target.

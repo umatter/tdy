@@ -1,0 +1,28 @@
+SELECT species_id,
+       avg(CASE WHEN plot_id = 3 THEN CAST(weight AS DOUBLE) END) AS plot_3,
+       avg(CASE WHEN plot_id = 21 THEN CAST(weight AS DOUBLE) END) AS plot_21,
+       avg(CASE WHEN plot_id = 1 THEN CAST(weight AS DOUBLE) END) AS plot_1,
+       avg(CASE WHEN plot_id = 2 THEN CAST(weight AS DOUBLE) END) AS plot_2,
+       avg(CASE WHEN plot_id = 4 THEN CAST(weight AS DOUBLE) END) AS plot_4,
+       avg(CASE WHEN plot_id = 5 THEN CAST(weight AS DOUBLE) END) AS plot_5,
+       avg(CASE WHEN plot_id = 6 THEN CAST(weight AS DOUBLE) END) AS plot_6,
+       avg(CASE WHEN plot_id = 7 THEN CAST(weight AS DOUBLE) END) AS plot_7,
+       avg(CASE WHEN plot_id = 8 THEN CAST(weight AS DOUBLE) END) AS plot_8,
+       avg(CASE WHEN plot_id = 9 THEN CAST(weight AS DOUBLE) END) AS plot_9,
+       avg(CASE WHEN plot_id = 10 THEN CAST(weight AS DOUBLE) END) AS plot_10,
+       avg(CASE WHEN plot_id = 11 THEN CAST(weight AS DOUBLE) END) AS plot_11,
+       avg(CASE WHEN plot_id = 12 THEN CAST(weight AS DOUBLE) END) AS plot_12,
+       avg(CASE WHEN plot_id = 13 THEN CAST(weight AS DOUBLE) END) AS plot_13,
+       avg(CASE WHEN plot_id = 14 THEN CAST(weight AS DOUBLE) END) AS plot_14,
+       avg(CASE WHEN plot_id = 15 THEN CAST(weight AS DOUBLE) END) AS plot_15,
+       avg(CASE WHEN plot_id = 16 THEN CAST(weight AS DOUBLE) END) AS plot_16,
+       avg(CASE WHEN plot_id = 17 THEN CAST(weight AS DOUBLE) END) AS plot_17,
+       avg(CASE WHEN plot_id = 18 THEN CAST(weight AS DOUBLE) END) AS plot_18,
+       avg(CASE WHEN plot_id = 19 THEN CAST(weight AS DOUBLE) END) AS plot_19,
+       avg(CASE WHEN plot_id = 20 THEN CAST(weight AS DOUBLE) END) AS plot_20,
+       avg(CASE WHEN plot_id = 22 THEN CAST(weight AS DOUBLE) END) AS plot_22,
+       avg(CASE WHEN plot_id = 23 THEN CAST(weight AS DOUBLE) END) AS plot_23,
+       avg(CASE WHEN plot_id = 24 THEN CAST(weight AS DOUBLE) END) AS plot_24
+FROM dataset('surveys_complete.tdy.sql')
+WHERE weight IS NOT NULL
+GROUP BY species_id

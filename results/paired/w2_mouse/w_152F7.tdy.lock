@@ -1,0 +1,180 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "w_152f7"
+target_hash = "b3:bf2a4a1dbe49d9fd6761c7f4731992f7fb6332a0eddd4a2feec736ec83ef2235"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:04Z"
+
+[[spec]]
+id = "b3:363b3fe6f6cc1a9beefb2c673479f4937ea6f992f6f3d25a1e1743a5a3a69bff"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`line` <- "152F7.line"',
+    '`tg` <- "152F7.tg"',
+    '`sex` <- "152F7.sex"',
+    '`age` <- "152F7.age"',
+    '`weight` <- "152F7.weight"',
+    '`cage` <- "152F7.cage"',
+    """sheet "Sheet2" is read, as the target declares (sheet = 'Sheet2')""",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Sheet2"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "line"
+source = "152F7.line"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "tg"
+source = "152F7.tg"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "sex"
+source = "152F7.sex"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "age"
+source = "152F7.age"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "weight"
+source = "152F7.weight"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "cage"
+source = "152F7.cage"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/mouse-raw-data.xlsx"
+blake3 = "7de664cbba78736408e1ec5f61f3d06d22a0fc3e76217249aca45cdefd213af9"
+bytes = 42798
+spec = "b3:363b3fe6f6cc1a9beefb2c673479f4937ea6f992f6f3d25a1e1743a5a3a69bff"
+plan_check = "b3:1eb17139ff3c41acef2056941a5ac50fc6ecda35bb90f873dd08c1a1793ec243"

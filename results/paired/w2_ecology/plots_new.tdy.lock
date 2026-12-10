@@ -1,0 +1,84 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "plots_new"
+target_hash = "b3:03485187e803ec6b18081489f39f2a915958a6c9e5bd0f02cae0dbd89f47d3c8"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:28Z"
+
+[[spec]]
+id = "b3:c0c640eac3e4e619003687e9f0eded7a1d5a2c21cbffa71a24df002028febedc"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = ["""`plot` and `plot_type`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 24 column(s) unpivoted: "Plot 1", "Plot 2", "Plot 3", "Plot 4", "Plot 5", "Plot 6", "Plot 7", "Plot 8", "Plot 9", "Plot 10", "Plot 11", "Plot 12", … 12 more"""]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = []
+value_columns = [
+    "Plot 1",
+    "Plot 2",
+    "Plot 3",
+    "Plot 4",
+    "Plot 5",
+    "Plot 6",
+    "Plot 7",
+    "Plot 8",
+    "Plot 9",
+    "Plot 10",
+    "Plot 11",
+    "Plot 12",
+    "Plot 13",
+    "Plot 14",
+    "Plot 15",
+    "Plot 16",
+    "Plot 17",
+    "Plot 18",
+    "Plot 19",
+    "Plot 20",
+    "Plot 21",
+    "Plot 22",
+    "Plot 23",
+    "Plot 24",
+]
+variable_name = "plot"
+value_name = "plot_type"
+
+[[spec.columns]]
+name = "plot"
+source = "plot"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "plot_type"
+source = "plot_type"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[member]]
+path = "raw/plots_new.csv"
+blake3 = "04ea5e04518d6592fe6fbc373f7ce7e9b9134fd9f653677ec2d29aaa72582472"
+bytes = 589
+spec = "b3:c0c640eac3e4e619003687e9f0eded7a1d5a2c21cbffa71a24df002028febedc"
+plan_check = "b3:238e657bcf149a4407ae08a7ee43f93e440a9fba8feea6087d45f5327382e12d"

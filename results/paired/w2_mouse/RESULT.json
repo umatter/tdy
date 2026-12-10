@@ -1,0 +1,18 @@
+[
+  {
+    "week": "w2_mouse", "table": "dat.csv (exported from rdas/mouse.rda, object `dat`)",
+    "raw_files": ["mouse-raw-data.xlsx"], "raw_format": "xlsx",
+    "outcome": "IDENTICAL_BUT_FOR_SOURCE",
+    "rows_published": 537, "rows_tdy": 532,
+    "cells_compared": 4296, "cells_exact": 4151, "cells_close": 105, "cells_both_missing": 0,
+    "cells_different": 40,
+    "differences": [{"kind": "published_wrong", "count": 40,
+      "example": "5 published rows `1,#85-12-N,0,0,101,999,999,1` (N=1..5): no id #85-12-* and no value 999 anywhere in either sheet of the raw workbook; rows exist only in the published object"}],
+    "targets": 5, "sql_lines": 11, "acceptances": 0, "attempts": 2,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "lookup_inlined": false, "used_member": false,
+    "tdy_features": ["sheet", "matches", "plans in the lock"],
+    "blockers": [],
+    "notes": "Published table is an .rda; exported to published/dat.csv with base R (export_rda.R: load + write.csv(row.names=FALSE, na='NA')); 537x8, DNA/tg/sex/age/weight/bp/cage numeric, line character. No code in the repository writes mouse.rda; solutions-lab-03.Rmd rebuilds it from the workbook and compares. The 105 cells_close are equal numbers written differently (122 vs 122.0). DNA code 1..4 is a literal per target in the query (the fragment is in the header prefix each target's matches names), not an inlined lookup. Four side-by-side blocks on Sheet2 read as four targets; SQL filters the all-NULL rows under the shorter blocks (the script's drop_na). Only pair in the repository."
+  }
+]

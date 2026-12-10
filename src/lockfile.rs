@@ -253,6 +253,11 @@ pub fn target_hash(t: &Target) -> String {
             h.update(b"\x1dn");
             h.update(n.as_bytes());
         }
+        // Reading a column untrimmed changes its values; hashed only when
+        // declared, so no existing lock moves.
+        if c.keep_whitespace {
+            h.update(b"\x1dw");
+        }
         for m in &c.matches {
             h.update(b"\x1f");
             h.update(m.as_bytes());

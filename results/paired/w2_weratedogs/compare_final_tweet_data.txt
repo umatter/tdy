@@ -1,0 +1,4 @@
+header equal (names and order): True
+rows published 2146 rows tdy 2146
+rows with no partner: published 0 tdy 0 | paired rows with a differing cell 0
+cells compared 19314 exact 19314 close(1e-9 or same number) 0 both missing 0 reader (CRLF vs LF in a cell) 0 different 0
