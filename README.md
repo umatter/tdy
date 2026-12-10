@@ -16,7 +16,7 @@ from three systems, logs — and need one typed table they can query, re-run
 and defend: every decision about how a file was read is plain text on disk,
 and a file that cannot be read safely is refused, not guessed.
 
-tdy is developed at [QAME Lab](https://qamelab.org).
+tdy is developed at [QAME Lab](https://qamelab.org/software/tdy/).
 
 ```sql
 SELECT region, month, sum(amount) AS revenue
