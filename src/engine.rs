@@ -2624,6 +2624,29 @@ fn regions_of_lines(path: &Path, limits: Limits) -> Result<Regions> {
     let file = std::fs::File::open(real.as_ref())
         .with_context(|| format!("cannot open {}", path.display()))?;
     let mut reader = std::io::BufReader::new(file);
+    // A blank physical line inside a quoted cell is part of that cell, not a
+    // boundary between tables. Whether a quote is open depends on the
+    // delimiter (a `"` opens a field only as its first byte), and the split
+    // chooses its delimiter only once the runs are known — so the state is
+    // kept under the candidate the start of the file uses most. Where no
+    // quoted field spans a line, this changes nothing.
+    let quote_delim = {
+        let head = std::io::BufRead::fill_buf(&mut reader)
+            .with_context(|| format!("reading {}", path.display()))?;
+        let mut n = [0usize; 4];
+        for &b in head {
+            match b {
+                b',' => n[0] += 1,
+                b';' => n[1] += 1,
+                b'\t' => n[2] += 1,
+                b'|' => n[3] += 1,
+                _ => {}
+            }
+        }
+        let best = (0..4).max_by_key(|&i| (n[i], std::cmp::Reverse(i))).unwrap_or(0);
+        b",;\t|"[best]
+    };
+    let mut in_quotes = false;
     let mut runs: Vec<(u64, u64)> = Vec::new();
     // Each run's own first line, kept so a run's width can be counted once
     // the delimiter is known — which is only after the split has said which
@@ -2656,7 +2679,9 @@ fn regions_of_lines(path: &Path, limits: Limits) -> Result<Regions> {
         if line.last() == Some(&b'\r') {
             line = &line[..line.len() - 1];
         }
-        let blank = line.iter().all(|b| b.is_ascii_whitespace());
+        let inside = in_quotes;
+        in_quotes = quote_open_after(line, quote_delim, in_quotes);
+        let blank = !inside && line.iter().all(|b| b.is_ascii_whitespace());
         match (blank, run_start) {
             (false, None) => {
                 run_start = Some(index);
@@ -2713,6 +2738,27 @@ fn regions_of_lines(path: &Path, limits: Limits) -> Result<Regions> {
 /// The candidate delimiters of a stacked text file, in the order
 /// [`nonempty_fields`] reports them.
 const BLOCK_DELIMITERS: [char; 4] = [',', ';', '\t', '|'];
+
+/// Whether a quoted field is still open at the end of `line`, given whether
+/// one was open at its start — by the rules [`nonempty_fields`] counts with:
+/// a `"` opens a field only as its first byte, `""` inside quotes is an
+/// escaped quote.
+fn quote_open_after(line: &[u8], delim: u8, open: bool) -> bool {
+    // 0 = at a field's start, 1 = in an unquoted field, 2 = inside quotes,
+    // 3 = just after a quote inside quotes.
+    let mut st = if open { 2u8 } else { 0 };
+    for &b in line {
+        st = match (st, b) {
+            (2, b'"') => 3,
+            (2, _) => 2,
+            (3, b'"') => 2,
+            (_, b) if b == delim => 0,
+            (0, b'"') => 2,
+            _ => 1,
+        };
+    }
+    st == 2
+}
 
 /// Non-empty fields on one raw line under each of [`BLOCK_DELIMITERS`], in
 /// one pass. A field is non-empty when it holds anything but whitespace and

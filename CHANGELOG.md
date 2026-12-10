@@ -2,6 +2,50 @@
 
 Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
 
+## Unreleased
+
+Found by reproducing published cleaned tables from their raw files
+(`results/paired/`): 32 tables from twelve tidytuesday weeks, each declared
+as a target plus SQL and compared with the published CSV.
+
+### Fixed — silent wrong values
+
+- **A guessed text encoding is now recorded and said, and a multi-byte guess
+  waits for `--accept`.** A file that is not valid UTF-8 and names no
+  encoding is read under a statistical guess. Nothing mentioned it, and when
+  the sampled head and tail were ASCII the guess was not even written down:
+  every query guessed again from the whole file. A CSV that is ASCII apart
+  from a few corrupt bytes was read as Shift_JIS that way, under which
+  `\x8c_r` is one kanji and an `r` — the underscore in the file was not in
+  the value, and `tdy fit` said `fits`. Now the guess is made from the whole
+  file when the plan is written and stored as `encoding`; the member carries
+  a note naming it and how many non-ASCII bytes it rests on; and a legacy
+  multi-byte encoding (Shift_JIS, EUC-JP, ISO-2022-JP, GBK, gb18030, Big5,
+  EUC-KR), under which a wrong guess changes bytes that were ASCII, is a
+  review reason — also in a hand-written sidecar — and caps `tdy sniff`'s
+  confidence at 0.50. A single-byte guess (windows-1252) gets the note and no
+  review. tdy's own plans that left `encoding` unset on such a file are
+  planned again at the next `tdy fit`. Not changed: `--quick`, which reads no
+  further than the sample and says so, and a hand-written sidecar that leaves
+  `encoding` unset, which is still guessed at each query.
+- **A blank line inside a quoted cell no longer splits a file into tables.**
+  The blank-row split read physical lines, so an empty line in a multi-line
+  quoted cell ended the table there. The member waited for `--accept` over
+  "a run of 339 line(s) … was not read", and accepting dropped every record
+  below it. The split now keeps quote state (under the delimiter the start
+  of the file uses most) and such a line is part of its cell.
+
+### Changed
+
+- The `tdy fit` report now shows the note `dropped a trailing summary row`
+  under a member whose frame cut a `Total` line. The note was written to the
+  spec and never printed.
+- The unit check says which way a member is off: "(median 54) is 12.14×
+  below the pile's (median 655.5)", where it said "is 12.14× the pile's".
+- The note for notes cut under a table no longer says the first cut cell
+  "cannot be read as the column it sits in" — under a `TEXT` first column it
+  can, and what failed was another column of that row.
+
 ## 0.5.0 — 2026-12-08
 
 ### Security

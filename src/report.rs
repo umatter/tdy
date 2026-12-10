@@ -838,6 +838,8 @@ fn shown_notes(m: &MemberReport) -> impl Iterator<Item = &String> {
                 || n.starts_with(crate::fit::NOT_UNPIVOTED)
                 || n.starts_with(crate::fit::NOTES_UNDER)
                 || n.starts_with(crate::fit::ONE_CELL_ROWS_READ)
+                || n.starts_with(crate::sniff::ENCODING_GUESSED)
+                || n.as_str() == crate::sniff::SUMMARY_ROW_DROPPED
                 || n.starts_with(crate::magnitude::UNCHECKED_PREFIX)
         })
 }
@@ -1177,6 +1179,22 @@ pub async fn fit_pile(
                     None => stale(),
                 }
             }
+        }) {
+            fresh = None;
+        }
+        // A tool-written plan that leaves a text file's encoding unset was
+        // written when a file that is not valid UTF-8 was guessed afresh at
+        // every execution and nothing said so. A new plan records the guess
+        // and names it; one pass over the member finds the case.
+        if fresh.as_ref().is_some_and(|plan| {
+            plan.method == InferenceMethod::Heuristic
+                && matches!(
+                    &plan.spec.extraction,
+                    crate::spec::Extraction::Delimited { encoding: None, .. }
+                        | crate::spec::Extraction::FixedWidth { encoding: None, .. }
+                        | crate::spec::Extraction::Lines { encoding: None, .. }
+                )
+                && matches!(crate::stream::valid_utf8(&p, cfg.limits), Ok(false))
         }) {
             fresh = None;
         }

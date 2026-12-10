@@ -231,6 +231,13 @@ fn streamable_as_utf8(path: &Path) -> Result<bool> {
     Ok(pending.is_empty())
 }
 
+/// Is the whole file valid UTF-8 (and not UTF-16)? One pass, a fixed buffer;
+/// a compressed file is judged by its materialised copy.
+pub(crate) fn valid_utf8(path: &Path, limits: crate::config::Limits) -> Result<bool> {
+    let materialized = crate::fileio::materialize(path, limits.max_decompressed_bytes)?;
+    streamable_as_utf8(materialized.as_ref())
+}
+
 fn open_input(
     path: &Path,
     encoding: Option<&str>,

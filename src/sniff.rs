@@ -123,6 +123,93 @@ pub fn sniff(path: &Path, sample: &FileSample, limits: Limits) -> Result<SniffRe
     sniff_opts(path, sample, limits, SniffOpts::default())
 }
 
+/// What the note about an encoding nothing in the file states begins with,
+/// so the pile report can show it.
+/// The note for a trailing summary row (`Total`) the frame cuts.
+pub const SUMMARY_ROW_DROPPED: &str = "dropped a trailing summary row";
+
+pub const ENCODING_GUESSED: &str = "encoding guessed: ";
+
+/// Is `label` a legacy multi-byte encoding — one under which a byte that is
+/// ASCII can be the second half of another character? A wrong guess of one
+/// of these changes text that was plain ASCII in the file (`\x8c_r` read as
+/// Shift_JIS is one kanji and an `r`: the underscore is gone), which a wrong
+/// single-byte guess never does.
+pub fn is_multibyte_guess(label: &str) -> bool {
+    use encoding_rs::*;
+    Encoding::for_label(label.as_bytes()).is_some_and(|e| {
+        [SHIFT_JIS, EUC_JP, ISO_2022_JP, GBK, GB18030, BIG5, EUC_KR].contains(&e)
+    })
+}
+
+/// Decide a text extraction's encoding when the plan is made, and say so.
+///
+/// A file that is valid UTF-8 (or UTF-16 by its byte order mark) states its
+/// encoding; anything else is a statistical guess. Before this, a guess was
+/// never mentioned, and when the sample happened to be ASCII it was not even
+/// recorded: `encoding` stayed unset and every execution guessed again from
+/// the whole file. A mostly-ASCII file with a few corrupt bytes was read as
+/// Shift_JIS that way, with nothing said.
+///
+/// With `whole` (the verification pass is on) the guess is made from the
+/// whole file — the bytes an execution would judge — and written into the
+/// spec. Either way a guessed legacy encoding gets a note, and a multi-byte
+/// one caps the confidence: `fit` makes it a review reason.
+fn settle_encoding(spec: &mut crate::spec::ParseSpec, path: &Path, limits: Limits, whole: bool) {
+    let enc = match &mut spec.extraction {
+        Extraction::Delimited { encoding, region: None, .. } => encoding,
+        Extraction::FixedWidth { encoding, .. } | Extraction::Lines { encoding, .. } => encoding,
+        _ => return,
+    };
+    let mut evidence = None;
+    if whole {
+        match crate::stream::valid_utf8(path, limits) {
+            Ok(true) => {
+                // The sample's edges can fake a tear; the whole file cannot.
+                if enc.is_some() {
+                    *enc = Some("utf-8".to_string());
+                }
+                return;
+            }
+            Ok(false) => {
+                let Ok(bytes) =
+                    crate::fileio::read_all(path, limits.max_file_bytes, limits.max_decompressed_bytes)
+                else {
+                    return;
+                };
+                let found = crate::sample::detect_encoding(&bytes);
+                *enc = Some(found.name().to_ascii_lowercase());
+                evidence = Some(bytes.iter().filter(|b| !b.is_ascii()).count());
+            }
+            Err(_) => return,
+        }
+    }
+    let Some(label) = enc.clone() else { return };
+    let Some(found) = encoding_rs::Encoding::for_label(label.as_bytes()) else { return };
+    if [encoding_rs::UTF_8, encoding_rs::UTF_16LE, encoding_rs::UTF_16BE].contains(&found) {
+        return;
+    }
+    let from = match evidence {
+        Some(n) => format!("its {n} non-ASCII byte(s)"),
+        None => "the non-ASCII bytes of a sample".to_string(),
+    };
+    let multibyte = is_multibyte_guess(&label);
+    let risk = if multibyte {
+        ", a multi-byte encoding under which bytes that are ASCII can be read as part of \
+         another character"
+    } else {
+        ""
+    };
+    spec.notes.push(format!(
+        "{ENCODING_GUESSED}this file is not valid UTF-8 and nothing in it names its encoding; \
+         it is read as {label}{risk}, chosen from {from} — if text reads wrong, set `encoding` \
+         in the sidecar"
+    ));
+    if multibyte {
+        spec.confidence = Some(spec.confidence.unwrap_or(1.0).min(0.5));
+    }
+}
+
 pub fn sniff_opts(
     path: &Path,
     sample: &FileSample,
@@ -134,6 +221,7 @@ pub fn sniff_opts(
         FormatGuess::Json => sniff_json(path, limits),
         FormatGuess::Delimited | FormatGuess::Unknown => sniff_text(path, sample, limits),
     }?;
+    settle_encoding(&mut res.spec, path, limits, opts.verify);
     if opts.verify {
         verify_types(&mut res.spec, path, limits, &res.probe_empty);
     } else {
@@ -571,7 +659,7 @@ fn sniff_delimited(
     let footer_evidence = footer_sample_rows(sample, delim.delimiter);
     let skip_tail = footer_rows(last_line(sample), Some(delim.delimiter), &footer_evidence);
     if skip_tail > 0 {
-        doubts.note("dropped a trailing summary row");
+        doubts.note(SUMMARY_ROW_DROPPED);
     }
     // A summary row that is not the last row is invisible to the check above.
     // Ask the same question of the sample's tail, where such a row still sits
@@ -916,7 +1004,7 @@ fn sniff_excel_table(
         last_row_cells.as_deref().map(|cells| footer_row_cells(cells, &table.rows)).unwrap_or(0)
     };
     if skip_tail > 0 {
-        doubts.note("dropped a trailing summary row");
+        doubts.note(SUMMARY_ROW_DROPPED);
     }
 
     let header_row_has_gaps = table
