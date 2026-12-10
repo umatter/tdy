@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1147 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1156 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -373,6 +373,34 @@ sidecar-only; five cases used `_member`), a header cell containing a comma in `m
 (four cases; the sanitized spelling works for `matches`), section-label rows as a column,
 and a cell range or a multi-row header in a target (`tests/encoding.rs`,
 `tests/regions.rs`, `tests/whitespace.rs`).
+
+**A target can declare the text encoding (2026-12-10).** `WITH (encoding = 'windows-1252')` —
+`Target::encoding`, stored as encoding_rs's name lowercased (`'latin1'` is `windows-1252`),
+UTF-16 and unknown labels refused, hashed into `target_hash` only when set. The stance, chosen
+over "every text member is read as declared": **the declaration replaces the guess, not a
+fact.** `fit::text_reading` settles it per file from one pass over the bytes
+(`stream::byte_census`), before anything is framed: nothing for a workbook or JSON
+(`sample::guess_format`, the dispatch the sniffer uses); UTF-16 keeps its detection; valid UTF-8
+with non-ASCII bytes is read as UTF-8 with a shown note (`sniff::is_encoding_exception_note`) —
+so a pile that moved to UTF-8 one year reads under one declaration, and nothing becomes
+mojibake; anything else is read as declared, and **refused** (`FitError::Declared`, which never
+reaches the model) when its bytes are not text in that encoding (`stream::first_malformed`), when
+`utf-8` is declared over a file that is not, or when a UTF-8 byte order mark opens a file that
+is not valid UTF-8 (the executor's decoder obeys the mark over any label). The result travels
+as `sniff::FrameOpts { sniff, declared }` — internal, so `SniffOpts` keeps its one public field —
+through `sniff_framed`, `sniff_text_block`, `region_frame` and `frame_blocks`; the sample is
+decoded with it (`sample::build_as`), since a wrong multi-byte guess can eat a delimiter, and
+`sniff::apply_declared` writes it into the spec (a model's frame included) with a note
+beginning `sniff::ENCODING_DECLARED` and the declared label. That note is how `fit_pile` sees a
+declaration that changed or was retracted in a plan that still conforms: a tool-written text
+plan whose note names another declaration than the target's, or none, is planned again. The
+multi-byte review reason is dropped only when the spec reads exactly the declared encoding
+(`fit::review_reasons_for`). `conform` reports `Mismatch::Encoding` for a text extraction whose
+encoding is unset or is neither the declared one nor UTF-8/UTF-16 — which of the latter a member
+is, only its bytes say, and conformance reads none; so a sidecar hand-edited to `utf-8` over a
+legacy file conforms and reads with U+FFFD and the executor's warning, as it always did. `draft`
+never writes it. `tests/encoding.rs`. Next from the study's list: file `format` and timestamp
+`format` in a target.
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

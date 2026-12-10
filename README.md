@@ -799,9 +799,78 @@ tdy keeps its work does not.
 | `decimal_separator` | `'.'`, `','` | none | which character is the decimal point in these files | yes |
 | `timezone` | a fixed offset (`'+02:00'`, `'UTC'`) | none | the offset every `TIMESTAMP WITH TIME ZONE` column carries | yes |
 | `sheet` | a sheet name, as the workbook spells it | none | in a workbook, the one sheet that holds the table; a workbook without it is refused | yes |
+| `encoding` | an encoding label (`'windows-1252'`, `'shift_jis'`, `'utf-8'`) | none | what a text member that does not state its own encoding is read as — see below | yes |
 | `verify` | `'full'`, `'head'` | `'full'` | how much of a member is read to prove its values | yes |
 | `provenance` | `'true'`, `'false'` | `'false'` | add `_member` and `_row` to what `dataset()` returns | yes |
 | `plans` | `'sidecars'`, `'lock'` | `'sidecars'` | where each member's plan is kept — see below | **no** |
+
+### What text is read as: `encoding`
+
+A text file that is not valid UTF-8 does not say what it is. tdy guesses, says
+so, and where the guess is a multi-byte encoding makes the member wait for you:
+
+```sh
+printf 'title,artist\n\241Hey!,Julieta Venegas\nMaria Maria,Santana\n' > chart_2000.csv
+printf 'title,artist\nB\303\251same Mucho,Luis Miguel\n' > chart_2001.csv
+cat > chart.tdy.sql <<'SQL'
+CREATE TABLE chart (
+  title  TEXT NOT NULL,
+  artist TEXT NOT NULL
+) WITH (files = 'chart_*.csv');
+SQL
+tdy fit chart.tdy.sql
+```
+
+```
+  chart_2000.csv           REVIEW    title<-"title"  artist<-"artist"
+      note: encoding guessed: this file is not valid UTF-8 and nothing in it names its encoding; it is read as big5, a multi-byte encoding under which bytes that are ASCII can be read as part of another character, chosen from its 1 non-ASCII byte(s) — if text reads wrong, set `encoding` in the sidecar
+```
+
+One `¡` is not much to guess from. You know where the files come from, so the
+target can say it for all of them:
+
+```sh
+cat > chart.tdy.sql <<'SQL'
+CREATE TABLE chart (
+  title  TEXT NOT NULL,
+  artist TEXT NOT NULL
+) WITH (files = 'chart_*.csv', encoding = 'windows-1252');
+SQL
+tdy fit chart.tdy.sql
+tdy query "SELECT * FROM dataset('chart.tdy.sql')"
+```
+
+```
+chart: 2 file(s) match, 2 declared column(s)
+
+  chart_2000.csv           fits      title<-"title"  artist<-"artist"
+  chart_2001.csv           fits      title<-"title"  artist<-"artist"
+      note: encoding declared: windows-1252; this file is valid UTF-8 (2 non-ASCII byte(s)) and is read as UTF-8, not as windows-1252 — text that is valid UTF-8 states its encoding
+
+2 of 2 file(s) fit `chart`.
+wrote chart.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('chart.tdy.sql')"
++--------------+-----------------+
+| title        | artist          |
++--------------+-----------------+
+| ¡Hey!        | Julieta Venegas |
+| Maria Maria  | Santana         |
+| Bésame Mucho | Luis Miguel     |
++--------------+-----------------+
+```
+
+The declaration replaces the guess, not a fact. A member that is valid UTF-8
+with non-ASCII characters, or UTF-16, states its own encoding and keeps it,
+with the note above; so a pile that changed from a legacy encoding to UTF-8
+one year reads under one declaration. Every other text member is read as
+declared, with no guess and no review. A member whose bytes are not text in
+the declared encoding is refused, naming where (`encoding = 'utf-8'` therefore
+means "never guess": a file that is not valid UTF-8 is refused). The option
+says nothing about a workbook or a JSON file. It is enforced against every
+member's spec — a sidecar that leaves `encoding` unset or names another
+legacy encoding CONTRADICTS — and when the declaration changes or is removed,
+tdy's own plans are made again. `tdy draft` never writes it.
 
 ### Where plans live: `plans = 'lock'`
 

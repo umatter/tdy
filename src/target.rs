@@ -406,6 +406,14 @@ pub struct Target {
     /// that is not a workbook is unaffected. Enforced by `conform`, and part
     /// of `target_hash` when set.
     pub sheet: Option<String>,
+    /// `encoding = 'windows-1252'`: what a text member that does not state
+    /// its own encoding is read as, in place of a statistical guess. Stored
+    /// as encoding_rs names it, lowercased. A member that is valid UTF-8
+    /// with non-ASCII bytes, or UTF-16, states its encoding and keeps it
+    /// (with a note); one that is not text in the declared encoding is
+    /// refused. Says nothing about a workbook or a JSON file. Enforced by
+    /// `conform`, and part of `target_hash` when set.
+    pub encoding: Option<String>,
 }
 
 impl Target {
@@ -699,6 +707,7 @@ impl Target {
             provenance: false,
             plans: PlanStore::default(),
             sheet: None,
+            encoding: None,
         };
         // A target is hand-written and merge-conflict-prone. Two settings of
         // one option is a contradiction, and last-one-wins would resolve it
@@ -856,6 +865,26 @@ impl Target {
                 }
                 self.sheet = Some(text);
             }
+            "encoding" => {
+                use encoding_rs::{Encoding, REPLACEMENT, UTF_16BE, UTF_16LE, X_USER_DEFINED};
+                let Some(enc) = Encoding::for_label(text.as_bytes()) else {
+                    return Err(format!(
+                        "encoding = {text:?} is not an encoding tdy knows; write a label such \
+                         as 'windows-1252', 'iso-8859-2', 'shift_jis' or 'utf-8'"
+                    ));
+                };
+                if enc == UTF_16LE || enc == UTF_16BE {
+                    return Err(format!(
+                        "encoding = {text:?}: a UTF-16 file is recognised by its byte order \
+                         mark and needs no declaration; the option names what a file that \
+                         does not state its encoding is read as"
+                    ));
+                }
+                if enc == REPLACEMENT || enc == X_USER_DEFINED {
+                    return Err(format!("encoding = {text:?} is not an encoding tdy reads text in"));
+                }
+                self.encoding = Some(enc.name().to_ascii_lowercase());
+            }
             "verify" => {
                 self.verify = match text.to_ascii_lowercase().as_str() {
                     "full" => Verify::Full,
@@ -866,7 +895,8 @@ impl Target {
             other => {
                 return Err(format!(
                     "unknown WITH option `{other}`. Known options: files, exclude, match, \
-                     date_order, verify, timezone, decimal_separator, provenance, plans, sheet."
+                     date_order, verify, timezone, decimal_separator, provenance, plans, sheet, \
+                     encoding."
                 ))
             }
         }
@@ -1189,6 +1219,23 @@ mod tests {
     }
 
     const MIN: &str = "CREATE TABLE s (a TEXT) WITH (files = 'x.csv')";
+
+    /// `encoding` is stored as the one name the executor knows it by, and an
+    /// encoding a file states for itself is not declarable.
+    #[test]
+    fn a_target_can_declare_the_encoding() {
+        assert_eq!(t(MIN).encoding, None);
+        let named = t("CREATE TABLE s (a TEXT) WITH (files = 'x.csv', encoding = 'Latin1')");
+        assert_eq!(named.encoding.as_deref(), Some("windows-1252"));
+        for (label, why) in [("klingon", "not an encoding tdy knows"), ("utf-16le", "byte order mark"), ("", "not an encoding")] {
+            let sql = format!("CREATE TABLE s (a TEXT) WITH (files = 'x.csv', encoding = '{label}')");
+            let e = Target::parse(&sql).unwrap_err();
+            assert!(format!("{e:#}").contains(why), "{label}: {e:#}");
+        }
+        let e = Target::parse("CREATE TABLE s (a TEXT) WITH (files = 'x.csv', encoding = 'utf-8', encoding = 'gbk')")
+            .unwrap_err();
+        assert!(format!("{e:#}").contains("`encoding` is set more than once"), "{e:#}");
+    }
 
     /// `sheet` names the one sheet read, as the workbook spells it: kept as
     /// written, refused empty, refused twice.

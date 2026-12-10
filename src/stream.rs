@@ -238,6 +238,108 @@ pub(crate) fn valid_utf8(path: &Path, limits: crate::config::Limits) -> Result<b
     streamable_as_utf8(materialized.as_ref())
 }
 
+/// What a text file's bytes say about its own encoding.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ByteCensus {
+    /// UTF-16, by its byte order mark or its zero bytes.
+    Utf16,
+    /// Every byte is ASCII: the same text under any ASCII-compatible encoding.
+    Ascii,
+    /// Valid UTF-8 holding this many non-ASCII bytes.
+    Utf8 { non_ascii: u64 },
+    /// Not valid UTF-8: the offset of the first byte that is not, and whether
+    /// the file nevertheless begins with a UTF-8 byte order mark.
+    NotUtf8 { at: u64, bom: bool },
+}
+
+/// One pass over the file, a fixed buffer; a compressed file is judged by its
+/// materialised copy.
+pub(crate) fn byte_census(path: &Path, limits: crate::config::Limits) -> Result<ByteCensus> {
+    use std::io::Read;
+    const CHUNK: usize = 256 * 1024;
+    let materialized = crate::fileio::materialize(path, limits.max_decompressed_bytes)?;
+    let path: &Path = materialized.as_ref();
+    let mut f = std::fs::File::open(path).with_context(|| format!("cannot read {}", path.display()))?;
+    let mut buf = vec![0u8; CHUNK];
+    let mut pending: Vec<u8> = Vec::with_capacity(CHUNK + 8);
+    let (mut first, mut bom) = (true, false);
+    // Bytes of the file before `pending`, and non-ASCII bytes seen so far.
+    let (mut before, mut non_ascii) = (0u64, 0u64);
+    loop {
+        let n = f.read(&mut buf).with_context(|| format!("reading {}", path.display()))?;
+        if n == 0 {
+            break;
+        }
+        if first {
+            first = false;
+            if crate::sample::utf16_flavour(&buf[..n]).is_some() {
+                return Ok(ByteCensus::Utf16);
+            }
+            bom = buf[..n].starts_with(&[0xEF, 0xBB, 0xBF]);
+        }
+        non_ascii += buf[..n].iter().filter(|b| !b.is_ascii()).count() as u64;
+        pending.extend_from_slice(&buf[..n]);
+        match std::str::from_utf8(&pending) {
+            Ok(_) => {
+                before += pending.len() as u64;
+                pending.clear();
+            }
+            Err(e) => {
+                let keep = e.valid_up_to();
+                if e.error_len().is_some() {
+                    return Ok(ByteCensus::NotUtf8 { at: before + keep as u64, bom });
+                }
+                before += keep as u64;
+                pending.drain(..keep);
+            }
+        }
+    }
+    if !pending.is_empty() {
+        return Ok(ByteCensus::NotUtf8 { at: before, bom });
+    }
+    Ok(if non_ascii == 0 { ByteCensus::Ascii } else { ByteCensus::Utf8 { non_ascii } })
+}
+
+/// The offset near which the file first holds bytes that are not text in
+/// `enc`, or `None` when all of it decodes. The executor would replace such
+/// bytes with U+FFFD and go on.
+pub(crate) fn first_malformed(
+    path: &Path,
+    enc: &'static encoding_rs::Encoding,
+    limits: crate::config::Limits,
+) -> Result<Option<u64>> {
+    use std::io::Read;
+    const CHUNK: usize = 256 * 1024;
+    let materialized = crate::fileio::materialize(path, limits.max_decompressed_bytes)?;
+    let path: &Path = materialized.as_ref();
+    let mut f = std::fs::File::open(path).with_context(|| format!("cannot read {}", path.display()))?;
+    let mut dec = enc.new_decoder_without_bom_handling();
+    let mut buf = vec![0u8; CHUNK];
+    let mut out = vec![0u8; CHUNK * 4];
+    let mut read_total = 0u64;
+    loop {
+        let n = f.read(&mut buf).with_context(|| format!("reading {}", path.display()))?;
+        let last = n == 0;
+        let mut src = &buf[..n];
+        loop {
+            let (res, used, _) = dec.decode_to_utf8_without_replacement(src, &mut out, last);
+            src = &src[used..];
+            match res {
+                encoding_rs::DecoderResult::InputEmpty => break,
+                encoding_rs::DecoderResult::OutputFull => continue,
+                encoding_rs::DecoderResult::Malformed(len, after) => {
+                    let end = read_total + (n - src.len()) as u64;
+                    return Ok(Some(end.saturating_sub(u64::from(len) + u64::from(after))));
+                }
+            }
+        }
+        read_total += n as u64;
+        if last {
+            return Ok(None);
+        }
+    }
+}
+
 fn open_input(
     path: &Path,
     encoding: Option<&str>,

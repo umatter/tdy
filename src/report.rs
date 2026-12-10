@@ -839,6 +839,7 @@ fn shown_notes(m: &MemberReport) -> impl Iterator<Item = &String> {
                 || n.starts_with(crate::fit::NOTES_UNDER)
                 || n.starts_with(crate::fit::ONE_CELL_ROWS_READ)
                 || n.starts_with(crate::sniff::ENCODING_GUESSED)
+                || crate::sniff::is_encoding_exception_note(n)
                 || n.as_str() == crate::sniff::SUMMARY_ROW_DROPPED
                 || crate::sniff::is_skipped_leading_note(n)
                 || n.starts_with(crate::magnitude::UNCHECKED_PREFIX)
@@ -1200,6 +1201,25 @@ pub async fn fit_pile(
                         | crate::spec::Extraction::Lines { encoding: None, .. }
                 )
                 && matches!(crate::stream::valid_utf8(&p, cfg.limits), Ok(false))
+        }) {
+            fresh = None;
+        }
+        // A plan made under a declared `encoding` says so in a note, and one
+        // made under another declaration, or none, was not checked against
+        // this one: a retracted declaration leaves a conforming plan that
+        // still reads the text as nobody now says, and a new one has never
+        // had the member's bytes held against it. A person's sidecar is
+        // theirs and is held to conformance.
+        if fresh.as_ref().is_some_and(|plan| {
+            plan.method != InferenceMethod::Manual
+                && matches!(
+                    &plan.spec.extraction,
+                    crate::spec::Extraction::Delimited { .. }
+                        | crate::spec::Extraction::FixedWidth { .. }
+                        | crate::spec::Extraction::Lines { .. }
+                )
+                && plan.notes().iter().find_map(|n| crate::sniff::declared_label(n).map(str::to_string))
+                    != target.encoding
         }) {
             fresh = None;
         }

@@ -290,6 +290,12 @@ pub fn target_hash(t: &Target) -> String {
         h.update(b"\x1fsheet\x1e");
         h.update(s.as_bytes());
     }
+    // What a text member's bytes are read as is what its text is. Hashed
+    // only when declared.
+    if let Some(e) = &t.encoding {
+        h.update(b"\x1fencoding\x1e");
+        h.update(e.as_bytes());
+    }
     format!("b3:{}", h.finalize().to_hex())
 }
 
