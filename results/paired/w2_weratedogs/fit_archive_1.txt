@@ -1,0 +1,9 @@
+archive: 1 file(s) match, 3 declared column(s)
+
+  raw/twitter-archive-enhanced.csv fits      tweet_id<-"tweet_id"  rating_numerator<-"rating_numerator"  name<-"name"
+
+1 of 1 file(s) fit `archive`.
+plans: 1 member(s) share 1 plan(s), held in the lock
+wrote archive.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('archive.tdy.sql')"

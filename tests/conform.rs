@@ -546,3 +546,25 @@ fn a_zoned_timestamp_can_be_declared_and_conformed_to() {
     };
     assert!(conforms(&other, &target).is_err(), "two different offsets conformed");
 }
+
+/// A target's `timezone` is the offset, however it is spelled: 'UTC', 'Z' and
+/// '+0000' are the executor's "+00:00". Stored as written, a target saying
+/// 'UTC' conformed to nothing (`the target declares TIMESTAMP (offset UTC),
+/// the spec produces TIMESTAMP (offset +00:00)`), though the README offers
+/// that spelling. Found by the paired study's second wave.
+#[test]
+fn a_target_timezone_is_the_offset_however_it_is_spelled() {
+    let hash = |tz: &str| {
+        let t = tdy::target::Target::parse(&format!(
+            "CREATE TABLE t (at TIMESTAMP WITH TIME ZONE) WITH (files = 'a.csv', timezone = '{tz}');"
+        ))
+        .unwrap_or_else(|e| panic!("{tz}: {e:#}"));
+        (t.arrow_schema(), tdy::lockfile::target_hash(&t))
+    };
+    let canonical = hash("+00:00");
+    for tz in ["UTC", "utc", "Z", "+0000"] {
+        assert_eq!(hash(tz), canonical, "{tz}");
+    }
+    assert_eq!(hash("-0530"), hash("-05:30"));
+    assert_ne!(hash("+02:00"), canonical);
+}

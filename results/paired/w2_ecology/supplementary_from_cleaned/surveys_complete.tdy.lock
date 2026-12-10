@@ -1,0 +1,101 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "surveys_complete"
+target_hash = "b3:9c74ab6dfcfb5d14da75a4a0c52f12a11e9823ac562b5c893f69c19602fe91e7"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:55:18Z"
+
+[[spec]]
+id = "b3:c969ad38caf56a60bc45285d81f0e6154d94e54a60ce0cc9add540b7609ed493"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`species_id` <- "species_id"',
+    '`plot_id` <- "plot_id"',
+    '`weight` <- "weight"',
+    '`weight`: "NA" read as NULL, as the target declares (na_values)',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "species_id"
+source = "species_id"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "plot_id"
+source = "plot_id"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "weight"
+source = "weight"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "input/surveys_complete_77_89.csv"
+blake3 = "d939b1192c263c5b550c404d1567d72e1e0663448046683d79d768f3f4f692fa"
+bytes = 1206176
+spec = "b3:c969ad38caf56a60bc45285d81f0e6154d94e54a60ce0cc9add540b7609ed493"
+plan_check = "b3:266902f8cb077df309f21d5b6ac23e425133057ec49475cf82b444a35a1a6bc5"

@@ -1,0 +1,69 @@
+[
+  {
+    "week": "w2_dand_movies_jobs", "table": "critics_audience_ratings.csv",
+    "raw_files": ["rotten_tomatoes_best100movies.tsv"], "raw_format": "tsv",
+    "outcome": "PARTIAL",
+    "rows_published": 100, "rows_tdy": 100,
+    "cells_compared": 400, "cells_exact": 400, "cells_close": 0, "cells_both_missing": 0,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 2, "acceptances": 0, "attempts": 1,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "lookup_inlined": false, "used_member": false,
+    "tdy_features": ["plans in the lock"],
+    "blockers": [],
+    "notes": "4 of the published 7 columns compared (those from the TSV): all 400 cells exact. title_aud, audience_score, audience_rating (300 cells) are scraped from rotten_tomatoes_html/*.html with BeautifulSoup: out of scope, not attempted. cells_compared counts in-scope cells only."
+  },
+  {
+    "week": "w2_dand_movies_jobs", "table": "full_movies_reviews.csv",
+    "raw_files": ["critics_audience_ratings.csv", "movies_review_text.csv", "movie_poster_urls.csv"], "raw_format": "csv",
+    "outcome": "IDENTICAL",
+    "rows_published": 100, "rows_tdy": 100,
+    "cells_compared": 900, "cells_exact": 876, "cells_close": 0, "cells_both_missing": 24,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 3, "sql_lines": 5, "acceptances": 0, "attempts": 1,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "lookup_inlined": false, "used_member": false,
+    "tdy_features": ["plans in the lock", "multi-line quoted cells"],
+    "blockers": [],
+    "notes": "A join of three CSVs on disk. Those inputs are themselves the repository's cleaned tables (pandas-written, clean CSV; two of them out of scope to produce), so this tests reading and joining, not cleaning."
+  },
+  {
+    "week": "w2_dand_movies_jobs", "table": "final_dataframe.csv",
+    "raw_files": ["full_movies_reviews.csv"], "raw_format": "csv",
+    "outcome": "PARTIAL",
+    "rows_published": 100, "rows_tdy": 100,
+    "cells_compared": 900, "cells_exact": 876, "cells_close": 0, "cells_both_missing": 24,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 3, "acceptances": 0, "attempts": 1,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "lookup_inlined": false, "used_member": false,
+    "tdy_features": ["plans in the lock", "multi-line quoted cells"],
+    "blockers": [],
+    "notes": "9 of the published 10 columns compared: all exact or both missing. Column url (100 cells) is 'bestofrt_posters/' + a name from os.listdir of the image directory: a directory listing, not a tabular file; out of scope, not attempted. cells_compared counts in-scope cells only. The input is a pandas-written CSV, so this is a pass-through read."
+  },
+  {
+    "week": "w2_dand_movies_jobs", "table": "movies_review_text.csv",
+    "raw_files": ["ebert_reviews/*.txt"], "raw_format": "txt",
+    "outcome": "OUT_OF_SCOPE",
+    "rows_published": 88, "rows_tdy": 0,
+    "cells_compared": 0, "cells_exact": 0, "cells_close": 0, "cells_both_missing": 0, "cells_different": 0,
+    "differences": [], "targets": 0, "sql_lines": 0, "acceptances": 0, "attempts": 0,
+    "manual_sidecar": false, "sql_did_structural_work": false, "lookup_inlined": false, "used_member": false,
+    "tdy_features": [], "blockers": [],
+    "notes": "One row per free-text review file (line 1 title, line 2 URL, remainder the review), read by a Python parser: not a tabular raw file."
+  },
+  {
+    "week": "w2_dand_movies_jobs", "table": "movie_poster_urls.csv",
+    "raw_files": [], "raw_format": "api",
+    "outcome": "OUT_OF_SCOPE",
+    "rows_published": 100, "rows_tdy": 0,
+    "cells_compared": 0, "cells_exact": 0, "cells_close": 0, "cells_both_missing": 0, "cells_different": 0,
+    "differences": [], "targets": 0, "sql_lines": 0, "acceptances": 0, "attempts": 0,
+    "manual_sidecar": false, "sql_did_structural_work": false, "lookup_inlined": false, "used_member": false,
+    "tdy_features": [], "blockers": [],
+    "notes": "Built from a title list typed into the notebook and image URLs fetched from the MediaWiki API (wptools), four typed by hand; bestofrt_posters/ holds only the images. Source not on disk."
+  }
+]

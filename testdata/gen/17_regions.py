@@ -197,6 +197,17 @@ FIXTURES  (all in testdata/, named regions_*)
    first column TEXT nothing fails and nothing is cut. Ground truth: 4 rows,
    3 amounts, 600.00.
 
+18. regions_header_short_first_row.xlsx
+   A header cut off by a blank row over a first record with an empty cell,
+   the layout of the paired study's loans workbook `PCA_Report_FY18Q1.xls`:
+   two title lines, a blank row, a band row (`Inventory` over the middle),
+   `Agency | Start | Added | Total`, a blank row, then four agencies of which
+   the first has no `Added`, and a `Total` line. The header is four cells
+   wide and the first record three, so measuring the header against the
+   first row alone left the block headerless (`col_1 … col_4`) and the
+   workbook was refused. The header is now also adopted when it is as wide
+   as the block's widest row. Ground truth: 4 rows, total 108, 3 `added`.
+
 Ground truth summary: regions_three.csv/.xlsx -> [{0,4},{5,9},{10,14}],
 sums 600.00 / 1500.00 / 900.00; regions_titled.csv -> [{3,7}];
 regions_three_offset.xlsx -> same windows and sums as regions_three.xlsx;
@@ -212,7 +223,8 @@ regions_{footnoted,three}_sheets.xlsx -> drafted whole, both sheets fit;
 regions_review_sheet.xlsx -> one plain member reading sheet Umsatz, review, 600.00;
 regions_review_two_sheets.xlsx -> refused, both sheets named;
 regions_padded_titles.csv -> three members, 300/600/900 workers, 6 actors each;
-regions_notes_under.{csv,xlsx} -> 4 rows, 600.00, two note lines cut.
+regions_notes_under.{csv,xlsx} -> 4 rows, 600.00, two note lines cut;
+regions_header_short_first_row.xlsx -> one plain member, 4 rows, total 108.
 """
 import os
 import re
@@ -744,6 +756,24 @@ def build_regions_notes_under():
     save_workbook(wb, "regions_notes_under.xlsx", "notes directly under the table; 4 rows, 600.00")
 
 
+def build_regions_header_short_first_row():
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Data"
+    ws.append(["Default recoveries"])
+    ws.append(["Quarter 1"])
+    ws.append([])
+    ws.append([None, "Inventory"])
+    ws.append(["Agency", "Start", "Added", "Total"])
+    ws.append([])
+    for row in (("Alpha", 10, None, 10), ("Beta", 20, 5, 25), ("Gamma", 30, 1, 31), ("Delta", 40, 2, 42)):
+        ws.append(list(row))
+    ws.append(["Total", 100, 8, 108])
+    save_workbook(wb, "regions_header_short_first_row.xlsx", "header cut off by a blank row over a record with an empty cell; 4 rows, 108")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     build_regions_three_csv()
@@ -763,6 +793,7 @@ def main():
     build_regions_padded_titles_csv()
     build_regions_review_sheets()
     build_regions_notes_under()
+    build_regions_header_short_first_row()
     print("\nground truth: regions_three.{csv,xlsx} -> [{0,4},{5,9},{10,14}], "
           "sums 600.00/1500.00/900.00; regions_titled.csv -> [{3,7}]; "
           "regions_three_offset.xlsx -> same sums, used range starts at C5; "

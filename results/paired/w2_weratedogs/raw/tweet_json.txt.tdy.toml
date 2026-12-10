@@ -1,0 +1,56 @@
+spec_version = 1
+
+[source]
+path = "tweet_json.txt"
+blake3 = "cbaa1324c6d70d5424ee955e4c8d01926280e41f630b9b4dcf4f7e1aafabf1f2"
+bytes = 10603907
+
+[provenance]
+method = "manual"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:43Z"
+sampled_bytes = 0
+
+[spec.extraction]
+format = "json"
+lines = true
+
+[[spec.columns]]
+name = "id_str"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "created_at"
+nullable = false
+
+[spec.columns.dtype]
+type = "timestamp"
+format = "%a %b %d %H:%M:%S %z %Y"
+timezone = "UTC"
+
+[[spec.columns]]
+name = "retweet_count"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[[spec.columns]]
+name = "favorite_count"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[[spec.columns]]
+name = "full_text"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[spec.columns.parse]
+keep_whitespace = true

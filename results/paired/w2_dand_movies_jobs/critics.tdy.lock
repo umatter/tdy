@@ -1,0 +1,128 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "critics"
+target_hash = "b3:ce31938f323f27c9d96651ce791889185542d4ef940fe57ccc4051c7159324a3"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:27Z"
+
+[[spec]]
+id = "b3:d919ef8ee8ec30c3f33e5c8cd13b2d405ad7236c5605fe2305c8aab199b898ec"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`ranking` <- "ranking"',
+    '`critic_score` <- "critic_score"',
+    '`title` <- "title"',
+    '`number_of_critic_ratings` <- "number_of_critic_ratings"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = "\t"
+quote = '"'
+encoding = "utf-8"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "ranking"
+source = "ranking"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "critic_score"
+source = "critic_score"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "title"
+source = "title"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "number_of_critic_ratings"
+source = "number_of_critic_ratings"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/critics/rotten_tomatoes_best100movies.tsv"
+blake3 = "db1892b217b7d3701ef51c285cc4a7b20605c7d479b7ab5662bfee829a7ae118"
+bytes = 3587
+spec = "b3:d919ef8ee8ec30c3f33e5c8cd13b2d405ad7236c5605fe2305c8aab199b898ec"
+plan_check = "b3:5258bee8cb70b4b9949bce2a8bd7a96b779696bfd4a7c3ea2b2b526af3049755"

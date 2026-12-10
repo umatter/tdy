@@ -80,3 +80,5 @@ __pycache__/
 /results/paired/**/*.out.csv
 /results/paired/**/out.csv
 /results/paired/*/repro/*.csv
+/results/paired/*/supplementary_from_cleaned/input/
+/results/paired/**/*.stale_retraction_example

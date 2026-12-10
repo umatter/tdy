@@ -1,0 +1,65 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "reviews"
+target_hash = "b3:db614477203c2fffddc524aaf6e7813b3d464912c2a56dde6554598e99dd4051"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:27Z"
+
+[[spec]]
+id = "b3:6031dd8932de30421dbee2417dbed8f2bf70911bbb49d2adc8390d797e1d008f"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`title` <- "title"',
+    '`review_url` <- "review_url"',
+    '`review` <- "review"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+encoding = "utf-8"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "title"
+source = "title"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "review_url"
+source = "review_url"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "review"
+source = "review"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[member]]
+path = "raw/join/movies_review_text.csv"
+blake3 = "febcda51c72bfe128bc8ebb64c2644a0e4c8c020b9217bf74549ae4d3292b933"
+bytes = 640893
+spec = "b3:6031dd8932de30421dbee2417dbed8f2bf70911bbb49d2adc8390d797e1d008f"
+plan_check = "b3:5fab16611d67adbfe238440800bd7fe6a55fa51d9ea3a9f3de9d9789a2922d56"

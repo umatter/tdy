@@ -1,0 +1,51 @@
+[
+  {
+    "week": "w2_weratedogs", "table": "Final Tweet Data.csv",
+    "raw_files": ["tweet_json.txt"], "raw_format": "ndjson (named .txt)",
+    "outcome": "IDENTICAL",
+    "rows_published": 2146, "rows_tdy": 2146,
+    "cells_compared": 19314, "cells_exact": 19314, "cells_close": 0, "cells_both_missing": 0,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 11, "acceptances": 0, "attempts": 4,
+    "manual_sidecar": true, "sql_did_structural_work": false,
+    "lookup_inlined": false, "used_member": false,
+    "tdy_features": ["hand-written sidecar (json lines, timestamp format)", "whitespace = 'keep'", "timezone", "plans in the lock"],
+    "blockers": [
+      "JSON lines in a file named .txt is not recognised: fit GAP 'no column of this file binds … the file has [\"col_1\", \"col_2\", … 385 more]'; sniff: 'the inferred spec fails on tweet_json.txt: resolving output column `col_316`: the spec names `col_316`, but this file's rows yield 315 column(s) …'. The same bytes named .ndjson are read. A target cannot state the format.",
+      "Twitter's created_at is not a timestamp format fit tries, and a target cannot state one: 'row 1: cannot parse \"Tue Aug 01 16:23:56 +0000 2017\": timestamp does not match format \"%Y-%m-%d %H:%M\"'.",
+      "timezone = 'UTC' in the target does not conform to timezone = \"UTC\" in a sidecar: 'the target declares TIMESTAMP (offset UTC), the spec produces TIMESTAMP (offset +00:00)'; '+00:00' in the target does."
+    ],
+    "notes": "tweet_parsed_data.csv is the notebook's cache of the same frame, byte-identical to this file; not a separate unit. tweet_json.txt came from the Twitter API but is on disk."
+  },
+  {
+    "week": "w2_weratedogs", "table": "Final Dog Data.csv",
+    "raw_files": ["twitter-archive-enhanced.csv", "image_predictions.txt"], "raw_format": "csv, tsv (named .txt)",
+    "outcome": "IDENTICAL",
+    "rows_published": 805, "rows_tdy": 805,
+    "cells_compared": 4830, "cells_exact": 4637, "cells_close": 0, "cells_both_missing": 193,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 2, "sql_lines": 5, "acceptances": 0, "attempts": 1,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "lookup_inlined": false, "used_member": false,
+    "tdy_features": ["na_values", "plans in the lock"],
+    "blockers": [],
+    "notes": "Tweet ids declared TEXT and compared as strings. The archive's multi-line quoted text cells are framed correctly (2356 records; checked against Python's csv)."
+  },
+  {
+    "week": "w2_weratedogs", "table": "twitter_archive_master.csv",
+    "raw_files": ["tweet_json.txt", "twitter-archive-enhanced.csv", "image_predictions.txt"], "raw_format": "ndjson, csv, tsv",
+    "outcome": "IDENTICAL",
+    "rows_published": 774, "rows_tdy": 774,
+    "cells_compared": 10836, "cells_exact": 10650, "cells_close": 0, "cells_both_missing": 186,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 3, "sql_lines": 17, "acceptances": 0, "attempts": 1,
+    "manual_sidecar": true, "sql_did_structural_work": false,
+    "lookup_inlined": false, "used_member": false,
+    "tdy_features": ["hand-written sidecar (json lines, timestamp format)", "whitespace = 'keep'", "na_values", "timezone", "plans in the lock"],
+    "blockers": ["as for Final Tweet Data.csv (the tweets target is shared)"],
+    "notes": "Join of the three targets in one query."
+  }
+]

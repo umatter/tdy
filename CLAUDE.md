@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1144 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1147 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -358,7 +358,16 @@ and an empty one still NULL) is declared by `OPTIONS(whitespace = 'keep')` on a 
 `conform` in **both** directions (`Mismatch::Whitespace`) — unlike `na_values`, the two readings
 give different values either way, and the equality is also what re-plans tdy's own sidecars when
 the declaration changes. It is a schema change, so `PROMPT_VERSION` is `infer-v7`. The pile
-report also shows the frame's leading-skip note (`sniff::is_skipped_leading_note`). Known and
+report also shows the frame's leading-skip note (`sniff::is_skipped_leading_note`).
+`Regions::header_run` adopts a run whose last row is as wide as the window's first row **or its
+widest** (`window_widest`): the study's `PCA_Report_FY18Q1.xls` was refused headerless because
+its first record lacks one value (`regions_header_short_first_row.xlsx`; a text file of that
+layout is refused before and after, for its band row). The second wave (six cases outside
+tidytuesday, on the build with these fixes) found two more: `report::undeclared_na` counted
+`sniff::NA_TOKENS` as built-in for a TEXT column, which reads none of them, so a retracted
+`na_values = 'NA'` kept nulling under "fits (existing spec)" (`tests/na_values.rs`); and
+`Target::timezone` is now stored canonically (`engine::canonical_offset`), since 'UTC' as written
+conformed to no spec (`tests/conform.rs`). Known and
 not built (each cost a sidecar or structural SQL in the study): a column from the file name in a target (`source_name` is
 sidecar-only; five cases used `_member`), a header cell containing a comma in `matches`/`keys`
 (four cases; the sanitized spelling works for `matches`), section-label rows as a column,

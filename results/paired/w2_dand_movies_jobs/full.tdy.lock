@@ -1,0 +1,209 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "full"
+target_hash = "b3:bf392d93a3f50db89338e289592084b670106274b05dddc9a97b30849baf69fb"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:27Z"
+
+[[spec]]
+id = "b3:7db3fd7fda9474a0dddaf022f3799e458f0bb17c2dffd71d5ef1a9a8bf1029a0"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`ranking` <- "ranking"',
+    '`critic_score` <- "critic_score"',
+    '`title` <- "title"',
+    '`number_of_critic_ratings` <- "number_of_critic_ratings"',
+    '`audience_score` <- "audience_score"',
+    '`audience_rating` <- "audience_rating"',
+    '`review_url` <- "review_url"',
+    '`review` <- "review"',
+    '`poster_url` <- "poster_url"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+encoding = "utf-8"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "ranking"
+source = "ranking"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "critic_score"
+source = "critic_score"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "title"
+source = "title"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "number_of_critic_ratings"
+source = "number_of_critic_ratings"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "audience_score"
+source = "audience_score"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "audience_rating"
+source = "audience_rating"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "review_url"
+source = "review_url"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "review"
+source = "review"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "poster_url"
+source = "poster_url"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[member]]
+path = "raw/final/full_movies_reviews.csv"
+blake3 = "6e32cf97813ec7af5d2d5b77b13b57daa073db606a3c9931e19a4cdcce557664"
+bytes = 650591
+spec = "b3:7db3fd7fda9474a0dddaf022f3799e458f0bb17c2dffd71d5ef1a9a8bf1029a0"
+plan_check = "b3:267b87cea8cd83747a241b221d17691e2b85616a07f7abb0c3083070bc97be22"

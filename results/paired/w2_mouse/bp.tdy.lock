@@ -1,0 +1,126 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "bp"
+target_hash = "b3:06ec540e5c4c70dfd5919dc5aa80721d7b02c655d165762aa978989806a596c7"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:13Z"
+
+[[spec]]
+id = "b3:f0e5fd8a9d077a989678422b2ac3ec52f6f143957e0e81a48d021a4f0f6832a6"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`line_1` <- "line.1"',
+    '`line_2` <- "line.2"',
+    '`line_3` <- "line.3"',
+    '`bp` <- "bp"',
+    """sheet "Sheet1" is read, as the target declares (sheet = 'Sheet1')""",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Sheet1"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "line_1"
+source = "line.1"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "line_2"
+source = "line.2"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "line_3"
+source = "line.3"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "bp"
+source = "bp"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/mouse-raw-data.xlsx"
+blake3 = "7de664cbba78736408e1ec5f61f3d06d22a0fc3e76217249aca45cdefd213af9"
+bytes = 42798
+spec = "b3:f0e5fd8a9d077a989678422b2ac3ec52f6f143957e0e81a48d021a4f0f6832a6"
+plan_check = "b3:03ac8a549ec06e8bb4d2729fed3d958e75f62fd89c6d230096eac27b7e62c036"

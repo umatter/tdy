@@ -1,0 +1,165 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "rescues"
+target_hash = "b3:c7c77be9691e308973cb827ef5126d2e47c7249a0b822d02ada44ced812cc7e3"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:29Z"
+
+[[spec]]
+id = "b3:664ce1d59856acab04bbc9c194e0f6b773724f994da1853fb443a3bda9ed2bfa"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`incident_number` <- "IncidentNumber"',
+    '`cal_year` <- "CalYear"',
+    '`ward` <- "Ward"',
+    '`borough` <- "Borough"',
+    '`pump_count` <- "PumpCount"',
+    '`pump_hours_total` <- "PumpHoursTotal"',
+    '`animal_group` <- "AnimalGroupParent"',
+    '`property_category` <- "PropertyCategory"',
+    '`service_category` <- "SpecialServiceTypeCategory"',
+    '`incident_cost` <- "IncidentNotionalCost(£)"',
+    '`incident_cost`: "NULL" read as NULL, as the target declares (na_values)',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+encoding = "utf-8"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "incident_number"
+source = "IncidentNumber"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "cal_year"
+source = "CalYear"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "ward"
+source = "Ward"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "borough"
+source = "Borough"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "pump_count"
+source = "PumpCount"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "pump_hours_total"
+source = "PumpHoursTotal"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "animal_group"
+source = "AnimalGroupParent"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "property_category"
+source = "PropertyCategory"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "service_category"
+source = "SpecialServiceTypeCategory"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "incident_cost"
+source = "IncidentNotionalCost(£)"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/lfd_raw.csv"
+blake3 = "0d0489adc2e0b4a601375b02d0cc1151ed4a3b9468181a99fdd43e7f956bc536"
+bytes = 2890878
+spec = "b3:664ce1d59856acab04bbc9c194e0f6b773724f994da1853fb443a3bda9ed2bfa"
+plan_check = "b3:e0dd5b5d829a9c38e45b868fd1c7055b656bd7bc2ce7143bd8c3aa9c06cd9b71"

@@ -808,14 +808,18 @@ impl Target {
                 }
             }
             "timezone" => {
-                if parse_fixed_offset(&text).is_none() {
+                // Stored as the executor spells it: the offset is part of
+                // the Arrow type, which is compared as written, and a target
+                // saying 'UTC' could otherwise conform to nothing — every
+                // spec produces "+00:00".
+                let Some(offset) = parse_fixed_offset(&text) else {
                     return Err(format!(
                         "timezone {text:?} is not a fixed offset. Use \"UTC\", \"+02:00\" or \
                          \"-0500\"; named zones are not resolved because daylight saving \
                          cannot be guessed from the value alone."
                     ));
-                }
-                self.timezone = Some(text);
+                };
+                self.timezone = Some(crate::engine::canonical_offset(offset));
             }
             "provenance" => {
                 self.provenance = match text.to_ascii_lowercase().as_str() {

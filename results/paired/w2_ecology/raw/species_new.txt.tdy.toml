@@ -1,0 +1,44 @@
+spec_version = 1
+
+[source]
+path = "species_new.txt"
+blake3 = "8fc5c30a1446dc9af3f79f592878303cd954e7387e0ded8e1133e6be12ab0433"
+bytes = 1934
+
+[provenance]
+method = "manual"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:36Z"
+sampled_bytes = 0
+
+[spec.extraction]
+format = "delimited"
+delimiter = " "
+quote = '"'
+ragged = "error"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "species_id"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "species_name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "taxa"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"

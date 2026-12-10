@@ -1,0 +1,18 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 1
+target = "billboard"
+target_hash = "b3:69ee23918bf4be547a5fcefdd6399185da21d0aeffb8aacda465c8456212069e"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:55:33Z"
+
+[[member]]
+path = "raw/billboard.csv"
+blake3 = "b767f6d5e686f2aaacf4360f3e554c0e93d20cb925e5dfd3d968fbd2300cbdda"
+bytes = 97626
+spec_digest = "b3:a6e45631287276d00b38aa124c9a6f47226d11136c45ba5d80f71e53d647f89c"

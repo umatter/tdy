@@ -50,6 +50,29 @@ as a target plus SQL and compared with the published CSV.
   `keep_whitespace = true` in the column's `parse`, on `utf8` columns only
   and not beside `strip`.
 
+### Fixed — silent wrong values
+
+- **A retracted `na_values` token on a `TEXT` column is read as a value
+  again.** With `na_values = 'NA'` removed from a `TEXT` column, `tdy fit`
+  said `fits (existing spec)` and queries kept returning NULL where the file
+  says `NA`. The check that plans a member again after a retraction took
+  `NA` for part of the built-in vocabulary, which a text column does not
+  read; there, every nulled token now has to be declared, or the member is
+  planned again.
+
+### Fixed
+
+- **A target's `timezone` may be spelled `'UTC'`, `'Z'` or `'-0500'`.** It
+  was stored as written while every spec produces `+00:00`, so such a target
+  conformed to nothing (`the target declares TIMESTAMP (offset UTC), the spec
+  produces TIMESTAMP (offset +00:00)`).
+- **A header cut off by a blank row is found over a first record with an
+  empty cell.** The header was matched to the table below it by the width of
+  that table's first row, so one missing value in the first record left the
+  block headerless (`col_1 … col_8`) and the workbook refused, while a
+  neighbour laid out identically fit. The header is now also adopted when it
+  is as wide as the block's widest row.
+
 ### Changed
 
 - The `tdy fit` report now shows the frame's note that rows above the header

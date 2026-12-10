@@ -2113,7 +2113,7 @@ fn parse_decimal(s: &str, precision: u8, scale: i8, round: crate::spec::Rounding
 }
 
 /// "+02:00" / "-05:30" / "+00:00" — the spelling Arrow and DataFusion agree on.
-fn canonical_offset(o: chrono::FixedOffset) -> String {
+pub(crate) fn canonical_offset(o: chrono::FixedOffset) -> String {
     let secs = o.local_minus_utc();
     let sign = if secs < 0 { '-' } else { '+' };
     let a = secs.abs();
@@ -2444,6 +2444,12 @@ impl Regions {
     pub fn header_run(&self, i: usize) -> Option<HeaderRun> {
         let w = self.windows.get(i)?;
         let width = *self.window_widths.get(i)?;
+        // As wide as the window's first row, or as its widest: a first
+        // record with an empty cell is one field narrower than its own
+        // header, and measuring the header against that row alone left a
+        // table headerless because of one missing value.
+        let widest = self.window_widest.get(i).copied().unwrap_or(width);
+        let fits = |n: usize| n > 0 && (n == width || n == widest);
         let after = if i == 0 { 0 } else { self.windows[i - 1].end };
         let nearest = self
             .dropped
@@ -2452,11 +2458,8 @@ impl Regions {
             .filter(|(_, d)| d.end <= w.start && d.start >= after)
             .max_by_key(|(_, d)| d.end);
         match nearest {
-            Some((k, d)) => (d.last_width > 0 && d.last_width == width).then_some(HeaderRun::Dropped(k)),
-            None if i > 0 => {
-                (self.window_last_widths[i - 1] > 0 && self.window_last_widths[i - 1] == width)
-                    .then_some(HeaderRun::Window)
-            }
+            Some((k, d)) => fits(d.last_width).then_some(HeaderRun::Dropped(k)),
+            None if i > 0 => fits(self.window_last_widths[i - 1]).then_some(HeaderRun::Window),
             None => None,
         }
     }

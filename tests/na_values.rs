@@ -259,3 +259,32 @@ fn a_retracted_token_is_no_longer_read_as_null() {
         assert!(text.contains("GAP") && text.contains("cannot parse \".....\""), "{plans}: {text}");
     }
 }
+
+/// The same retraction on a TEXT column, with a token the built-in
+/// vocabulary holds. A text column reads none of that vocabulary — "NA" is
+/// Namibia — so the token was there by declaration only; the first cut of
+/// the retraction check counted it as built-in, reused the plan ("fits
+/// (existing spec)") and kept serving NULL where the file says `NA`. Found
+/// by the paired study's second wave.
+#[test]
+fn a_retracted_vocabulary_token_on_a_text_column_is_read_again() {
+    for plans in ["", ", plans = 'lock'"] {
+        let csv = "country,code\nNamibia,NA\nBern,BE\n";
+        let sql = |na: &str| format!("CREATE TABLE t (country TEXT, code TEXT{na}) WITH (files = 'm.csv'{plans});");
+        let q = "SELECT country, code IS NULL AS missing FROM dataset('t.tdy.sql')";
+        let (d, _f, _t) = pair(csv, &sql(" OPTIONS(na_values = 'NA')"));
+        let (ok, text) = tdy_in(d.path(), &["fit", "t.tdy.sql"]);
+        assert!(ok, "{plans}: {text}");
+        let (ok, text) = tdy_in(d.path(), &["query", q, "--format", "csv"]);
+        assert!(ok && text.contains("Namibia,true"), "{plans}: {text}");
+        // Unchanged, the plan is reused.
+        let (ok, text) = tdy_in(d.path(), &["fit", "t.tdy.sql"]);
+        assert!(ok && text.contains("existing spec"), "{plans}: {text}");
+
+        std::fs::write(d.path().join("t.tdy.sql"), sql("")).unwrap();
+        let (ok, text) = tdy_in(d.path(), &["fit", "t.tdy.sql"]);
+        assert!(ok && !text.contains("existing spec"), "{plans}: {text}");
+        let (ok, text) = tdy_in(d.path(), &["query", q, "--format", "csv"]);
+        assert!(ok && text.contains("Namibia,false"), "{plans}: {text}");
+    }
+}

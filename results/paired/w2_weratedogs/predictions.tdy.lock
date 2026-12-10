@@ -1,0 +1,118 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "predictions"
+target_hash = "b3:f083791de9667a898b7ae63be814c24d22430afbdf909b0fdbefad0a50f08ea8"
+tool_version = "0.5.0"
+created_at = "2026-12-10T11:54:12Z"
+
+[[spec]]
+id = "b3:2bfc3b318869c25c3c7411c2b9d284c0d7dad981398563929236c42787bc06a3"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`tweet_id` <- "tweet_id"',
+    '`jpg_url` <- "jpg_url"',
+    '`p1` <- "p1"',
+    '`p1_conf` <- "p1_conf"',
+    '`p1_dog` <- "p1_dog"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = "\t"
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "tweet_id"
+source = "tweet_id"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "jpg_url"
+source = "jpg_url"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "p1"
+source = "p1"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "p1_conf"
+source = "p1_conf"
+nullable = false
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "p1_dog"
+source = "p1_dog"
+nullable = false
+
+[spec.columns.dtype]
+type = "bool"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/image_predictions.txt"
+blake3 = "6365aa5b79758cd9253908763c7b428808b3ea9d7dba20bb54992efb3da13282"
+bytes = 335079
+spec = "b3:2bfc3b318869c25c3c7411c2b9d284c0d7dad981398563929236c42787bc06a3"
+plan_check = "b3:da419f398ab8430a6ce8563c6214a59e4ed2c317bfb8a460256de0eae7e2375a"
