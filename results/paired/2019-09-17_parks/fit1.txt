@@ -1,0 +1,9 @@
+parks: 1 file(s) match, 12 declared column(s)
+
+  raw/All National Parks Visitation 1904-2016.csv fits      year_raw<-"YearRaw"  gnis_id<-"Gnis Id"  geometry<-"Geometry"  metadata<-"Metadata"  number_of_records<-"Number of Records"  parkname<-"Parkname"  region<-"Region"  state<-"State"  unit_code<-"Unit Code"  unit_name<-"Unit Name"  unit_type<-"Unit Type"  visitors<-"Visitors"
+
+1 of 1 file(s) fit `parks`.
+plans: 1 member(s) share 1 plan(s), held in the lock
+wrote parks.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('parks.tdy.sql')"

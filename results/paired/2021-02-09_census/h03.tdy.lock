@@ -1,0 +1,708 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "h03"
+target_hash = "b3:667b7e3901f4c489f680e05d82c5a41618dc9b0d863b7e031328c5ecaa27a976"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:36:12Z"
+
+[[spec]]
+id = "b3:a9734881264a024b0e84951992275b43970142be2ffca18386dc90478e06172a"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "Year"',
+    '''`income_quintile` and `income_dollars`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 6 column(s) unpivoted: "Lowest\nfifth", "Second\nfifth", "Middle\nfifth", "Fourth\nfifth", "Highest\nfifth", "Top 5\npercent"''',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "h03a"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 5
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["Year"]
+value_columns = [
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+variable_name = "income_quintile"
+value_name = "income_dollars"
+
+[[spec.columns]]
+name = "year"
+source = "Year"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_quintile"
+source = "income_quintile"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_dollars"
+source = "income_dollars"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+
+[[spec]]
+id = "b3:97a3ee748a68ee3770ca3de89e9b424b2682ad8191f55a8a6d810d656d9df2d0"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "Year"',
+    '''`income_quintile` and `income_dollars`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 6 column(s) unpivoted: "Lowest\nfifth", "Second\nfifth", "Middle\nfifth", "Fourth\nfifth", "Highest\nfifth", "Top 5\npercent"''',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "h03ar"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 4
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["Year"]
+value_columns = [
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+variable_name = "income_quintile"
+value_name = "income_dollars"
+
+[[spec.columns]]
+name = "year"
+source = "Year"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_quintile"
+source = "income_quintile"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_dollars"
+source = "income_dollars"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+
+[[spec]]
+id = "b3:6557daef0ce6b20ef543db80467b56188ca3a7a55416fb5a73332ab7ff2925bd"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "Year"',
+    '''`income_quintile` and `income_dollars`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 6 column(s) unpivoted: "Lowest\nfifth", "Second\nfifth", "Middle\nfifth", "Fourth\nfifth", "Highest\nfifth", "Top 5\npercent"''',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "h03b"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 5
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["Year"]
+value_columns = [
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+variable_name = "income_quintile"
+value_name = "income_dollars"
+
+[[spec.columns]]
+name = "year"
+source = "Year"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_quintile"
+source = "income_quintile"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_dollars"
+source = "income_dollars"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+
+[[spec]]
+id = "b3:9ce278c5c0997aca6d159a144c05b3a3fe6dbe87a91a95dc1958a879d7fc4cce"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "Year"',
+    '''`income_quintile` and `income_dollars`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 6 column(s) unpivoted: "Lowest\nfifth", "Second\nfifth", "Middle\nfifth", "Fourth\nfifth", "Highest\nfifth", "Top 5\npercent"''',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "h03h"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 4
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["Year"]
+value_columns = [
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+variable_name = "income_quintile"
+value_name = "income_dollars"
+
+[[spec.columns]]
+name = "year"
+source = "Year"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_quintile"
+source = "income_quintile"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_dollars"
+source = "income_dollars"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+
+[[spec]]
+id = "b3:ad92a93c5d08da267bd1fb1365eb6eedd688eca94f300fb04fe4916e3d6eabb4"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "Year"',
+    '''`income_quintile` and `income_dollars`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 6 column(s) unpivoted: "Lowest\nfifth", "Second\nfifth", "Middle\nfifth", "Fourth\nfifth", "Highest\nfifth", "Top 5\npercent"''',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "h03w"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 5
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["Year"]
+value_columns = [
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+variable_name = "income_quintile"
+value_name = "income_dollars"
+
+[[spec.columns]]
+name = "year"
+source = "Year"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_quintile"
+source = "income_quintile"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_dollars"
+source = "income_dollars"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+
+[[spec]]
+id = "b3:d85182e6b1b7db3dc7ec335a69c0abbc5697a56fa71e27cf5dab2bb5e31088bb"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "Year"',
+    '''`income_quintile` and `income_dollars`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 6 column(s) unpivoted: "Lowest\nfifth", "Second\nfifth", "Middle\nfifth", "Fourth\nfifth", "Highest\nfifth", "Top 5\npercent"''',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "h03wnh"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 5
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["Year"]
+value_columns = [
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+variable_name = "income_quintile"
+value_name = "income_dollars"
+
+[[spec.columns]]
+name = "year"
+source = "Year"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_quintile"
+source = "income_quintile"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "income_dollars"
+source = "income_dollars"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+    """
+Lowest
+fifth""",
+    """
+Second
+fifth""",
+    """
+Middle
+fifth""",
+    """
+Fourth
+fifth""",
+    """
+Highest
+fifth""",
+    """
+Top 5
+percent""",
+]
+
+[[member]]
+path = "raw_h03/h03a.xlsx"
+blake3 = "0147bf0e2ce75b17402f1e80bc5455628a1689d667873e96d727fde38d98875f"
+bytes = 11418
+spec = "b3:a9734881264a024b0e84951992275b43970142be2ffca18386dc90478e06172a"
+plan_check = "b3:e6f636a8fd5f72577e798f8a8cf787f0e962e922611200b2552db5d8fe0feaa0"
+
+[[member]]
+path = "raw_h03/h03ar.xlsx"
+blake3 = "86b2ec92b75559ab3bc499718f77522a85f188b2c5f21ecef4db22ba874ce325"
+bytes = 12698
+spec = "b3:97a3ee748a68ee3770ca3de89e9b424b2682ad8191f55a8a6d810d656d9df2d0"
+plan_check = "b3:ec3f007aa25244e79a92522b52a10dca849dd1ff5d47027ec86792bdddc53cef"
+
+[[member]]
+path = "raw_h03/h03b.xlsx"
+blake3 = "d32de4c0a6942249be5b14c5ddd0de139920c9d14b96ba78ac47a1a3cb5731c1"
+bytes = 14945
+spec = "b3:6557daef0ce6b20ef543db80467b56188ca3a7a55416fb5a73332ab7ff2925bd"
+plan_check = "b3:6dfbd8a39b50c44157cdca3944135b5b94c21ebbadd5003af2ef3dac1a45ca31"
+
+[[member]]
+path = "raw_h03/h03h.xlsx"
+blake3 = "0ce22c19ac0193acb2a18411b3396684a311acd4ca754c2a9f2b9e751c9302d3"
+bytes = 12226
+spec = "b3:9ce278c5c0997aca6d159a144c05b3a3fe6dbe87a91a95dc1958a879d7fc4cce"
+plan_check = "b3:4270e940de1ac9b24f94e8c14b4081282997c92dd28576f2f2c70a2e026de144"
+
+[[member]]
+path = "raw_h03/h03w.xlsx"
+blake3 = "9ee7e3a2711d1f9c048e7c1dc79cf55d89634b1ad6c18c7bec826231b18148a3"
+bytes = 12863
+spec = "b3:ad92a93c5d08da267bd1fb1365eb6eedd688eca94f300fb04fe4916e3d6eabb4"
+plan_check = "b3:855cb6693e0aacf70de0aaa2e55b3d2bd01dcee7460e4ea716cc24dc8212cae2"
+
+[[member]]
+path = "raw_h03/h03wnh.xlsx"
+blake3 = "96766a30a24d24798d6bc6282298c6c5e32cd3e1eba962f94e794de51cd17633"
+bytes = 12474
+spec = "b3:d85182e6b1b7db3dc7ec335a69c0abbc5697a56fa71e27cf5dab2bb5e31088bb"
+plan_check = "b3:9f54d76701c04085ce8d8e455a065d222a6804aad098b6c713365727ae3fa75e"

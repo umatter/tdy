@@ -1,0 +1,11 @@
+pubs: 3 file(s) match, 10 declared column(s)
+
+  raw/Chemistry publication record.csv fits      laureate_id<-"Laureate ID"  laureate_name<-"Laureate name"  prize_year<-"Prize year"  title<-"Title"  pub_year<-"Pub year"  paper_id<-"Paper ID"  doi<-"DOI"  journal<-"Journal"  affiliation<-"Affiliation"  is_prize_winning_paper<-"Is prize-winning paper"
+  raw/Medicine publication record.csv fits      laureate_id<-"Laureate ID"  laureate_name<-"Laureate name"  prize_year<-"Prize year"  title<-"Title"  pub_year<-"Pub year"  paper_id<-"Paper ID"  doi<-"DOI"  journal<-"Journal"  affiliation<-"Affiliation"  is_prize_winning_paper<-"Is prize-winning paper"
+  raw/Physics publication record.csv fits      laureate_id<-"Laureate ID"  laureate_name<-"Laureate name"  prize_year<-"Prize year"  title<-"Title"  pub_year<-"Pub year"  paper_id<-"Paper ID"  doi<-"DOI"  journal<-"Journal"  affiliation<-"Affiliation"  is_prize_winning_paper<-"Is prize-winning paper"
+
+3 of 3 file(s) fit `pubs`.
+plans: 3 member(s) share 1 plan(s), held in the lock
+wrote pubs.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('pubs.tdy.sql')"

@@ -1,0 +1,3 @@
+header equal (names and order): True  
+rows published 260 rows tdy 260 | keys only in published 0 | only in tdy 0
+cells compared 1820 | exact 1772 | within 1e-9 0 | both missing 48 | different 0

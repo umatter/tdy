@@ -1,0 +1,41 @@
+columns equal (names and order): True
+rows published 2104 rows tdy 1981 keys only in published 123 only in tdy 0
+  only in published by row_id : [('11', 5), ('112', 1), ('114', 1), ('116', 1), ('124', 1), ('135', 2), ('141', 4), ('149', 2), ('167', 1), ('172', 3), ('178', 1), ('181', 1), ('19', 1), ('192', 1), ('204', 1), ('21', 1), ('210', 1), ('212', 1), ('22', 1), ('223', 3), ('232', 1), ('234', 2), ('254', 1), ('258', 1), ('263', 4), ('270', 1), ('286', 1), ('287', 3), ('294', 1), ('303', 1), ('314', 1), ('315', 1), ('316', 1), ('322', 2), ('328', 1), ('33', 1), ('335', 1), ('338', 1), ('343', 3), ('352', 6)]
+cells compared 21791 exact 18043 close(1e-9) 0 both missing 3717 different 31
+   drink {'exact': 1981}
+   date_modified {'exact': 1978, 'both_missing': 3}
+   id_drink {'exact': 1981}
+   alcoholic {'exact': 1973, 'both_missing': 8}
+   category {'exact': 1981}
+   drink_thumb {'exact': 1981}
+   glass {'exact': 1981}
+   iba {'both_missing': 1725, 'exact': 256}
+   video {'both_missing': 1981}
+   ingredient {'exact': 1981}
+   measure {'exact': 1950, 'different': 31}
+  diff kind ('measure',) 31
+   ('measure', ('102', '3'), 'cubes\n', 'cubes')
+   ('measure', ('129', '5'), 'to taste\n', 'to taste')
+   ('measure', ('141', '1'), 'cubes\n', 'cubes')
+   ('measure', ('146', '5'), 'to fill\n', 'to fill')
+   ('measure', ('156', '5'), '4 tablespoons\r\n', '4 tablespoons')
+   ('measure', ('156', '6'), '4 tablespoons\r\n', '4 tablespoons')
+   ('measure', ('156', '7'), '15\r\n', '15')
+   ('measure', ('19', '3'), 'cubes\n', 'cubes')
+   ('measure', ('219', '4'), 'cubes\n', 'cubes')
+   ('measure', ('294', '2'), ', orange\n', ', orange')
+   ('measure', ('299', '3'), 'to taste\n', 'to taste')
+   ('measure', ('314', '3'), 'cubes\n', 'cubes')
+   ('measure', ('33', '3'), 'cubes\n', 'cubes')
+   ('measure', ('331', '5'), 'cubes\n', 'cubes')
+   ('measure', ('332', '3'), 'cubes\n', 'cubes')
+   ('measure', ('337', '3'), '(if needed)\n', '(if needed)')
+   ('measure', ('345', '3'), 'wedge\n', 'wedge')
+   ('measure', ('347', '3'), '(seltzer water)\n', '(seltzer water)')
+   ('measure', ('366', '8'), 'to taste\n', 'to taste')
+   ('measure', ('388', '4'), '(Claret)\n', '(Claret)')
+   ('measure', ('47', '3'), 'Top up with\r\n', 'Top up with')
+   ('measure', ('472', '4'), 'cubes\n', 'cubes')
+   ('measure', ('489', '5'), 'wedges\n', 'wedges')
+   ('measure', ('489', '6'), 'wedges\n', 'wedges')
+   ('measure', ('500', '3'), 'pods\n', 'pods')

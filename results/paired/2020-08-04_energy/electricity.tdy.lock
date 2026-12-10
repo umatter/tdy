@@ -1,0 +1,116 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 1
+target = "electricity"
+target_hash = "b3:c44918ba699fa882af247fa7cd13beae9d4c21215a89ec828360d700163c30e4"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:35:05Z"
+
+[[member]]
+path = "raw/table_A/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:18864eccdd699d9bdfe1ad095f4c13f2f5119171dee2cb528dfb5662cd92a10e"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/table_B/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:7c1a70b95de6b62b2c04e56305b878b4b1546862ca71ffb15a0333cadb830ab4"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/table_C/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:91d41120d4db6a14e574a17ba8e28e54496e9bd2684121076783c0a4e0de9602"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/table_D/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:1bb464e54b8479d4a519db2ff2a900311a1611c4751ec4e2a5cfe5ed3ef5d035"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/table_E/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:ef2f8322967595826ab0dea1d3a55998d97a5d6bd0eecc5b25c0e65806a9526b"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec; `gwh`: this member's typical value (median 220.61) is 15.81× the pile's (median 3488.98) — a different unit? Accept only if these really are the same unit as the other members'"
+accepted = true
+
+[[member]]
+path = "raw/table_F/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:29d6635d1ca1ef3fa393a70670068d8658257ee15d6fea78de304d5550abe899"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/table_G/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:cb0821ee3252536672e98f9a0ab11646d189ffbab6fb8ee735b8a81b2b7059c8"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/table_H/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:8832162bcd9bdcc34d306e376ec1686dd6dd8e5c8f13f274f58b0fcd0a6ea7e7"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/table_I/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:8ed7b622f5b5df1d86537bfeba33a2312193d21519f0237d82bb8e28ed92a0a1"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/table_J/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:da20238d52a7f6c6d188e45a5b369e68682f5d8f2c6bae3ff060443824fdb906"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/table_K/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:ace97223a52cb4a70aefb12cd1c890edc663f050577e13ac4224c15953204182"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec; `gwh`: this member's typical value (median 48.46) is 72× the pile's (median 3488.98) — a different unit? Accept only if these really are the same unit as the other members'"
+accepted = true
+
+[[member]]
+path = "raw/table_L/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:789982e48dc9d6c31e9e30ba1e0479dd1bf161501dab7caf327d287d889d76ea"
+review = "`gwh` is read from the cells under 9 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/table_M/Electricity_generation_statistics_2019.xlsx"
+blake3 = "8145b5b1570ec7628befd40aa193397cdfaf9e7bd96dae10c67264bb061918cf"
+bytes = 124254
+spec_digest = "b3:1b36205299fe390bdfed089589bb63cda811cdb9a8dbf93c511d0f409755dbfc"
+review = "`gwh` is read from the cells under 3 column(s) unpivoted into `country_year` — no column of the file is named `gwh`, so what those cells are is asserted by whoever wrote the spec; `gwh`: this member's typical value (median 87.7) is 39.78× the pile's (median 3488.98) — a different unit? Accept only if these really are the same unit as the other members'"
+accepted = true

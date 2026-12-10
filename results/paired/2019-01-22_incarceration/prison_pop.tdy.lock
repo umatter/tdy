@@ -1,0 +1,197 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "prison_pop"
+target_hash = "b3:5b30753f56e840714b6125c34ca2ea7ae0c7d8daeca9a5fb9c0e188c5b87ac23"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:37:09Z"
+
+[[spec]]
+id = "b3:a0b475fa1f5a596bf156b63ce2c67c9ef74dbf36eb45e90f29a48cd221155aa1"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`yfips` <- "yfips"',
+    '`year` <- "year"',
+    '`state` <- "state"',
+    '`county_name` <- "county_name"',
+    '`urbanicity` <- "urbanicity"',
+    '`region` <- "region"',
+    '`division` <- "division"',
+    """`series` and `prison_population`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 9 column(s) unpivoted: "total_prison_pop", "female_prison_pop", "male_prison_pop", "asian_prison_pop", "black_prison_pop", "latino_prison_pop", "native_prison_pop", "other_prison_pop", "white_prison_pop"""",
+    """not unpivoted, and in no declared column: "fips", "total_pop", "total_pop_15to64", "female_pop_15to64", "male_pop_15to64", "asian_pop_15to64", "black_pop_15to64", "latino_pop_15to64", "native_pop_15to64", "other_pop_15to64", "white_pop_15to64", "commuting_zone", … 51 more — `series`'s `keys` does not list them (a key is matched as written)""",
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = [
+    "yfips",
+    "year",
+    "state",
+    "county_name",
+    "urbanicity",
+    "region",
+    "division",
+]
+value_columns = [
+    "total_prison_pop",
+    "female_prison_pop",
+    "male_prison_pop",
+    "asian_prison_pop",
+    "black_prison_pop",
+    "latino_prison_pop",
+    "native_prison_pop",
+    "other_prison_pop",
+    "white_prison_pop",
+]
+variable_name = "series"
+value_name = "prison_population"
+
+[[spec.columns]]
+name = "yfips"
+source = "yfips"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "year"
+source = "year"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "state"
+source = "state"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "county_name"
+source = "county_name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "urbanicity"
+source = "urbanicity"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "region"
+source = "region"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "division"
+source = "division"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "series"
+source = "series"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "prison_population"
+source = "prison_population"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/incarceration_trends.csv"
+blake3 = "dd8e9b6e2a426fe0b10bdb4ef3081c69ea41d96706e1c9f72301bf3d1a4ba041"
+bytes = 40832087
+spec = "b3:a0b475fa1f5a596bf156b63ce2c67c9ef74dbf36eb45e90f29a48cd221155aa1"
+plan_check = "b3:0f8e25bb80495393d2a0795eb1ce9955ef555e98e20d364b0b375b320d42520b"

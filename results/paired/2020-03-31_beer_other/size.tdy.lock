@@ -1,0 +1,1497 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "size"
+target_hash = "b3:86a8be42529089b51ab8df839d3ef75c960e2664af91d0b884ceb2709f870371"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:34:06Z"
+
+[[spec]]
+id = "b3:e6e528a4d2d63a22c9c65c3170748913f011d185b2b893fbe70e2140dad991c5"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`brewer_size` <- "Barrels (31 gallons) (2)"',
+    '`n_of_brewers` <- "Number of Breweries (1)"',
+    '`total_barrels` <- "Total Barrels (3)"',
+    '`taxable_removals` <- "Taxable Removals (4)"',
+    '`total_shipped` <- "Total Shipped (Exported) (6)"',
+    "one proper block in this file, split at blank rows (lines 8–21)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 12 line(s) at lines 24–35 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Brewery Production - CY 2009"
+range = "A8:E21"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "brewer_size"
+source = "Barrels (31 gallons) (2)"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n_of_brewers"
+source = "Number of Breweries (1)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_barrels"
+source = "Total Barrels (3)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "taxable_removals"
+source = "Taxable Removals (4)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_shipped"
+source = "Total Shipped (Exported) (6)"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec]]
+id = "b3:3e6592a81e53be60bc6d4a6fc198a00767256290ab9cee216ce4d6a1c2a8f365"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`brewer_size` <- "Barrels (31 gallons) (2)"',
+    '`n_of_brewers` <- "Number of Breweries (1)"',
+    '`total_barrels` <- "Total Barrels (3)"',
+    '`taxable_removals` <- "Taxable Removals (4)"',
+    '`total_shipped` <- "Total Shipped (Exported) (6)"',
+    "one proper block in this file, split at blank rows (lines 8–20)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 12 line(s) at lines 23–34 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Brewery Production - CY 2010"
+range = "A8:E20"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "brewer_size"
+source = "Barrels (31 gallons) (2)"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n_of_brewers"
+source = "Number of Breweries (1)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_barrels"
+source = "Total Barrels (3)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "taxable_removals"
+source = "Taxable Removals (4)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_shipped"
+source = "Total Shipped (Exported) (6)"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec]]
+id = "b3:9c355545dd55ce69a3428b2c78ba23e019f7bd7bba3e656a7ea8860424d13bdb"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`brewer_size` <- "Barrels (31 gallons) (2)"',
+    '`n_of_brewers` <- "Number of Breweries (1)"',
+    '`total_barrels` <- "Total Barrels (3)"',
+    '`taxable_removals` <- "Taxable Removals (4)"',
+    '`total_shipped` <- "Total Shipped (Exported) (6)"',
+    "one proper block in this file, split at blank rows (lines 8–21)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 12 line(s) at lines 24–35 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Brewery Production - CY 2011"
+range = "A8:E21"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "brewer_size"
+source = "Barrels (31 gallons) (2)"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n_of_brewers"
+source = "Number of Breweries (1)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_barrels"
+source = "Total Barrels (3)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "taxable_removals"
+source = "Taxable Removals (4)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_shipped"
+source = "Total Shipped (Exported) (6)"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec]]
+id = "b3:9384deb90b15a48f91311d6f7dbe5704afcb4ae1521118861717605b8f4bf10b"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`brewer_size` <- "Barrels (31 gallons) (2)"',
+    '`n_of_brewers` <- "Number of Breweries (1)"',
+    '`total_barrels` <- "Total Barrels (3)"',
+    '`taxable_removals` <- "Taxable Removals (4)"',
+    '`total_shipped` <- "Total Shipped (Exported) (6)"',
+    "one proper block in this file, split at blank rows (lines 8–21)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 12 line(s) at lines 24–35 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Brewery Production - CY 2012"
+range = "A8:E21"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "brewer_size"
+source = "Barrels (31 gallons) (2)"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n_of_brewers"
+source = "Number of Breweries (1)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_barrels"
+source = "Total Barrels (3)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "taxable_removals"
+source = "Taxable Removals (4)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_shipped"
+source = "Total Shipped (Exported) (6)"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec]]
+id = "b3:c09607ec0b91e82b5569988d9d1b149ef97a0dd6233961afff9ff168ae928e5e"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`brewer_size` <- "Barrels (31 gallons) (2)"',
+    '`n_of_brewers` <- "Number of Breweries (1)"',
+    '`total_barrels` <- "Total Barrels (3)"',
+    '`taxable_removals` <- "Taxable Removals (4)"',
+    '`total_shipped` <- "Total Shipped (Exported) (6)"',
+    "one proper block in this file, split at blank rows (lines 8–21)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 12 line(s) at lines 24–35 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Brewery Production - CY 2013"
+range = "A8:E21"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "brewer_size"
+source = "Barrels (31 gallons) (2)"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n_of_brewers"
+source = "Number of Breweries (1)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_barrels"
+source = "Total Barrels (3)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "taxable_removals"
+source = "Taxable Removals (4)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_shipped"
+source = "Total Shipped (Exported) (6)"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec]]
+id = "b3:c7ed5f975211635cc395c724fcc43bc4a8cbf054e62e4d31d9ad1efc9797cabf"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`brewer_size` <- "Barrels (31 gallons) (2)"',
+    '`n_of_brewers` <- "Number of Breweries (1)"',
+    '`total_barrels` <- "Total Barrels (3)"',
+    '`taxable_removals` <- "Taxable Removals (4)"',
+    '`total_shipped` <- "Total Shipped (Exported) (6)"',
+    "one proper block in this file, split at blank rows (lines 8–21)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 12 line(s) at lines 24–35 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Brewery Production - CY 2014"
+range = "A8:E21"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "brewer_size"
+source = "Barrels (31 gallons) (2)"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n_of_brewers"
+source = "Number of Breweries (1)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_barrels"
+source = "Total Barrels (3)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "taxable_removals"
+source = "Taxable Removals (4)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_shipped"
+source = "Total Shipped (Exported) (6)"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec]]
+id = "b3:ba678c3f4325d8b48b8e04bf6b056f19239e8d1982d5d1e7c7dcc41597ce115a"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`brewer_size` <- "Barrels (31 gallons) (2)"',
+    '`n_of_brewers` <- "Number of Breweries (1)"',
+    '`total_barrels` <- "Total Barrels (3)"',
+    '`taxable_removals` <- "Taxable Removals (4)"',
+    '`total_shipped` <- "Total Shipped (Exported) (6)"',
+    "one proper block in this file, split at blank rows (lines 8–22)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 12 line(s) at lines 25–36 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Brewery Production - CY 2015"
+range = "A8:E22"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "brewer_size"
+source = "Barrels (31 gallons) (2)"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n_of_brewers"
+source = "Number of Breweries (1)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_barrels"
+source = "Total Barrels (3)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "taxable_removals"
+source = "Taxable Removals (4)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_shipped"
+source = "Total Shipped (Exported) (6)"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec]]
+id = "b3:528f159904d06d4f67b789c904c9d8b5399dcb51852509088ec7a0dedc685d38"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`brewer_size` <- "Barrels (31 gallons) (2)"',
+    '`n_of_brewers` <- "Number of Breweries (1)"',
+    '`total_barrels` <- "Total Barrels (3)"',
+    '`taxable_removals` <- "Taxable Removals (4)"',
+    '`total_shipped` <- "Total Shipped (Exported) (6)"',
+    "one proper block in this file, split at blank rows (lines 8–22)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 12 line(s) at lines 25–36 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Brewery Production - CY 2016"
+range = "A8:E22"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "brewer_size"
+source = "Barrels (31 gallons) (2)"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n_of_brewers"
+source = "Number of Breweries (1)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_barrels"
+source = "Total Barrels (3)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "taxable_removals"
+source = "Taxable Removals (4)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_shipped"
+source = "Total Shipped (Exported) (6)"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec]]
+id = "b3:5827198def81a517a6966b38369f378d91dd8be7d3ed9ac558d023a5484ae5b5"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`brewer_size` <- "Barrels (31 gallons) (2)"',
+    '`n_of_brewers` <- "Number of Breweries (1)"',
+    '`total_barrels` <- "Total Barrels (3)"',
+    '`taxable_removals` <- "Taxable Removals (4)"',
+    '`total_shipped` <- "Total Shipped (Exported) (6)"',
+    "one proper block in this file, split at blank rows (lines 8–22)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 12 line(s) at lines 25–36 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Brewery Production - CY 2017"
+range = "A8:E22"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "brewer_size"
+source = "Barrels (31 gallons) (2)"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n_of_brewers"
+source = "Number of Breweries (1)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_barrels"
+source = "Total Barrels (3)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "taxable_removals"
+source = "Taxable Removals (4)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_shipped"
+source = "Total Shipped (Exported) (6)"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec]]
+id = "b3:e2ffb8205fd3cdf082fbeaeb8fd0c76267c9e223dc2ff86845d36366026f2106"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`brewer_size` <- "Barrels (31 gallons) (2)"',
+    '`n_of_brewers` <- "Number of Breweries (1)"',
+    '`total_barrels` <- "Total Barrels (3)"',
+    '`taxable_removals` <- "Taxable Removals (4)"',
+    '`total_shipped` <- "Total Shipped (Exported) (6)"',
+    "one proper block in this file, split at blank rows (lines 8–22)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 12 line(s) at lines 25–36 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Brewery Production - CY 2018"
+range = "A8:E22"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "brewer_size"
+source = "Barrels (31 gallons) (2)"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n_of_brewers"
+source = "Number of Breweries (1)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_barrels"
+source = "Total Barrels (3)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "taxable_removals"
+source = "Taxable Removals (4)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_shipped"
+source = "Total Shipped (Exported) (6)"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec]]
+id = "b3:a6846b74d0c348e2488bc75aa400f549536a04a516b66b6372547d61247cf714"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`brewer_size` <- "Barrels (31 gallons) (2)"',
+    '`n_of_brewers` <- "Number of Breweries (1)"',
+    '`total_barrels` <- "Total Barrels (3)"',
+    '`taxable_removals` <- "Taxable Removals (4)"',
+    '`total_shipped` <- "Total Shipped (Exported) (6)"',
+    "one proper block in this file, split at blank rows (lines 9–24)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 12 line(s) at lines 27–38 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Brewery Production - CY 2019"
+range = "A9:E24"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "brewer_size"
+source = "Barrels (31 gallons) (2)"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n_of_brewers"
+source = "Number of Breweries (1)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_barrels"
+source = "Total Barrels (3)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "taxable_removals"
+source = "Taxable Removals (4)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_shipped"
+source = "Total Shipped (Exported) (6)"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[member]]
+path = "raw/size/ttb_brewery_size_2009.xlsx"
+blake3 = "b416d50c2969bf104a9c91f683ed144757833e78baebc0c06305b1b2a082763d"
+bytes = 12749
+review = "a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 24–35 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:e6e528a4d2d63a22c9c65c3170748913f011d185b2b893fbe70e2140dad991c5"
+plan_check = "b3:79039953ad2d919034253d0e88c2baf7ecbfce377763b4073f270f52a6588733"
+
+[[member]]
+path = "raw/size/ttb_brewery_size_2010.xlsx"
+blake3 = "6431034ef0f7a7300715776f1f9d06a9d749fbcbb85e3adfad6eae23710f253b"
+bytes = 12737
+review = "a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 23–34 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:3e6592a81e53be60bc6d4a6fc198a00767256290ab9cee216ce4d6a1c2a8f365"
+plan_check = "b3:902a2aca332e85178b43d6dadb0492b0aaa5bfa54f7959978a5e0e6e0135a283"
+
+[[member]]
+path = "raw/size/ttb_brewery_size_2011.xlsx"
+blake3 = "109b703fe3c83e264eb9d35ac7e0adc1df0629635a7bd84750c0dd9f324c0b69"
+bytes = 12440
+review = "a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 24–35 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:9c355545dd55ce69a3428b2c78ba23e019f7bd7bba3e656a7ea8860424d13bdb"
+plan_check = "b3:772006854ec98a345c50596d62eed1b374501ce7b624eae75b62ed7aaac0f0f6"
+
+[[member]]
+path = "raw/size/ttb_brewery_size_2012.xlsx"
+blake3 = "5d0c75233f9be9421c634c0541aeb94fcf7f5c2abe9bf838c1060e63a75c152b"
+bytes = 12473
+review = "a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 24–35 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:9384deb90b15a48f91311d6f7dbe5704afcb4ae1521118861717605b8f4bf10b"
+plan_check = "b3:2f12fea96fbf0c34f78e157dd54a01cb1654a8d2c22405059092026d2018f04e"
+
+[[member]]
+path = "raw/size/ttb_brewery_size_2013.xlsx"
+blake3 = "c540ec2cd4f3ab329e3ebea89a98fd6d365866232c9558d40150e3f70a3b7ab2"
+bytes = 12479
+review = "a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 24–35 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:c09607ec0b91e82b5569988d9d1b149ef97a0dd6233961afff9ff168ae928e5e"
+plan_check = "b3:f61714f30ec75986cdb4fbeeb6b81ed22d4b689f6b0794ef9467c8c5327af7a6"
+
+[[member]]
+path = "raw/size/ttb_brewery_size_2014.xlsx"
+blake3 = "19d908d5097a52ff12e99095b55539418156ae6709d43dbaf6e8a513a3efdfb2"
+bytes = 14533
+review = "a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 24–35 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:c7ed5f975211635cc395c724fcc43bc4a8cbf054e62e4d31d9ad1efc9797cabf"
+plan_check = "b3:bd090e7a113b2dde09dd24bc57fe654b47d28a6a0643397e914d52855471a9f2"
+
+[[member]]
+path = "raw/size/ttb_brewery_size_2015.xlsx"
+blake3 = "7bb83cb4a0ae0d10e2c109f71dc81b5c29bfb34264d61924115a6426569d48d6"
+bytes = 14586
+review = "a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 25–36 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:ba678c3f4325d8b48b8e04bf6b056f19239e8d1982d5d1e7c7dcc41597ce115a"
+plan_check = "b3:cf46d8baec619c1992c9e09482c45d68158eaa7d43318e74a2b565d7efd1320f"
+
+[[member]]
+path = "raw/size/ttb_brewery_size_2016.xlsx"
+blake3 = "24366bcd5dc01844db32e3e47cb5a295bddea8b07cf6826095e93148c380d921"
+bytes = 43896
+review = "a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 25–36 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:528f159904d06d4f67b789c904c9d8b5399dcb51852509088ec7a0dedc685d38"
+plan_check = "b3:00b88188ded7e2ed582c3c7fb92f78cf5c2c7162acdc7cbde4c5807498f3f14d"
+
+[[member]]
+path = "raw/size/ttb_brewery_size_2017.xlsx"
+blake3 = "b3f543d29cd36b989bc623273b43a6ab01333a14a86dd6b9d9484a2d22dbde17"
+bytes = 13861
+review = "a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 25–36 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:5827198def81a517a6966b38369f378d91dd8be7d3ed9ac558d023a5484ae5b5"
+plan_check = "b3:c610101a51f10f898116c3cdc9ce3bc42c4d8d3046908a6009517a48b5b14fb7"
+
+[[member]]
+path = "raw/size/ttb_brewery_size_2018.xlsx"
+blake3 = "38533d196e6855407d94a750e3fdad6e615e3eaa91c389b7cbe30594712491a6"
+bytes = 13398
+review = "a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 25–36 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:e2ffb8205fd3cdf082fbeaeb8fd0c76267c9e223dc2ff86845d36366026f2106"
+plan_check = "b3:26bff001ab2e29badeb5937d6ec0ce54bbca8115bb84fda203609fb8c68d0ef6"
+
+[[member]]
+path = "raw/size/ttb_brewery_size_2019.xlsx"
+blake3 = "be554cdfbc7b6b654a1bb960368144792f812676ea52d0c30683de06ed5e4b5d"
+bytes = 11734
+review = "a run of 6 line(s) at lines 1–6 was not read; a run of 12 line(s) at lines 27–38 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:a6846b74d0c348e2488bc75aa400f549536a04a516b66b6372547d61247cf714"
+plan_check = "b3:3a941bb1efe9b51a1a356cbf5e66a38f305bccdebf64a156aefac21e39a92c31"

@@ -1,0 +1,124 @@
+spec_version = 1
+
+[source]
+path = "bls-2019.xlsx"
+blake3 = "486e1f7934be1044acb9c70a236e94668b454523e23fe91ef799a259e111e8f4"
+bytes = 19679
+
+[provenance]
+method = "manual"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:35:21Z"
+
+[spec.extraction]
+format = "excel"
+sheet_name = "cpsaat17"
+range = "A4:M132"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 3
+join = "|"
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = [
+    "Industry, sex, and race",
+    "2019|Total employed",
+]
+value_columns = [
+    """
+2019|Management,
+professional,
+and related
+occupations|Manage-ment, business, and financial operations occupations""",
+    """
+2019|Management,
+professional,
+and related
+occupations|Professional and related occupations""",
+    """
+2019|Service
+occupations|Protective service occupations""",
+    """
+2019|Service
+occupations|Service occupations, except protective""",
+    """
+2019|Sales and office
+occupations|Sales
+and
+related
+occupations""",
+    """
+2019|Sales and office
+occupations|Office
+and
+adminis-
+trative
+support
+occupations""",
+    """
+2019|Natural resources,
+construction, and
+maintenance occupations|Farming,
+fishing,
+and
+forestry occupations""",
+    """
+2019|Natural resources,
+construction, and
+maintenance occupations|Construc-
+tion
+and
+extraction
+occupations""",
+    """
+2019|Natural resources,
+construction, and
+maintenance occupations|Instal-
+lation,
+mainte-
+nance, and repair occupations""",
+    """
+2019|Production, transportation, and material moving occupations|Production
+occupations""",
+    """
+2019|Production, transportation, and material moving occupations|Transpor-
+tation
+and
+material
+moving
+occupations""",
+]
+variable_name = "occupation"
+value_name = "employ_n"
+
+[[spec.columns]]
+name = "industry"
+source = "Industry, sex, and race"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "industry_total"
+source = "2019|Total employed"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[[spec.columns]]
+name = "occupation"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "employ_n"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"

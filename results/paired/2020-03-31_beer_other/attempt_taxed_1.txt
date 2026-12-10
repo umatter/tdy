@@ -1,0 +1,114 @@
+monthly: 24 file(s) match, 5 declared column(s)
+
+  raw/monthly/ttb_monthly_stats_2018-01.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 20–22 was not read
+      note: a run of 1 line(s) at lines 24–24 was not read
+  raw/monthly/ttb_monthly_stats_2018-02.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 3 line(s) at lines 1–3 was not read
+      note: a run of 3 line(s) at lines 5–7 was not read
+      note: a run of 3 line(s) at lines 22–24 was not read
+      note: a run of 1 line(s) at lines 26–26 was not read
+  raw/monthly/ttb_monthly_stats_2018-03.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2018-04.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2018-05.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2018-06.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2018-07.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2018-08.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2018-09.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2018-10.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2018-11.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2018-12.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 3 line(s) at lines 1–3 was not read
+      note: a run of 3 line(s) at lines 5–7 was not read
+      note: a run of 3 line(s) at lines 22–24 was not read
+      note: a run of 1 line(s) at lines 26–26 was not read
+  raw/monthly/ttb_monthly_stats_2019-01.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 20–22 was not read
+      note: a run of 1 line(s) at lines 24–24 was not read
+  raw/monthly/ttb_monthly_stats_2019-02.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 3 line(s) at lines 1–3 was not read
+      note: a run of 3 line(s) at lines 5–7 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2019-03.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2019-04.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2019-05.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 6 line(s) at lines 1–6 was not read
+      note: a run of 3 line(s) at lines 21–23 was not read
+      note: a run of 1 line(s) at lines 25–25 was not read
+  raw/monthly/ttb_monthly_stats_2019-06.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 3 line(s) at lines 1–3 was not read
+      note: a run of 3 line(s) at lines 5–7 was not read
+      note: a run of 3 line(s) at lines 22–24 was not read
+      note: a run of 1 line(s) at lines 26–26 was not read
+  raw/monthly/ttb_monthly_stats_2019-07.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 3 line(s) at lines 1–3 was not read
+      note: a run of 3 line(s) at lines 5–7 was not read
+      note: a run of 3 line(s) at lines 22–24 was not read
+      note: a run of 1 line(s) at lines 26–26 was not read
+  raw/monthly/ttb_monthly_stats_2019-08.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 3 line(s) at lines 1–3 was not read
+      note: a run of 3 line(s) at lines 5–7 was not read
+      note: a run of 3 line(s) at lines 22–24 was not read
+      note: a run of 1 line(s) at lines 26–26 was not read
+  raw/monthly/ttb_monthly_stats_2019-09.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 3 line(s) at lines 1–3 was not read
+      note: a run of 3 line(s) at lines 5–7 was not read
+      note: a run of 3 line(s) at lines 22–24 was not read
+      note: a run of 1 line(s) at lines 26–26 was not read
+  raw/monthly/ttb_monthly_stats_2019-10.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 3 line(s) at lines 1–3 was not read
+      note: a run of 3 line(s) at lines 5–7 was not read
+      note: a run of 3 line(s) at lines 22–24 was not read
+      note: a run of 1 line(s) at lines 26–26 was not read
+  raw/monthly/ttb_monthly_stats_2019-11.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 3 line(s) at lines 1–3 was not read
+      note: a run of 3 line(s) at lines 5–7 was not read
+      note: a run of 3 line(s) at lines 22–24 was not read
+      note: a run of 1 line(s) at lines 26–26 was not read
+  raw/monthly/ttb_monthly_stats_2019-12.xlsx fits      type<-"col_4"  month_current<-"Current\nMonth"  month_prior_year<-"Prior Year\nCurrent\nMonth"  ytd_current<-"Current\nYear\nCumulative\nto Date"  ytd_prior_year<-"Prior Year\nCumulative\nto Date"
+      note: a run of 3 line(s) at lines 1–3 was not read
+      note: a run of 3 line(s) at lines 5–7 was not read
+      note: a run of 3 line(s) at lines 22–24 was not read
+      note: a run of 1 line(s) at lines 26–26 was not read
+
+24 of 24 file(s) fit `monthly`.
+plans: 24 member(s) share 5 plan(s), held in the lock
+wrote monthly.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('monthly.tdy.sql')"

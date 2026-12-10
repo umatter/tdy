@@ -1,0 +1,22 @@
+temps: 14 file(s) match, 4 declared column(s)
+
+  raw/tmax.009021.daily.csv fits      date<-"date"  temperature<-"maximum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmax.018192.daily.csv fits      date<-"date"  temperature<-"maximum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmax.023090.daily.csv fits      date<-"date"  temperature<-"maximum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmax.040842.daily.csv fits      date<-"date"  temperature<-"maximum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmax.066062.daily.csv fits      date<-"date"  temperature<-"maximum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmax.070351.daily.csv fits      date<-"date"  temperature<-"maximum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmax.086338.daily.csv fits      date<-"date"  temperature<-"maximum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmin.009021.daily.csv fits      date<-"date"  temperature<-"minimum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmin.018192.daily.csv fits      date<-"date"  temperature<-"minimum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmin.023090.daily.csv fits      date<-"date"  temperature<-"minimum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmin.040842.daily.csv fits      date<-"date"  temperature<-"minimum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmin.066062.daily.csv fits      date<-"date"  temperature<-"minimum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmin.070351.daily.csv fits      date<-"date"  temperature<-"minimum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+  raw/tmin.086338.daily.csv fits      date<-"date"  temperature<-"minimum temperature (degC)"  site_number<-"site number"  site_name<-"site name"
+
+14 of 14 file(s) fit `temps`.
+plans: 14 member(s) share 2 plan(s), held in the lock
+wrote temps.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('temps.tdy.sql')"

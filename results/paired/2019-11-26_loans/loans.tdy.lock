@@ -1,0 +1,2118 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "loans"
+target_hash = "b3:11eee83e036e7ed46d7871dc98545a5817595370a927f206420100cd2eba7a50"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:34:03Z"
+
+[[spec]]
+id = "b3:2c12c6559fcce2603ed62afac71e2ac50dcc3cfe383970c1fbc14c9b22cf1661"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`agency_name` <- "Agency Name"',
+    '`starting` <- "Starting"',
+    '`added` <- "Added"',
+    '`total` <- "Total"',
+    '`consolidation` <- "Consolidation"',
+    '`rehabilitation` <- "Rehabilitation"',
+    '`voluntary_payments` <- "Voluntary Payments"',
+    '`wage_garnishments` <- "Wage Garnishments"',
+    "one proper block in this file, split at blank rows (lines 4–27)",
+    "a run of 2 line(s) at lines 1–2 was not read",
+    "a run of 7 line(s) at lines 29–35 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Default Recoveries"
+range = "A4:H27"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "agency_name"
+source = "Agency Name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "starting"
+source = "Starting"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "added"
+source = "Added"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total"
+source = "Total"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "consolidation"
+source = "Consolidation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "rehabilitation"
+source = "Rehabilitation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "voluntary_payments"
+source = "Voluntary Payments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wage_garnishments"
+source = "Wage Garnishments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:34531cba82990ef32bb7f208bd545c53cad5871eecbac467d186d9396223fe6a"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`agency_name` <- "Agency Name"',
+    '`starting` <- "At Start of Quarter"',
+    '`added` <- "Added"',
+    '`total` <- "Total"',
+    '`consolidation` <- "Consolidation"',
+    '`rehabilitation` <- "Rehabilitation"',
+    '`voluntary_payments` <- "Voluntary Payments"',
+    '`wage_garnishments` <- "Wage Garnishments"',
+    "one proper block in this file, split at blank rows (lines 4–31)",
+    "a run of 2 line(s) at lines 1–2 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Data"
+range = "A4:H31"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "agency_name"
+source = "Agency Name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "starting"
+source = "At Start of Quarter"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "added"
+source = "Added"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total"
+source = "Total"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "consolidation"
+source = "Consolidation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "rehabilitation"
+source = "Rehabilitation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "voluntary_payments"
+source = "Voluntary Payments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wage_garnishments"
+source = "Wage Garnishments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:6aa9c231033afa8e2fa74d9d8b7d36f046dbeedd8e254eaf4d09bbff2a45ada3"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`agency_name` <- "Agency Name"',
+    '`starting` <- "At Start of Quarter"',
+    '`added` <- "Added"',
+    '`total` <- "Total"',
+    '`consolidation` <- "Consolidation"',
+    '`rehabilitation` <- "Rehabilitation"',
+    '`voluntary_payments` <- "Voluntary Payments"',
+    '`wage_garnishments` <- "Wage Garnishments"',
+    "one proper block in this file, split at blank rows (lines 4–30)",
+    "a run of 2 line(s) at lines 1–2 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Data"
+range = "A4:H30"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "agency_name"
+source = "Agency Name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "starting"
+source = "At Start of Quarter"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "added"
+source = "Added"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total"
+source = "Total"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "consolidation"
+source = "Consolidation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "rehabilitation"
+source = "Rehabilitation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "voluntary_payments"
+source = "Voluntary Payments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wage_garnishments"
+source = "Wage Garnishments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:3b02320b68abcf78e5097f5c10ceab9bef6ed525b00a773a2dce97a0826a2e62"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`agency_name` <- "Agency Name"',
+    '`starting` <- "At Start of Quarter"',
+    '`added` <- "Added"',
+    '`total` <- "Total"',
+    '`consolidation` <- "Consolidation"',
+    '`rehabilitation` <- "Rehabilitation"',
+    '`voluntary_payments` <- "Voluntary Payments"',
+    '`wage_garnishments` <- "Wage Garnishments"',
+    "one proper block in this file, split at blank rows (lines 4–35)",
+    "a run of 2 line(s) at lines 1–2 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Data"
+range = "A4:H35"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "agency_name"
+source = "Agency Name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "starting"
+source = "At Start of Quarter"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "added"
+source = "Added"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total"
+source = "Total"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "consolidation"
+source = "Consolidation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "rehabilitation"
+source = "Rehabilitation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "voluntary_payments"
+source = "Voluntary Payments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wage_garnishments"
+source = "Wage Garnishments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:42a897f0d066f7c5572ad14ffb08ddd891fbf910420739712a865378389a9ee4"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`agency_name` <- "Agency Name"',
+    '`starting` <- "At Start of Quarter"',
+    '`added` <- "Added"',
+    '`total` <- "Total"',
+    '`consolidation` <- "Consolidation"',
+    '`rehabilitation` <- "Rehabilitation"',
+    '`voluntary_payments` <- "Voluntary Payments"',
+    '`wage_garnishments` <- "Wage Garnishments"',
+    "one proper block in this file, split at blank rows (lines 5–36)",
+    "a run of 3 line(s) at lines 1–3 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Data"
+range = "A5:H36"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "agency_name"
+source = "Agency Name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "starting"
+source = "At Start of Quarter"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "added"
+source = "Added"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total"
+source = "Total"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "consolidation"
+source = "Consolidation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "rehabilitation"
+source = "Rehabilitation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "voluntary_payments"
+source = "Voluntary Payments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wage_garnishments"
+source = "Wage Garnishments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:06c1f0e02e08b52eb85840d0fad43de3b362280dfa6c1fa164a909b29c655e66"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`agency_name` <- "Agency Name"',
+    '`starting` <- "At Start of Quarter"',
+    '`added` <- "Added"',
+    '`total` <- "Total"',
+    '`consolidation` <- "Consolidation"',
+    '`rehabilitation` <- "Rehabilitation"',
+    '`voluntary_payments` <- "Voluntary Payments"',
+    '`wage_garnishments` <- "Wage Garnishments"',
+    "one proper block in this file, split at blank rows (lines 4–36)",
+    "a run of 2 line(s) at lines 1–2 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Data"
+range = "A4:H36"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "agency_name"
+source = "Agency Name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "starting"
+source = "At Start of Quarter"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "added"
+source = "Added"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total"
+source = "Total"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "consolidation"
+source = "Consolidation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "rehabilitation"
+source = "Rehabilitation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "voluntary_payments"
+source = "Voluntary Payments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wage_garnishments"
+source = "Wage Garnishments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:da0e62108b4eadb52c84b8e6981b05aff538eb906ed6453a3563b4a5ffdea676"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`agency_name` <- "Agency Name"',
+    '`starting` <- "At Start of Quarter"',
+    '`added` <- "Added"',
+    '`total` <- "Total"',
+    '`consolidation` <- "Consolidation"',
+    '`rehabilitation` <- "Rehabilitation"',
+    '`voluntary_payments` <- "Voluntary Payments"',
+    '`wage_garnishments` <- "Wage Garnishments"',
+    "one proper block in this file, split at blank rows (lines 4–23)",
+    "a run of 2 line(s) at lines 1–2 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Data"
+range = "A4:H23"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "agency_name"
+source = "Agency Name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "starting"
+source = "At Start of Quarter"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "added"
+source = "Added"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total"
+source = "Total"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "consolidation"
+source = "Consolidation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "rehabilitation"
+source = "Rehabilitation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "voluntary_payments"
+source = "Voluntary Payments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wage_garnishments"
+source = "Wage Garnishments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:3ace5454e91dc1bce5c1826b124c387787de105854427822f3ca0f749c27bdb8"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`agency_name` <- "Agency Name"',
+    '`starting` <- "At Start of Quarter"',
+    '`added` <- "Added"',
+    '`total` <- "Total"',
+    '`consolidation` <- "Consolidation"',
+    '`rehabilitation` <- "Rehabilitation"',
+    '`voluntary_payments` <- "Voluntary Payments"',
+    '`wage_garnishments` <- "Wage Garnishments"',
+    "one proper block in this file, split at blank rows (lines 4–25)",
+    "a run of 2 line(s) at lines 1–2 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Data"
+range = "A4:H25"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "agency_name"
+source = "Agency Name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "starting"
+source = "At Start of Quarter"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "added"
+source = "Added"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total"
+source = "Total"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "consolidation"
+source = "Consolidation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "rehabilitation"
+source = "Rehabilitation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "voluntary_payments"
+source = "Voluntary Payments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wage_garnishments"
+source = "Wage Garnishments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:a55b9a8cc90d516f329edcc13fd04fd6ba090600dc684cdc21a41c37ab48e192"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    "dropped a trailing summary row",
+    '`agency_name` <- "Agency Name"',
+    '`starting` <- "At Start of Quarter"',
+    '`added` <- "Added"',
+    '`total` <- "Total"',
+    '`consolidation` <- "Consolidation"',
+    '`rehabilitation` <- "Rehabilitation"',
+    '`voluntary_payments` <- "Voluntary Payments"',
+    '`wage_garnishments` <- "Wage Garnishments"',
+    "one proper block in this file, split at blank rows (lines 4–24)",
+    "a run of 2 line(s) at lines 1–2 was not read",
+    "a run of 1 line(s) at lines 26–26 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Data"
+range = "A4:H24"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "agency_name"
+source = "Agency Name"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "starting"
+source = "At Start of Quarter"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "added"
+source = "Added"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total"
+source = "Total"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "consolidation"
+source = "Consolidation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "rehabilitation"
+source = "Rehabilitation"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "voluntary_payments"
+source = "Voluntary Payments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "wage_garnishments"
+source = "Wage Garnishments"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/Default_Recoveries_PCA.xls"
+blake3 = "0554d1f7690f9cf164baf3636fa0c4792e0f93f4123592b8226c791e15df8410"
+bytes = 41984
+spec = "b3:2c12c6559fcce2603ed62afac71e2ac50dcc3cfe383970c1fbc14c9b22cf1661"
+plan_check = "b3:44d4b8a9da7e27621d75975cdaae535494dd01f999fb8afb82f5bb712b850e49"
+
+[[member]]
+path = "raw/PCA_Report_FY16Q1.xls"
+blake3 = "1396ab726bafe3edeab51f4e00b9faa96ff023bc177f14c6bffc14291830a3be"
+bytes = 49152
+spec = "b3:34531cba82990ef32bb7f208bd545c53cad5871eecbac467d186d9396223fe6a"
+notes = ["a run of 3 line(s) at lines 33–35 was not read"]
+plan_check = "b3:db5aa3c7e7679dfe7c25619440513670352d0921a24520a0a7e18bf81c21bd3a"
+
+[[member]]
+path = "raw/PCA_Report_FY16Q2.xls"
+blake3 = "5263b4c336f4856eff9c4ecaeea48bbf620e9e2742f4f5ba7ca8d414639762c2"
+bytes = 48128
+spec = "b3:34531cba82990ef32bb7f208bd545c53cad5871eecbac467d186d9396223fe6a"
+plan_check = "b3:fb4ca27e87a90d26d398901b69f4b2743c164de009bdbe68d061eb9907d2170a"
+
+[[member]]
+path = "raw/PCA_Report_FY16Q3.xlsx"
+blake3 = "477d4f8c8cd5aaf456d74387442b7ec161716a527cfdd9dfb577566d1ae7f2cf"
+bytes = 17255
+spec = "b3:6aa9c231033afa8e2fa74d9d8b7d36f046dbeedd8e254eaf4d09bbff2a45ada3"
+plan_check = "b3:77194d753602a92c83c129a18a96e11a5757f83d0c896de268fa94065cb32b14"
+
+[[member]]
+path = "raw/PCA_Report_FY16Q4.xls"
+blake3 = "285607602fbadcb55212685c2c77be969a956a76fa50af75e317d3bf1913794a"
+bytes = 41472
+spec = "b3:3b02320b68abcf78e5097f5c10ceab9bef6ed525b00a773a2dce97a0826a2e62"
+plan_check = "b3:201713b47280873c9c4f4da3dd79dd887a48e18e265885e2693f01413da7cab7"
+
+[[member]]
+path = "raw/PCA_Report_FY17Q1.xls"
+blake3 = "34ca8387f6a4ad1ba2262b42280c1063c8141d08ee0aa9173227da29433e97b5"
+bytes = 49152
+spec = "b3:42a897f0d066f7c5572ad14ffb08ddd891fbf910420739712a865378389a9ee4"
+plan_check = "b3:f23d6c8ac2b87cc80e99e1517214b0d7d196de80fce4b4d8a05e4e5a1e1e14b8"
+
+[[member]]
+path = "raw/PCA_Report_FY17Q2.xls"
+blake3 = "9d1217e113dedcc034e86f4ac81dcc34a420503b11267030e53814cb440a5135"
+bytes = 48640
+spec = "b3:06c1f0e02e08b52eb85840d0fad43de3b362280dfa6c1fa164a909b29c655e66"
+plan_check = "b3:25e8ff70adf72e732ed561f8a7da52fa03ede7ba757bde526ecacf41a381ff79"
+
+[[member]]
+path = "raw/PCA_Report_FY17Q3.xls"
+blake3 = "a70ca66aabcb1142bb1e74c0410f85db811b35a6d02de004ceb9b9892f12ce41"
+bytes = 37376
+spec = "b3:da0e62108b4eadb52c84b8e6981b05aff538eb906ed6453a3563b4a5ffdea676"
+notes = ["a run of 3 line(s) at lines 25–27 was not read"]
+plan_check = "b3:5e111b2ee2f03dec19ef0130591552e567712a43195d8a1ad41e21632d477850"
+
+[[member]]
+path = "raw/PCA_Report_FY17Q4.xls"
+blake3 = "c9bae85fd3951012c8738214f7a645ffc1edd0b6a8e58c1b26fcb6a0e245a1e8"
+bytes = 37376
+spec = "b3:da0e62108b4eadb52c84b8e6981b05aff538eb906ed6453a3563b4a5ffdea676"
+notes = ["a run of 2 line(s) at lines 25–26 was not read"]
+plan_check = "b3:291d4208bbf503548978607b1353c5f576255150aae0f6a9568dbfbb99b33c4a"
+
+[[member]]
+path = "raw/PCA_Report_FY18Q1.xls"
+blake3 = "dc6a4b1f1cac714be62931a75ebea99f8dbbf44900100cc43b97fd3e906a4d09"
+bytes = 37888
+spec_digest = "b3:dd9b7f2bf0ffba196a9ff27f6d42209310e59c920fd10f572c600661ff4050ef"
+
+[[member]]
+path = "raw/PCA_Report_FY18Q2.xls"
+blake3 = "7cfad2d46326ca29725b5b1d732559f25882180113f5d9be8c72290fb21335e9"
+bytes = 37376
+spec = "b3:3ace5454e91dc1bce5c1826b124c387787de105854427822f3ca0f749c27bdb8"
+plan_check = "b3:09abe485116ec2a02c11676d0df7e7fdffceec75bf041bf11dba649f3c2c7879"
+
+[[member]]
+path = "raw/PCA_Report_FY18Q3.xls"
+blake3 = "8b95b6476fd82f377d67a29a12c0fc2536df38a42024b1a1e8fc8a2ea57a5e30"
+bytes = 54784
+spec = "b3:a55b9a8cc90d516f329edcc13fd04fd6ba090600dc684cdc21a41c37ab48e192"
+plan_check = "b3:3c445fe6a96f40df1c3cd36c23371422de70c6b91e59949ee556aa77181d24a0"
+
+[[member]]
+path = "raw/pca-report-fy18q4.xls"
+blake3 = "ab224b7e8cb0cf6add39c53223887107ea5deccd965ad14ea14541857a2b4628"
+bytes = 33280
+spec = "b3:a55b9a8cc90d516f329edcc13fd04fd6ba090600dc684cdc21a41c37ab48e192"
+plan_check = "b3:fbba0361dd4e2ee06179d310c3b046322fd506f6ef46ed4f12633dca001f2bad"

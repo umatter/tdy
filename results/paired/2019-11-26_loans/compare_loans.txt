@@ -1,0 +1,3 @@
+columns equal (names and order): True 
+published rows 291 tdy rows 291 keys only in published 0 only in tdy 0
+cells compared 2037 exact 1857 both missing 180 equal to 1e-9 0 different 0

@@ -1,0 +1,34 @@
+[
+  {
+    "week": "2019-05-14", "table": "nobel_winners.csv",
+    "raw_files": ["archive.csv"], "raw_format": "csv",
+    "outcome": "IDENTICAL",
+    "rows_published": 969, "rows_tdy": 969,
+    "cells_compared": 17442, "cells_exact": 15404, "cells_close": 0, "cells_both_missing": 2038,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 5, "acceptances": 0, "attempts": 2,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["matches", "DATE column", "plans in the lock"],
+    "blockers": [],
+    "notes": "birth_date declared DATE was refused (correctly: raw holds '1898-00-00' and '1943-00-00'), but the gap named row 1 / \"1852-08-30\" / format \"%Y%m%d\", none of which is the problem. Declared TEXT instead; SQL TRY_CAST(birth_date AS DATE) reproduces the published NA for those two cells (the published table lost the partial dates). Without the TRY_CAST, 2 cells would differ with tdy carrying the raw text."
+  },
+  {
+    "week": "2019-05-14", "table": "nobel_winner_all_pubs.csv",
+    "raw_files": ["Chemistry publication record.csv", "Medicine publication record.csv", "Physics publication record.csv"],
+    "raw_format": "csv",
+    "outcome": "PARTIAL",
+    "rows_published": 93394, "rows_tdy": 93394,
+    "cells_compared": 1027334, "cells_exact": 1008296, "cells_close": 0, "cells_both_missing": 18979,
+    "cells_different": 59,
+    "differences": [
+      {"kind": "tdy_wrong", "count": 59,
+       "example": "Medicine, laureate 30119, paper 2019300277, journal: raw/published bytes 'zeitschrift fu\\xed\\xeb\\xed\\x8b...\\xab\\x8c_r krebsforschung' (not UTF-8); tdy 'zeitschrift fu溿寀戓傔…戓契r krebsforschung' (decoded as Shift_JIS, the ASCII '_' consumed). 4 journal cells in Medicine, 55 affiliation cells in Physics (decoded as GBK). No note, no review, encoding not recorded in the lock. The raw is mojibake, so no decoding is 'right'; see SILENT_WRONG.md."}
+    ],
+    "targets": 1, "sql_lines": 6, "acceptances": 0, "attempts": 2,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["matches", "provenance (_member)", "plans in the lock"],
+    "blockers": ["a target cannot declare an encoding; a non-UTF-8 member with encoding unset is decoded by a per-file guess at query time"],
+    "notes": "All 93394 rows and every cell but 59 reproduced; category taken from _member in SQL. Attempt 2 (repro/ only): a manual sidecar with encoding = \"windows-1252\" pins a byte-per-character reading; not applied to the delivered table, and the published file, not being valid UTF-8, could not be matched as strings either way."
+  }
+]

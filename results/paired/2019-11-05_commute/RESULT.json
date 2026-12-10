@@ -1,0 +1,17 @@
+[
+  {
+    "week": "2019-11-05", "table": "commute.csv",
+    "raw_files": ["supplemental-table1.xlsx", "supplemental-table2.xlsx", "supplemental-table3.xlsx", "supplemental-table4.xlsx", "supplemental-table5.xlsx", "supplemental-table6.xlsx"],
+    "raw_format": "xlsx",
+    "outcome": "IDENTICAL",
+    "rows_published": 3496, "rows_tdy": 3496,
+    "cells_compared": 31464, "cells_exact": 31456, "cells_close": 0, "cells_both_missing": 8,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 21, "acceptances": 1, "attempts": 2,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["title block / header framing", "notes under the table (cut)", "matches", "provenance (_member)", "magnitude review", "plans in the lock"],
+    "blockers": [],
+    "notes": "cells_compared counts all 9 columns x 3496 rows; the 4 key columns (city, state, city_size, mode; 13984 cells) are exact by key match, the 5 others were compared cell by cell (17472 exact, 8 both missing). Footnotes were cut by tdy only after n was declared NOT NULL; with n nullable they were read as rows (with a note) and the script's own !is.na(n) filter would have been needed in SQL. One acceptance: magnitude review on table1 (small cities, median n 12x below the pile's). city_size and mode are recoded in SQL from _member. The state abbreviation/region lookup is R's built-in state dataset, not on disk; it is a 50-row VALUES list in the SQL, written from knowledge. table_3.csv is read by the script but no cleaned table is written from it, so the week has one published table."
+  }
+]

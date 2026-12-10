@@ -1,0 +1,37 @@
+[
+  {
+    "week": "2020-05-26", "table": "cocktails.csv",
+    "raw_files": ["all_drinks.csv"], "raw_format": "csv",
+    "outcome": "PARTIAL",
+    "rows_published": 2104, "rows_tdy": 1981,
+    "cells_compared": 21791, "cells_exact": 18043, "cells_close": 0, "cells_both_missing": 3717,
+    "cells_different": 31,
+    "differences": [
+      {"kind": "tdy_wrong", "count": 123, "example": "rows missing from tdy: row_id 8, ingredient 6 (Coca-Cola): raw strMeasure6 is the one character \"\\n\"; published keeps the row with measure \"\\n\"; tdy reads the cell as NULL (whitespace trim, no note) and the both-present filter drops the row"},
+      {"kind": "script_choice", "count": 31, "example": "measure, row_id 102 ingredient 3: raw \" cubes\\n\", published \"cubes\\n\" (readr evidently leaves line breaks), tdy \"cubes\" (tdy trims all whitespace; cannot be turned off)"}
+    ],
+    "targets": 2, "sql_lines": 9, "acceptances": 2, "attempts": 3,
+    "manual_sidecar": true, "sql_did_structural_work": false,
+    "tdy_features": ["wide reading", "keys", "matches", "manual sidecar", "review gate", "plans in the lock"],
+    "blockers": [
+      "the blank-row split is not quote-aware: a blank physical line inside a quoted multi-line cell (line 786) splits the file and drops lines 787-1125 behind a REVIEW; reading the whole file took a sidecar marked manual",
+      "a sidecar is per file, so two targets that unpivot the same file differently needed two copies of the file",
+      "TEXT cells are trimmed of all whitespace and a whitespace-only cell is NULL; not configurable"
+    ],
+    "notes": "Part reproduced: 1981 of 2104 rows, and on those every cell but 31 measure cells. Not reproduced: the 123 rows whose raw measure cell is a lone line break. The two manual sidecars are tdy's own single-file plans (tdy fit TARGET FILE) with method changed from heuristic to manual by hand, nothing else edited; both acceptances are 'this spec reads the whole file including a table-shaped run at lines 787-1125'. See SILENT_WRONG.md."
+  },
+  {
+    "week": "2020-05-26", "table": "boston_cocktails.csv",
+    "raw_files": ["mr-boston-flattened.csv"], "raw_format": "csv",
+    "outcome": "IDENTICAL",
+    "rows_published": 3643, "rows_tdy": 3643,
+    "cells_compared": 14572, "cells_exact": 14572, "cells_close": 0, "cells_both_missing": 0,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 2, "sql_lines": 10, "acceptances": 0, "attempts": 2,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["wide reading", "keys", "provenance", "plans in the lock"],
+    "blockers": [],
+    "notes": "row_id (the recipe's position in the file) is rebuilt in SQL as (_row - 1) / 6 + 1, because under a wide reading _row numbers the unpivoted rows, not the file's records; that depends on knowing the fan-out is exactly six. The two unpivots are joined on _row and slot number. Flagged here rather than as structural SQL: the declaration did the unpivot."
+  }
+]

@@ -1,0 +1,20 @@
+CREATE TABLE winners (
+  prize_year           BIGINT NOT NULL OPTIONS(matches = 'Year'),
+  category             TEXT   OPTIONS(matches = 'Category'),
+  prize                TEXT   OPTIONS(matches = 'Prize'),
+  motivation           TEXT   OPTIONS(matches = 'Motivation'),
+  prize_share          TEXT   OPTIONS(matches = 'Prize Share'),
+  laureate_id          BIGINT OPTIONS(matches = 'Laureate ID'),
+  laureate_type        TEXT   OPTIONS(matches = 'Laureate Type'),
+  full_name            TEXT   OPTIONS(matches = 'Full Name'),
+  birth_date           TEXT   OPTIONS(matches = 'Birth Date'),
+  birth_city           TEXT   OPTIONS(matches = 'Birth City'),
+  birth_country        TEXT   OPTIONS(matches = 'Birth Country'),
+  gender               TEXT   OPTIONS(matches = 'Sex'),
+  organization_name    TEXT   OPTIONS(matches = 'Organization Name'),
+  organization_city    TEXT   OPTIONS(matches = 'Organization City'),
+  organization_country TEXT   OPTIONS(matches = 'Organization Country'),
+  death_date           DATE   OPTIONS(matches = 'Death Date'),
+  death_city           TEXT   OPTIONS(matches = 'Death City'),
+  death_country        TEXT   OPTIONS(matches = 'Death Country')
+) WITH (files = 'raw/archive.csv', plans = 'lock');

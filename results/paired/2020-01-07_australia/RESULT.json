@@ -1,0 +1,32 @@
+[
+  {
+    "week": "2020-01-07", "table": "temperature.csv",
+    "raw_files": ["tmax.009021.daily.csv", "tmax.018192.daily.csv", "tmax.023090.daily.csv", "tmax.040842.daily.csv", "tmax.066062.daily.csv", "tmax.070351.daily.csv", "tmax.086338.daily.csv", "tmin.009021.daily.csv", "tmin.018192.daily.csv", "tmin.023090.daily.csv", "tmin.040842.daily.csv", "tmin.066062.daily.csv", "tmin.070351.daily.csv", "tmin.086338.daily.csv"],
+    "raw_format": "csv",
+    "outcome": "IDENTICAL",
+    "rows_published": 528278, "rows_tdy": 528278,
+    "cells_compared": 2641390, "cells_exact": 2637925, "cells_close": 0, "cells_both_missing": 3465,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 7, "acceptances": 0, "attempts": 1,
+    "manual_sidecar": false, "sql_did_structural_work": true,
+    "tdy_features": ["matches (two header spellings on one column)", "provenance (_member)", "plans in the lock"],
+    "blockers": [],
+    "notes": "Each file names its station once, in a dateless first row. The fill-down of site_name is done in SQL by joining that row back on _member, and temp_type is read from _member: a target can declare neither fill_down nor source_name (both are sidecar-only). No sidecar written."
+  },
+  {
+    "week": "2020-01-07", "table": "rainfall.csv",
+    "raw_files": ["IDCJAC0009_009151_1800_Data.csv", "IDCJAC0009_023011_1800_Data.csv", "IDCJAC0009_040383_1800_Data.csv", "IDCJAC0009_040913_1800_Data.csv", "IDCJAC0009_066062_1800_Data.csv", "IDCJAC0009_070351_1800_Data.csv", "IDCJAC0009_086232_1800_Data.csv"],
+    "raw_format": "csv",
+    "outcome": "IDENTICAL",
+    "rows_published": 179273, "rows_tdy": 179273,
+    "cells_compared": 1972003, "cells_exact": 1833682, "cells_close": 0, "cells_both_missing": 138321,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 12, "acceptances": 0, "attempts": 1,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["matches", "plans in the lock"],
+    "blockers": [],
+    "notes": "City, lat, long and station name come from the 7-row lookup typed in the R script, reproduced as a VALUES list and LEFT JOINed on station_code (the code is in the file, so the file name was not needed)."
+  }
+]

@@ -1,0 +1,4 @@
+columns published ['country', 'country_name', 'type', 'level', '2016', '2017', '2018']
+columns tdy       ['country', 'country_name', 'type', 'level', '2016', '2017', '2018'] | same names and order: True
+rows published 185 rows tdy 185 keys only in published 0 keys only in tdy 0
+cells compared 925 exact 919 close(1e-9) 0 both missing 6 different 0

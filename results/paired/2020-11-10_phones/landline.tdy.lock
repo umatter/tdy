@@ -1,0 +1,173 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "landline"
+target_hash = "b3:f641f4adab417765f54b2500cae8951038e8724fe8bf6a9fb373dc340f5f4bdc"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:33:39Z"
+
+[[spec]]
+id = "b3:cdb131425c8f36805e58b26ddea6e9f329b89f70d4333125599ae48f49c7bb71"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`entity` <- "Entity"',
+    '`code` <- "Code"',
+    '`year` <- "Year"',
+    '`total_pop` <- "Total population (Gapminder, HYDE & UN)"',
+    '`continent` <- "Continent"',
+    '`gdp_per_cap` <- "GDP per capita, PPP (constant 2011 international $)"',
+    '`landline_subs` <- "Fixed telephone subscriptions (per 100 people)"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+encoding = "utf-8"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "entity"
+source = "Entity"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "code"
+source = "Code"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "year"
+source = "Year"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_pop"
+source = "Total population (Gapminder, HYDE & UN)"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "continent"
+source = "Continent"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "gdp_per_cap"
+source = "GDP per capita, PPP (constant 2011 international $)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "landline_subs"
+source = "Fixed telephone subscriptions (per 100 people)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/fixed-landline-telephone-subscriptions-vs-gdp-per-capita.csv"
+blake3 = "dee1d3300e53def25a4a15a921580f596e6741997560cc277117b58de42b4f42"
+bytes = 1722336
+spec = "b3:cdb131425c8f36805e58b26ddea6e9f329b89f70d4333125599ae48f49c7bb71"
+plan_check = "b3:824d1a6f293d647e51e39446ffe3922f54dcb869dafb29adc4059094af5c6ae7"

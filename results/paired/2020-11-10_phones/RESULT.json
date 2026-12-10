@@ -1,0 +1,36 @@
+[
+  {
+    "week": "2020-11-10", "table": "mobile.csv",
+    "raw_files": ["mobile-phone-subscriptions-vs-gdp-per-capita.csv"], "raw_format": "csv",
+    "outcome": "PARTIAL",
+    "rows_published": 6277, "rows_tdy": 6354,
+    "cells_compared": 31245, "cells_exact": 28448, "cells_close": 2, "cells_both_missing": 2757,
+    "cells_different": 38,
+    "differences": [
+      {"kind": "unresolved", "count": 38, "example": "continent, Cyprus 1990: published 'Asia' (countrycode, not on disk), tdy 'Europe' (the raw file's own Continent column)"},
+      {"kind": "unresolved", "count": 133, "example": "row set: 28 keys only in published (Syrian Arab Republic, which has no Continent in the raw file), 105 only in tdy (Kosovo, Timor, Micronesia (country), historical states: a raw Continent but none from countrycode)"}
+    ],
+    "targets": 1, "sql_lines": 11, "acceptances": 0, "attempts": 2,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["matches", "plans in the lock"],
+    "blockers": ["the continent column and the row filter come from the R package countrycode, which is not on disk", "matches cannot name a header cell that contains a comma (worked around with the sanitized spelling)"],
+    "notes": "On the 6249 shared keys the four columns the raw file supplies (code, total_pop, gdp_per_cap, mobile_subs) have 0 differing cells. continent and the entity filter are a substitute built from the raw file's own Continent column (North/South America recoded to Americas, Antarctica dropped), compared for information only. The 2 close cells: tdy returns the value of the raw text, the published one is one ULP off."
+  },
+  {
+    "week": "2020-11-10", "table": "landline.csv",
+    "raw_files": ["fixed-landline-telephone-subscriptions-vs-gdp-per-capita.csv"], "raw_format": "csv",
+    "outcome": "PARTIAL",
+    "rows_published": 6974, "rows_tdy": 7084,
+    "cells_compared": 34730, "cells_exact": 31531, "cells_close": 2, "cells_both_missing": 3166,
+    "cells_different": 31,
+    "differences": [
+      {"kind": "unresolved", "count": 31, "example": "continent, Cyprus 1990: published 'Asia' (countrycode, not on disk), tdy 'Europe' (the raw file's own Continent column)"},
+      {"kind": "unresolved", "count": 166, "example": "row set: 28 keys only in published (Syrian Arab Republic), 138 only in tdy (Channel Islands, Kosovo, Timor, Micronesia (country), historical states)"}
+    ],
+    "targets": 1, "sql_lines": 11, "acceptances": 0, "attempts": 2,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["matches", "plans in the lock"],
+    "blockers": ["the continent column and the row filter come from the R package countrycode, which is not on disk", "matches cannot name a header cell that contains a comma (worked around with the sanitized spelling)"],
+    "notes": "On the 6946 shared keys the four columns the raw file supplies (code, total_pop, gdp_per_cap, landline_subs) have 0 differing cells. continent and the entity filter are a substitute built from the raw file's own Continent column, compared for information only."
+  }
+]

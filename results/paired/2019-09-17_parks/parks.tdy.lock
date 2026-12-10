@@ -1,0 +1,182 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "parks"
+target_hash = "b3:3c74334976adcb3fb5e18969dd880a02f26d80ecbc93c7dc496690cab496a62c"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:33:30Z"
+
+[[spec]]
+id = "b3:6edf4687290031daa27f9ce9abc772b35a0df7b6004322c6e1be381f85931c45"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year_raw` <- "YearRaw"',
+    '`gnis_id` <- "Gnis Id"',
+    '`geometry` <- "Geometry"',
+    '`metadata` <- "Metadata"',
+    '`number_of_records` <- "Number of Records"',
+    '`parkname` <- "Parkname"',
+    '`region` <- "Region"',
+    '`state` <- "State"',
+    '`unit_code` <- "Unit Code"',
+    '`unit_name` <- "Unit Name"',
+    '`unit_type` <- "Unit Type"',
+    '`visitors` <- "Visitors"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+encoding = "utf-8"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "year_raw"
+source = "YearRaw"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "gnis_id"
+source = "Gnis Id"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "geometry"
+source = "Geometry"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "metadata"
+source = "Metadata"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "number_of_records"
+source = "Number of Records"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "parkname"
+source = "Parkname"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "region"
+source = "Region"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "state"
+source = "State"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "unit_code"
+source = "Unit Code"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "unit_name"
+source = "Unit Name"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "unit_type"
+source = "Unit Type"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "visitors"
+source = "Visitors"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/All National Parks Visitation 1904-2016.csv"
+blake3 = "d8fbac92dc51094dfd7c172d4eda8f0dc5682e3e9885c0068d1c91411b96107b"
+bytes = 9293263
+spec = "b3:6edf4687290031daa27f9ce9abc772b35a0df7b6004322c6e1be381f85931c45"
+plan_check = "b3:8c9545bfa213dbdb6f1b014814f9e4bec1cc9713c8823838e8d98dad2b2ae8e6"

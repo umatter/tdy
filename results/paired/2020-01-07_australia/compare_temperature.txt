@@ -1,0 +1,3 @@
+header equal (names and order): True
+rows published 528278 rows tdy 528278 | keys only in published 0 only in tdy 0 | duplicated keys: published 0 tdy 0
+cells compared 2641390 exact 2637925 close(1e-9) 0 both missing 3465 different 0

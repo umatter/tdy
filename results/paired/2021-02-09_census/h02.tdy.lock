@@ -1,0 +1,60 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 1
+target = "h02"
+target_hash = "b3:1e6b6654c0c9b4439c4edfea77517b189109f0e1b8b7b42ccbd273ad8f89139a"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:37:25Z"
+
+[[member]]
+path = "raw_h02/h02a.xlsx"
+blake3 = "5cee98215a6c08098be3a6d8cda3d809b6eca6e37aca0264d57f052b7b892bc6"
+bytes = 9232
+spec_digest = "b3:f8c53fc2cccd7df8748f43876bbda94d66caba2f1bcf8037e68dcbbfa61c642a"
+review = "`share` is read from the cells under 6 column(s) unpivoted into `quintile_col` — no column of the file is named `share`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw_h02/h02ar.xlsx"
+blake3 = "7364d671fa3406cdc90f32e0b0d4a1619d0a61c96edcd406c7068699e1fbcf10"
+bytes = 9784
+spec_digest = "b3:3b47281a8c554ee0ad28074faea84fc40be34417ba8608fd4d5fb8cb4afe70d1"
+review = "`share` is read from the cells under 6 column(s) unpivoted into `quintile_col` — no column of the file is named `share`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw_h02/h02b.xlsx"
+blake3 = "791f118fb66bc28f1892624558ad47e8edec903d3b42f9da84aa106db344540f"
+bytes = 10984
+spec_digest = "b3:d11ab6c82e4873ff999e2d3c4c78788ddfc86b4a8015ab014145695273e5a917"
+review = "`share` is read from the cells under 6 column(s) unpivoted into `quintile_col` — no column of the file is named `share`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw_h02/h02h.xlsx"
+blake3 = "2228a4b068f7fbf56fa44b468b332f5155239486186030cc2c9ecbb7cf4db0fc"
+bytes = 9619
+spec_digest = "b3:1336f0518c8c80d39c2f2dd6223bd9080c7fd640c4aac4447177a72eb73009f2"
+review = "`share` is read from the cells under 6 column(s) unpivoted into `quintile_col` — no column of the file is named `share`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw_h02/h02w.xlsx"
+blake3 = "b675bc148a1d2bd30df06ce64be2ba589a0559d0611b537e31c0a24b339b8382"
+bytes = 9958
+spec_digest = "b3:a8aa33a431a2524b1ddb9690d8727b9813b2494aa918166154c5a8ac5bed9baa"
+review = "`share` is read from the cells under 6 column(s) unpivoted into `quintile_col` — no column of the file is named `share`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw_h02/h02wnh.xlsx"
+blake3 = "f3f71fc541425025e025fe994c61b1e3ea2b35e34c6a60e139980e045bdd994f"
+bytes = 9734
+spec_digest = "b3:2ebfffb0770c31d61e2cfbfcf7174685892e8202794b19db569bea4b6dbbf4fd"
+review = "`share` is read from the cells under 6 column(s) unpivoted into `quintile_col` — no column of the file is named `share`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true

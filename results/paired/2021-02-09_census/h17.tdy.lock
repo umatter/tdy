@@ -1,0 +1,20 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 1
+target = "h17"
+target_hash = "b3:3386707398bd59c75a496ced4010d94c618310092d320eefd0f494ba425fdd96"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:38:29Z"
+
+[[member]]
+path = "raw_h17/h17.xlsx"
+blake3 = "45d4cf92e0bb99424107ae3d689c0bcd470f0e8d2a34d2265037ece40d60e71a"
+bytes = 38791
+spec_digest = "b3:e4557ebe2e20009e709f958e3df4f75ba294f43ab7172afde4575ce7cc58856a"
+review = "`percent` is read from the cells under 9 column(s) unpivoted into `bracket_col` — no column of the file is named `percent`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true

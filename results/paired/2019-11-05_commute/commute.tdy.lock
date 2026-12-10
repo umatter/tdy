@@ -1,0 +1,740 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "commute"
+target_hash = "b3:6384190aa3b790de360f59512375d10c3c87ecc16b11d60cd297e8a1aa2f2f72"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:33:24Z"
+
+[[spec]]
+id = "b3:9d0ab4dab1ae2ba241e5213aa3c4d04cc3fbecb99c4be523fef2449a0da8bf04"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`city` <- "City"',
+    '`n` <- "Number of workers who commuted by bicycle"',
+    '`percent` <- "Percentage of workers"',
+    '`moe` <- "Margin of \nerror (±)2"',
+    'notes under the table: the last 4 row(s) hold one cell each, and the first of them ("FOOTNOTES:") cannot be read as the column it sits in — they are not read',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Supplemental Table 1"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 5
+tail = 4
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "city"
+source = "City"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n"
+source = "Number of workers who commuted by bicycle"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "percent"
+source = "Percentage of workers"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "moe"
+source = """
+Margin of 
+error (±)2"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:3c790add4142709844a08c4862d7e0241cc26116ec98c3d42619659efc2c720a"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`city` <- "City"',
+    '`n` <- "Number of workers who commuted by bicycle"',
+    '`percent` <- "Percentage of workers"',
+    '`moe` <- "Margin of \nerror (±)2"',
+    'notes under the table: the last 4 row(s) hold one cell each, and the first of them ("FOOTNOTES:") cannot be read as the column it sits in — they are not read',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Supplemental Table 2"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 5
+tail = 4
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "city"
+source = "City"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n"
+source = "Number of workers who commuted by bicycle"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "percent"
+source = "Percentage of workers"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "moe"
+source = """
+Margin of 
+error (±)2"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:4b24906fc3ae7e26f4fd22d0dab81262c450a259f132b951e8277427f0d64ca3"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`city` <- "City"',
+    '`n` <- "Number of workers who commuted by bicycle"',
+    '`percent` <- "Percentage of workers"',
+    '`moe` <- "Margin of \nerror (±)2"',
+    'notes under the table: the last 4 row(s) hold one cell each, and the first of them ("FOOTNOTES:") cannot be read as the column it sits in — they are not read',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Supplemental Table 3"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 5
+tail = 4
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "city"
+source = "City"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n"
+source = "Number of workers who commuted by bicycle"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "percent"
+source = "Percentage of workers"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "moe"
+source = """
+Margin of 
+error (±)2"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:ff9e7b6ba98e3156d7f9e5686eea0ce08957c5ccb27ec2731a4f0eec846ef569"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`city` <- "City"',
+    '`n` <- "Number of workers who walked to work"',
+    '`percent` <- "Percentage of workers"',
+    '`moe` <- "Margin of \nerror (±)2"',
+    'notes under the table: the last 4 row(s) hold one cell each, and the first of them ("FOOTNOTES:") cannot be read as the column it sits in — they are not read',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Supplemental Table 4"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 5
+tail = 4
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "city"
+source = "City"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n"
+source = "Number of workers who walked to work"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "percent"
+source = "Percentage of workers"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "moe"
+source = """
+Margin of 
+error (±)2"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:2b9ba06ba9308d9d2068dab17db088ff741e78c0f7565d816adc9e1c7705132b"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`city` <- "City"',
+    '`n` <- "Number of workers who walked to work"',
+    '`percent` <- "Percentage of workers"',
+    '`moe` <- "Margin of \nerror (±)2"',
+    'notes under the table: the last 4 row(s) hold one cell each, and the first of them ("FOOTNOTES:") cannot be read as the column it sits in — they are not read',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Supplemental Table 5"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 5
+tail = 4
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "city"
+source = "City"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n"
+source = "Number of workers who walked to work"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "percent"
+source = "Percentage of workers"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "moe"
+source = """
+Margin of 
+error (±)2"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:6b6b627fbb0590c093eadacfff143b4aa3a7f7dc11e152bb428e4d1c20bdf8fd"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`city` <- "City"',
+    '`n` <- "Number of workers who walked to work"',
+    '`percent` <- "Percentage of workers"',
+    '`moe` <- "Margin of \nerror (±)2"',
+    'notes under the table: the last 4 row(s) hold one cell each, and the first of them ("FOOTNOTES:") cannot be read as the column it sits in — they are not read',
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Supplemental Table 6"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 5
+tail = 4
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "city"
+source = "City"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "n"
+source = "Number of workers who walked to work"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "percent"
+source = "Percentage of workers"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "moe"
+source = """
+Margin of 
+error (±)2"""
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/supplemental-table1.xlsx"
+blake3 = "8d0dae4f352d6356a9cb86d7ff0e66dac0da9373f622a9e8c6bdceb4b94cf011"
+bytes = 70955
+review = "`n`: this member's typical value (median 54) is 12.14× the pile's (median 655.5) — a different unit? Accept only if these really are the same unit as the other members'"
+accepted = true
+spec = "b3:9d0ab4dab1ae2ba241e5213aa3c4d04cc3fbecb99c4be523fef2449a0da8bf04"
+plan_check = "b3:1fb61585b71f3a5a4aa304741c1cc5688e3b9981fa495ec4ee9a83abba943f21"
+
+[[member]]
+path = "raw/supplemental-table2.xlsx"
+blake3 = "6f098650f5aa199765372be62ded15807b8a4fe8f313d700a71442c344e5b554"
+bytes = 19985
+spec = "b3:3c790add4142709844a08c4862d7e0241cc26116ec98c3d42619659efc2c720a"
+plan_check = "b3:a7529b776c66c6bc85e6a06e2ec6b24192c5a551fc2a5a3c71b0ac82a726467e"
+
+[[member]]
+path = "raw/supplemental-table3.xlsx"
+blake3 = "c0a2dfd554c101139dd33d98410d54da5c650601e1f0d6751b7056c0568604e0"
+bytes = 17299
+spec = "b3:4b24906fc3ae7e26f4fd22d0dab81262c450a259f132b951e8277427f0d64ca3"
+plan_check = "b3:9d6c206b546d8d9181e26581b11371b9e134d15e20560fac8a2fc146367d301e"
+
+[[member]]
+path = "raw/supplemental-table4.xlsx"
+blake3 = "bb50c816af66fb177aa2db6172a1d712b3dc12c4efda3103539a327e31ec6b74"
+bytes = 69967
+spec = "b3:ff9e7b6ba98e3156d7f9e5686eea0ce08957c5ccb27ec2731a4f0eec846ef569"
+plan_check = "b3:f05651f1bdff5a09aad4b7c4162d1bca6d24cffcbe0c93bb3fe1c52efd42f0c0"
+
+[[member]]
+path = "raw/supplemental-table5.xlsx"
+blake3 = "14f4c4e93efd7c7c2cc5d4d146bae5b7a33dab0c3dca9166d423ee6c7e9def3a"
+bytes = 20047
+spec = "b3:2b9ba06ba9308d9d2068dab17db088ff741e78c0f7565d816adc9e1c7705132b"
+plan_check = "b3:433ff033b7897e8b9510aa2e3b17ca50e05c6cf4156d4684227c319330b953fd"
+
+[[member]]
+path = "raw/supplemental-table6.xlsx"
+blake3 = "225f807f00b10440f6ee7dfb3fed146f68a78c77fa714695278a3e6cd3f9554a"
+bytes = 17299
+spec = "b3:6b6b627fbb0590c093eadacfff143b4aa3a7f7dc11e152bb428e4d1c20bdf8fd"
+plan_check = "b3:1bc572e497c90c5d6d62df58b163bab5df9bc67b43fd12b520d458f91369884d"

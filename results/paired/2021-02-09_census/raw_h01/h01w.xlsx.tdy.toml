@@ -1,0 +1,96 @@
+spec_version = 1
+
+[source]
+path = "h01w.xlsx"
+blake3 = "467f6682f5c177e0cd9d2bbd854f1baaf4bbf3f4a157e464a3a374513c2fa780"
+bytes = 13137
+
+[provenance]
+method = "manual"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:37:10Z"
+
+[spec.extraction]
+format = "excel"
+sheet_name = "h01w"
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 3
+tail = 2
+
+[[spec.transforms]]
+op = "drop_rows_matching"
+pattern = '^Year\tNumber \(thousands\)\tUpper limit of each fifth \(dollars\)\t\t\t\tLower limit\nof top 5\npercent\n\(dollars\)$'
+
+[[spec.transforms]]
+op = "drop_rows_matching"
+pattern = '^\t\tLowest\tSecond\tThird\tFourth\t$'
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = [
+    "col_1",
+    "col_2",
+]
+value_columns = [
+    "col_3",
+    "col_4",
+    "col_5",
+    "col_6",
+    "col_7",
+]
+variable_name = "quintile_col"
+value_name = "dollars"
+
+[[spec.columns]]
+name = "year"
+source = "col_1"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "number"
+source = "col_2"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[[spec.columns]]
+name = "income_quintile"
+source = "quintile_col"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns.parse.replace]]
+from = "col_3"
+to = "Lowest"
+
+[[spec.columns.parse.replace]]
+from = "col_4"
+to = "Second"
+
+[[spec.columns.parse.replace]]
+from = "col_5"
+to = "Third"
+
+[[spec.columns.parse.replace]]
+from = "col_6"
+to = "Fourth"
+
+[[spec.columns.parse.replace]]
+from = "col_7"
+to = "Lower limit of top 5 percent (dollars)"
+
+[[spec.columns]]
+name = "income_dollars"
+source = "dollars"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"

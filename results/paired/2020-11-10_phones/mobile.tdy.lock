@@ -1,0 +1,173 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "mobile"
+target_hash = "b3:d534a71a778c100274da4e70a1854c56596d4c27361bbcf92488f67715e0ce7a"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:33:39Z"
+
+[[spec]]
+id = "b3:d32476f4d195d617401a094f705774d239c11aa935803f52570d8a034dd86550"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`entity` <- "Entity"',
+    '`code` <- "Code"',
+    '`year` <- "Year"',
+    '`total_pop` <- "Total population (Gapminder)"',
+    '`continent` <- "Continent"',
+    '`gdp_per_cap` <- "GDP per capita, PPP (constant 2011 international $)"',
+    '`mobile_subs` <- "Mobile cellular subscriptions (per 100 people)"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+encoding = "utf-8"
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "entity"
+source = "Entity"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "code"
+source = "Code"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "year"
+source = "Year"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "total_pop"
+source = "Total population (Gapminder)"
+nullable = true
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "continent"
+source = "Continent"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "gdp_per_cap"
+source = "GDP per capita, PPP (constant 2011 international $)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "mobile_subs"
+source = "Mobile cellular subscriptions (per 100 people)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/mobile-phone-subscriptions-vs-gdp-per-capita.csv"
+blake3 = "47198afb699e2903ec7809b00d40f6d29b30137b26f785e286297518a4fc92d0"
+bytes = 907065
+spec = "b3:d32476f4d195d617401a094f705774d239c11aa935803f52570d8a034dd86550"
+plan_check = "b3:5d2e0f15373164d7287b5e0a777596d4031cfc2df07b09553f0a4953c5d2ecd9"

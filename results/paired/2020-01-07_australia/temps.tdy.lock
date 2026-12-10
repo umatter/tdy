@@ -1,0 +1,292 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "temps"
+target_hash = "b3:bf7c50bf8ab9d74e8fa14944706235555157919e23fba0882b5a907793bda6bd"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:36:22Z"
+
+[[spec]]
+id = "b3:698a21a3cbcaffbc552afa00b5684786a29ef4be3fb4d193c1835b377b02ed7e"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`date` <- "date"',
+    '`temperature` <- "maximum temperature (degC)"',
+    '`site_number` <- "site number"',
+    '`site_name` <- "site name"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "date"
+source = "date"
+nullable = true
+
+[spec.columns.dtype]
+type = "date"
+format = "%Y-%m-%d"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "temperature"
+source = "maximum temperature (degC)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "site_number"
+source = "site number"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "site_name"
+source = "site name"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec]]
+id = "b3:76e709100ffa70b6fb6bc7ba94c758d8c11bddf43af3273244e1393798044624"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`date` <- "date"',
+    '`temperature` <- "minimum temperature (degC)"',
+    '`site_number` <- "site number"',
+    '`site_name` <- "site name"',
+]
+
+[spec.extraction]
+format = "delimited"
+delimiter = ","
+quote = '"'
+ragged = "pad_nulls"
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.columns]]
+name = "date"
+source = "date"
+nullable = true
+
+[spec.columns.dtype]
+type = "date"
+format = "%Y-%m-%d"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "temperature"
+source = "minimum temperature (degC)"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "site_number"
+source = "site number"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "site_name"
+source = "site name"
+nullable = true
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[member]]
+path = "raw/tmax.009021.daily.csv"
+blake3 = "7291db9520aa35c1032f43031c22fe7732e3bed42b1da26e4140b6a37508365e"
+bytes = 759336
+spec = "b3:698a21a3cbcaffbc552afa00b5684786a29ef4be3fb4d193c1835b377b02ed7e"
+plan_check = "b3:7a98aa41e77ccc75d17c4d6a8a5f7163c037c3a8363b3fb3f145127e62ea9571"
+
+[[member]]
+path = "raw/tmax.018192.daily.csv"
+blake3 = "a5bdda67fedbf99db21ecfdc3591f31f2501780a6892bd823af9f73730c174f7"
+bytes = 758333
+spec = "b3:698a21a3cbcaffbc552afa00b5684786a29ef4be3fb4d193c1835b377b02ed7e"
+plan_check = "b3:949d702f6c41ebe9b340d0202fb94db705454ecab021394a108e77c73d5644cf"
+
+[[member]]
+path = "raw/tmax.023090.daily.csv"
+blake3 = "aca1a8af9774670909037774237ddbb5c62e35a682a661effe26b1de02db3a89"
+bytes = 759073
+spec = "b3:698a21a3cbcaffbc552afa00b5684786a29ef4be3fb4d193c1835b377b02ed7e"
+plan_check = "b3:fad43fd1a1919858751fa5a85dd1344ea3740a22c5009f27a6a92de7e978d7a2"
+
+[[member]]
+path = "raw/tmax.040842.daily.csv"
+blake3 = "0fa722f97cdf21685d4b0f9473ecf796201b3fe7fbcb6b522bd58fb2892cc27d"
+bytes = 485688
+spec = "b3:698a21a3cbcaffbc552afa00b5684786a29ef4be3fb4d193c1835b377b02ed7e"
+plan_check = "b3:c1557e3f2e1df91f870ede7bda905c3ef6c795455577e1125fde134936787be3"
+
+[[member]]
+path = "raw/tmax.066062.daily.csv"
+blake3 = "e37c13952df25b57ee23ee86a69b587bda9e2fa3948fae5f40ede2e4328508b1"
+bytes = 759267
+spec = "b3:698a21a3cbcaffbc552afa00b5684786a29ef4be3fb4d193c1835b377b02ed7e"
+plan_check = "b3:98a564570c1069d57c96849aa68774a587fc6e97581e701f9f3a49b916c3caf4"
+
+[[member]]
+path = "raw/tmax.070351.daily.csv"
+blake3 = "6f5494f017e0137696f53ad574bb22e7d61bd84699d8857c13a49f49d2980374"
+bytes = 730494
+spec = "b3:698a21a3cbcaffbc552afa00b5684786a29ef4be3fb4d193c1835b377b02ed7e"
+plan_check = "b3:defcf8e633337f9e84c924bfd25cb7f1826eb7c576ca4734ab87ee8bce2e2eee"
+
+[[member]]
+path = "raw/tmax.086338.daily.csv"
+blake3 = "667712e0ae1b3aab2750afc02aa8a999f5b914be6d0b416c625e8275b0327f2a"
+bytes = 759137
+spec = "b3:698a21a3cbcaffbc552afa00b5684786a29ef4be3fb4d193c1835b377b02ed7e"
+plan_check = "b3:31bb1b3a716537fc315346bb2f42cdfbba5af1501782fc885d79f9729688a2a8"
+
+[[member]]
+path = "raw/tmin.009021.daily.csv"
+blake3 = "f88eb63f12c964e44705b7ddbbd920b89932e262d6e384c941183f013d99e03e"
+bytes = 742957
+spec = "b3:76e709100ffa70b6fb6bc7ba94c758d8c11bddf43af3273244e1393798044624"
+plan_check = "b3:e70e669bb33aead4482ecbe1bd29cd30d6c0c3a3e9422892cf229f04f9b6c22e"
+
+[[member]]
+path = "raw/tmin.018192.daily.csv"
+blake3 = "590099400d215125aaabbb7ef324fae6802426a7daf686a188f474e0f5d10112"
+bytes = 741123
+spec = "b3:76e709100ffa70b6fb6bc7ba94c758d8c11bddf43af3273244e1393798044624"
+plan_check = "b3:80991b4ad0cca31fc9715ee26f91048a36e78df71e5d71182d096c91fc296f46"
+
+[[member]]
+path = "raw/tmin.023090.daily.csv"
+blake3 = "943ff81a611734e661b38f30a32f0ae412410582e3c7c6fdfb6c19a08d8b1fd2"
+bytes = 744365
+spec = "b3:76e709100ffa70b6fb6bc7ba94c758d8c11bddf43af3273244e1393798044624"
+plan_check = "b3:0df2535c4cd3b3041ca46e41b278416e60497c4633de8053d46d69817a7dab00"
+
+[[member]]
+path = "raw/tmin.040842.daily.csv"
+blake3 = "c1191e356166ee7c29e26c8aeb86652b693e1df1e0135e1634c8b06e1710d70f"
+bytes = 481179
+spec = "b3:76e709100ffa70b6fb6bc7ba94c758d8c11bddf43af3273244e1393798044624"
+plan_check = "b3:f7b2dd40d2fc68deda6af3d330c36f48d491c62ecc333dd68912dbb8c3c621b7"
+
+[[member]]
+path = "raw/tmin.066062.daily.csv"
+blake3 = "e95affe1ad675fd78f3f8eefd179992217a40588f5d666a545ad5ae0a4d3ded8"
+bytes = 750600
+spec = "b3:76e709100ffa70b6fb6bc7ba94c758d8c11bddf43af3273244e1393798044624"
+plan_check = "b3:94b9d09ca4e99a7c7c6f01e7e4c0b48fce178ea7083a973f3a2d9142cb9181ef"
+
+[[member]]
+path = "raw/tmin.070351.daily.csv"
+blake3 = "78d445a95d1c3bc928848729cdf05bab5380c6ab6926626bb73bab0b61cdd262"
+bytes = 713573
+spec = "b3:76e709100ffa70b6fb6bc7ba94c758d8c11bddf43af3273244e1393798044624"
+plan_check = "b3:3d244d4c82529b785cd58bb76c304d2194000d2d75ce6361de1b77ad94e6e9a2"
+
+[[member]]
+path = "raw/tmin.086338.daily.csv"
+blake3 = "7173068ee7a340a4dba3e2ba8d95719ee0e2585e715d236e9906ecf1c1bbead1"
+bytes = 742333
+spec = "b3:76e709100ffa70b6fb6bc7ba94c758d8c11bddf43af3273244e1393798044624"
+plan_check = "b3:c4c9cde65255ce0ba9a7ce04547339b0b0b9ba45ec6bcb099f7f21503eeea49b"

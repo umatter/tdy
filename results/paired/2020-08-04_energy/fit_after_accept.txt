@@ -1,0 +1,176 @@
+electricity: 13 file(s) match, 4 declared column(s)
+
+  raw/table_A/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_B/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_C/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_D/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_E/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_F/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_G/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_H/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_I/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_J/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_K/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_L/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 9 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+  raw/table_M/Electricity_generation_statistics_2019.xlsx accepted  (hand-written spec)  type<-"col_1"  country<-"country"  year<-"year"  gwh<-the cells of 3 columns
+      note: the split found a block at lines 45–60 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 79–94 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 113–128 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 147–162 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 181–196 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 215–230 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 249–264 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 283–298 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 317–332 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 351–366 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 385–400 whose header reads like data (a number over a numeric column); this file is read whole
+      note: the split found a block at lines 419–434 whose header reads like data (a number over a numeric column); this file is read whole
+
+13 of 13 file(s) fit `electricity`.
+wrote electricity.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('electricity.tdy.sql')"

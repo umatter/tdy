@@ -1,0 +1,230 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "race_wealth"
+target_hash = "b3:0c042acb57fd80f80090d1eccb694746ae3bf62751a2cfe646530a8e86ef590d"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:39:34Z"
+
+[[spec]]
+id = "b3:4760dd2bc7fb31b91e3c267c381efc85e02b41ea31bda95ce9c0b46b70d6ebf4"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "col_1"',
+    """`race` and `wealth_family`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 4 column(s) unpivoted: "Non-White", "White", "Black", "Hispanic"""",
+    "table 1 of 2 in this file, split at blank rows",
+    "a run of 3 line(s) at lines 31–33 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Wealth By Race"
+range = "A1:E14"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["col_1"]
+value_columns = [
+    "Non-White",
+    "White",
+    "Black",
+    "Hispanic",
+]
+variable_name = "race"
+value_name = "wealth_family"
+
+[[spec.columns]]
+name = "year"
+source = "col_1"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "race"
+source = "race"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "wealth_family"
+source = "wealth_family"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec]]
+id = "b3:0677a56221afd93b326caafd7e57937bd58d452dfb246dffe56da267a45c7417"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`year` <- "col_1"',
+    """`race` and `wealth_family`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 4 column(s) unpivoted: "Non-White", "White", "Black", "Hispanic"""",
+    "table 2 of 2 in this file, split at blank rows",
+    "a run of 3 line(s) at lines 31–33 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Wealth By Race"
+range = "A16:E29"
+region_ordinal = 2
+
+[[spec.transforms]]
+op = "skip_rows"
+head = 1
+tail = 0
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["col_1"]
+value_columns = [
+    "Non-White",
+    "White",
+    "Black",
+    "Hispanic",
+]
+variable_name = "race"
+value_name = "wealth_family"
+
+[[spec.columns]]
+name = "year"
+source = "col_1"
+nullable = false
+
+[spec.columns.dtype]
+type = "int64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[spec.columns]]
+name = "race"
+source = "race"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "wealth_family"
+source = "wealth_family"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw_urban/WealthbyRace/WealthbyRace.xlsx"
+region = 1
+blake3 = "bd3e273116950e7c997ffe9dd767779eb8d44edf352bf84f72cff5be2ba5ac30"
+bytes = 57703
+review = "table 1 of 2 in this file, split at blank rows — accept only if it is the same kind of table as the others; a run of 3 line(s) at lines 31–33 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:4760dd2bc7fb31b91e3c267c381efc85e02b41ea31bda95ce9c0b46b70d6ebf4"
+plan_check = "b3:6ca10a51c9643e7237492bbd26b62ba86dbe0b866d9ed42ac8e6cd5ffbc1befe"
+
+[[member]]
+path = "raw_urban/WealthbyRace/WealthbyRace.xlsx"
+region = 2
+blake3 = "bd3e273116950e7c997ffe9dd767779eb8d44edf352bf84f72cff5be2ba5ac30"
+bytes = 57703
+review = "table 2 of 2 in this file, split at blank rows — accept only if it is the same kind of table as the others; a run of 3 line(s) at lines 31–33 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:0677a56221afd93b326caafd7e57937bd58d452dfb246dffe56da267a45c7417"
+plan_check = "b3:455099588bab4824f8f2dce07465a651d8fbf5290a19a0d83e60eb9cdc0caaad"

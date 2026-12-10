@@ -1,0 +1,7 @@
+columns equal (names and order): True
+rows published 3643 rows tdy 3643 keys only in published 0 only in tdy 0
+cells compared 14572 exact 14572 close(1e-9) 0 both missing 0 different 0
+   name {'exact': 3643}
+   category {'exact': 3643}
+   ingredient {'exact': 3643}
+   measure {'exact': 3643}

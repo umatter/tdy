@@ -1,0 +1,60 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 1
+target = "employed"
+target_hash = "b3:e914bb8f3c4cf4108bf6a4e60f85c048d1b4e37050716693070bdbd593d08eeb"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:35:27Z"
+
+[[member]]
+path = "raw/bls-2015.xlsx"
+blake3 = "ebf604205e2bf79a26ed59b1556148ba29593e7a2548744e34b5e5a6f740e647"
+bytes = 20472
+spec_digest = "b3:bff7447ae94eb1799dbc7651d7cb285d921ba4322e99ee470d641303cd926faf"
+review = "`employ_n` is read from the cells under 11 column(s) unpivoted into `occupation` — no column of the file is named `employ_n`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/bls-2016.xlsx"
+blake3 = "fbecf9437c6dbf6f5f2fe0893f1e166ce5dadb48f47e54e37bd73d8b1794a8ab"
+bytes = 20413
+spec_digest = "b3:dc897335f2daeb37bddb3ca4317681c2fbb88d28f7416c0635d4864e4ad80c27"
+review = "`employ_n` is read from the cells under 11 column(s) unpivoted into `occupation` — no column of the file is named `employ_n`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/bls-2017.xlsx"
+blake3 = "308d2fc45148bfb1f4bb31eca859775bc904d31accf21750328f6cca9f53d002"
+bytes = 20939
+spec_digest = "b3:13125c713788a967e58f2d3ec67c572974bc89ba11cc9e049bde6845b8f919cd"
+review = "`employ_n` is read from the cells under 11 column(s) unpivoted into `occupation` — no column of the file is named `employ_n`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/bls-2018.xlsx"
+blake3 = "de30c5c39670b99833aaafa9e4debd7d9b19173545085a5442821ef0bbf45c09"
+bytes = 21133
+spec_digest = "b3:5f72ddc68d8a26cd5b65b874481fafda91a3776821fcc0b44eaa78cf5583f0b6"
+review = "`employ_n` is read from the cells under 11 column(s) unpivoted into `occupation` — no column of the file is named `employ_n`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/bls-2019.xlsx"
+blake3 = "486e1f7934be1044acb9c70a236e94668b454523e23fe91ef799a259e111e8f4"
+bytes = 19679
+spec_digest = "b3:ac95de294bf2a1ec8d07b723ce0edf5b793a4d38532632cb0b17573cb406e970"
+review = "`employ_n` is read from the cells under 11 column(s) unpivoted into `occupation` — no column of the file is named `employ_n`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true
+
+[[member]]
+path = "raw/bls-2020.xlsx"
+blake3 = "cf0f30cb9911e71011f16de905e972c1d7c8d8db2621fcb4578d70bed3eb84c0"
+bytes = 19131
+spec_digest = "b3:36e0cdb33f5960e57593ed59775cd8b41d4f5cc190aead48465cb52ed594436c"
+review = "`employ_n` is read from the cells under 11 column(s) unpivoted into `occupation` — no column of the file is named `employ_n`, so what those cells are is asserted by whoever wrote the spec"
+accepted = true

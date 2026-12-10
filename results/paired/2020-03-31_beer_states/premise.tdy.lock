@@ -1,0 +1,108 @@
+# Written by `tdy fit`. Reviewed in git, never hand-edited.
+# Membership is recorded here rather than expanded from the target's globs at
+# query time, so the same query over the same files gives the same answer and a
+# new export is drift rather than a silently different number.
+# On a merge conflict, do not hand-merge: this file is derived state, and
+# `tdy fit <TARGET>` regenerates it from the declaration and the files on disk.
+
+lock_version = 2
+target = "premise"
+target_hash = "b3:b1d62280d6ba69e2b2825e7133b14907a739ffdff342eede12c8d4889f71b041"
+tool_version = "0.5.0"
+created_at = "2026-12-10T10:15:45Z"
+
+[[spec]]
+id = "b3:5cac9f17634b693f248e369d593ad4457a6a8eaff26e3afb40378f31776dfb1b"
+method = "heuristic"
+tool_version = "0.5.0"
+notes = [
+    '`state` <- "STATE"',
+    """`year` and `barrels`: read from a wide layout, as the target declares (from = 'header' / 'cells') — 12 column(s) unpivoted: "2008", "2009", "2010", "2011", "2012", "2013", "2014", "2015**", "2016**", "2017**", "2018**", "2019**"""",
+    "one proper block in this file, split at blank rows (lines 8–60)",
+    "a run of 6 line(s) at lines 1–6 was not read",
+    "a run of 1 line(s) at lines 62–62 was not read",
+    "a run of 2 line(s) at lines 64–65 was not read",
+    "a run of 3 line(s) at lines 67–69 was not read",
+]
+
+[spec.extraction]
+format = "excel"
+sheet_name = "Tax Determined (Premise Use)"
+range = "A8:M60"
+region_ordinal = 1
+
+[[spec.transforms]]
+op = "promote_header"
+rows = 1
+join = " "
+
+[[spec.transforms]]
+op = "unpivot"
+id_columns = ["STATE"]
+value_columns = [
+    "2008",
+    "2009",
+    "2010",
+    "2011",
+    "2012",
+    "2013",
+    "2014",
+    "2015**",
+    "2016**",
+    "2017**",
+    "2018**",
+    "2019**",
+]
+variable_name = "year"
+value_name = "barrels"
+
+[[spec.columns]]
+name = "state"
+source = "STATE"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "year"
+source = "year"
+nullable = false
+
+[spec.columns.dtype]
+type = "utf8"
+
+[[spec.columns]]
+name = "barrels"
+source = "barrels"
+nullable = true
+
+[spec.columns.dtype]
+type = "float64"
+
+[spec.columns.parse]
+na_values = [
+    "",
+    "na",
+    "n/a",
+    "null",
+    "none",
+    "nil",
+    "-",
+    "–",
+    "—",
+    "#n/a",
+    "#na",
+    "nan",
+    "k.a.",
+    "keine",
+]
+
+[[member]]
+path = "raw/ttb_brewery_state_2008-2019.xlsx"
+blake3 = "414064e21793907f3e573b57156bc032a026d7258c4396a337be1f04a4dff524"
+bytes = 98803
+review = "a run of 1 line(s) at lines 62–62 was not read; a run of 3 line(s) at lines 67–69 was not read — accept only if those lines are not part of this dataset"
+accepted = true
+spec = "b3:5cac9f17634b693f248e369d593ad4457a6a8eaff26e3afb40378f31776dfb1b"
+plan_check = "b3:35eeddc20a78b0a499a03611c1e62863060531bf80ac7197798bf5a8d84e5227"

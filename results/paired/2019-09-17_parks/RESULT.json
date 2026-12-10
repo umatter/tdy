@@ -1,0 +1,36 @@
+[
+  {
+    "week": "2019-09-17", "table": "national_parks.csv",
+    "raw_files": ["All National Parks Visitation 1904-2016.csv"], "raw_format": "csv",
+    "outcome": "IDENTICAL",
+    "rows_published": 21560, "rows_tdy": 21560,
+    "cells_compared": 258720, "cells_exact": 253786, "cells_close": 0, "cells_both_missing": 4934,
+    "cells_different": 0,
+    "differences": [],
+    "targets": 1, "sql_lines": 3, "acceptances": 0, "attempts": 1,
+    "manual_sidecar": false, "sql_did_structural_work": false,
+    "tdy_features": ["matches", "plans in the lock"],
+    "blockers": [],
+    "notes": "Published file differs from what parks.R as committed would write (published has `year` = raw YearRaw incl. 386 'Total' rows, no `date`/`year_raw`); target written against the published table. SQL only projects and renames year_raw -> year."
+  },
+  {
+    "week": "2019-09-17", "table": "state_pop.csv",
+    "raw_files": [], "raw_format": "html",
+    "outcome": "OUT_OF_SCOPE",
+    "rows_published": null, "rows_tdy": null,
+    "cells_compared": 0, "cells_exact": 0, "cells_close": 0, "cells_both_missing": 0, "cells_different": 0,
+    "differences": [], "targets": 0, "sql_lines": 0, "acceptances": 0, "attempts": 0,
+    "manual_sidecar": false, "sql_did_structural_work": false, "tdy_features": [],
+    "blockers": ["raw source is a scraped Wikipedia HTML table, not on disk"], "notes": ""
+  },
+  {
+    "week": "2019-09-17", "table": "gas_price.csv",
+    "raw_files": [], "raw_format": "html",
+    "outcome": "OUT_OF_SCOPE",
+    "rows_published": null, "rows_tdy": null,
+    "cells_compared": 0, "cells_exact": 0, "cells_close": 0, "cells_both_missing": 0, "cells_different": 0,
+    "differences": [], "targets": 0, "sql_lines": 0, "acceptances": 0, "attempts": 0,
+    "manual_sidecar": false, "sql_did_structural_work": false, "tdy_features": [],
+    "blockers": ["raw source is a scraped energy.gov HTML table, not on disk"], "notes": ""
+  }
+]
