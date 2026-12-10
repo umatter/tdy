@@ -840,6 +840,7 @@ fn shown_notes(m: &MemberReport) -> impl Iterator<Item = &String> {
                 || n.starts_with(crate::fit::ONE_CELL_ROWS_READ)
                 || n.starts_with(crate::sniff::ENCODING_GUESSED)
                 || n.as_str() == crate::sniff::SUMMARY_ROW_DROPPED
+                || crate::sniff::is_skipped_leading_note(n)
                 || n.starts_with(crate::magnitude::UNCHECKED_PREFIX)
         })
 }

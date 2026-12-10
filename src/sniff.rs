@@ -128,6 +128,16 @@ pub fn sniff(path: &Path, sample: &FileSample, limits: Limits) -> Result<SniffRe
 /// The note for a trailing summary row (`Total`) the frame cuts.
 pub const SUMMARY_ROW_DROPPED: &str = "dropped a trailing summary row";
 
+/// Is this the frame's note that rows above the header are not read
+/// ("skipped 5 leading row(s) before the header", "skipped 3 leading
+/// non-tabular row(s)")? `fit` carries it and the pile report shows it: a
+/// title block is usually only that, but a label row cut with it ("Current
+/// Dollars" above the first of several stacked tables) is information the
+/// reading no longer has.
+pub fn is_skipped_leading_note(n: &str) -> bool {
+    n.starts_with("skipped ") && n.contains(" leading ")
+}
+
 pub const ENCODING_GUESSED: &str = "encoding guessed: ";
 
 /// Is `label` a legacy multi-byte encoding — one under which a byte that is

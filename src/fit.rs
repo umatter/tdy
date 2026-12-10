@@ -606,7 +606,7 @@ pub fn propose(path: &Path, target: &Target, limits: Limits) -> Result<Vec<Propo
             };
             let addressable = header.get(i).cloned().unwrap_or_else(|| name.clone());
             if type_for(
-                &Want { column: &tc.name, source: &addressable, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values },
+                &Want { column: &tc.name, source: &addressable, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values, keep_ws: tc.keep_whitespace },
                 &values,
                 target.date_order,
                 target.decimal_separator,
@@ -2176,11 +2176,20 @@ fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Opt
         wide: bool,
         interior: usize,
         header: Vec<String>,
+        /// The plan reads a column untrimmed (`keep_whitespace`), so a cell
+        /// of only whitespace may be a value: such a row is not counted as
+        /// holding one cell. Which column it is in is not asked — erring
+        /// towards saying nothing about rows the plan may read in full.
+        keep_ws: bool,
     }
     impl Run {
         fn see(&mut self, row: &[String]) {
             self.wide |= row.len() >= 2;
-            let mut filled = row.iter().enumerate().filter(|(_, c)| !c.trim().is_empty());
+            let keep_ws = self.keep_ws;
+            let mut filled = row
+                .iter()
+                .enumerate()
+                .filter(|(_, c)| if keep_ws { !c.is_empty() } else { !c.trim().is_empty() });
             match (filled.next(), filled.next()) {
                 (Some((at, only)), None) => {
                     self.len += 1;
@@ -2219,6 +2228,7 @@ fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Opt
         wide: false,
         interior: 0,
         header: Vec::new(),
+        keep_ws: draft.columns.iter().any(|c| c.parse.keep_whitespace),
     };
     let framing = crate::profile::framing_of(draft);
     if crate::stream::enabled() && crate::stream::can_stream(&framing) {
@@ -2272,6 +2282,7 @@ fn fit_one_frame(
             n.starts_with(sniff::DROPPED_NOTE)
                 || n.starts_with(sniff::ENCODING_GUESSED)
                 || n.as_str() == sniff::SUMMARY_ROW_DROPPED
+                || sniff::is_skipped_leading_note(n)
         })
         .cloned()
         .collect();
@@ -2417,7 +2428,7 @@ fn fit_one_frame(
         };
 
         match type_for(
-            &Want { column: &tc.name, source: &source, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values },
+            &Want { column: &tc.name, source: &source, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values, keep_ws: tc.keep_whitespace },
             &values,
             target.date_order,
             target.decimal_separator,
@@ -2662,7 +2673,7 @@ fn cell_type(
     target: &Target,
 ) -> Result<(DType, ValueParsing, Option<String>), Gap> {
     type_for(
-        &Want { column: &tc.name, source: cell, dtype: &tc.dtype, nullable: false, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values },
+        &Want { column: &tc.name, source: cell, dtype: &tc.dtype, nullable: false, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values, keep_ws: tc.keep_whitespace },
         &[cell],
         target.date_order,
         target.decimal_separator,
@@ -2753,7 +2764,7 @@ fn plan_wide(target: &Target, probe: &Probe) -> Option<Result<WidePlan, Vec<Gap>
     // The keys, typed together: one format for every header cell.
     let cells: Vec<&str> = keys.iter().map(|(_, h)| h.trim()).collect();
     let (key_dtype, key_parse, key_note) = match type_for(
-        &Want { column: &key.name, source: "the header", dtype: &key.dtype, nullable: false, round: key.round, year_pivot: key.year_pivot, epoch: key.epoch, na: &[] },
+        &Want { column: &key.name, source: "the header", dtype: &key.dtype, nullable: false, round: key.round, year_pivot: key.year_pivot, epoch: key.epoch, na: &[], keep_ws: false },
         &cells,
         target.date_order,
         target.decimal_separator,
@@ -2794,7 +2805,7 @@ fn plan_wide(target: &Target, probe: &Probe) -> Option<Result<WidePlan, Vec<Gap>
     };
     let want_value = |source: &'_ str, values: &[&str]| {
         type_for(
-            &Want { column: &value.name, source, dtype: &value.dtype, nullable: value.nullable, round: value.round, year_pivot: value.year_pivot, epoch: None, na: &value.na_values },
+            &Want { column: &value.name, source, dtype: &value.dtype, nullable: value.nullable, round: value.round, year_pivot: value.year_pivot, epoch: None, na: &value.na_values, keep_ws: value.keep_whitespace },
             values,
             target.date_order,
             target.decimal_separator,
@@ -3094,6 +3105,8 @@ struct Want<'a> {
     epoch: Option<EpochUnit>,
     /// The target's declared missing-value tokens for the column.
     na: &'a [String],
+    /// The target declares `whitespace = 'keep'` for the column.
+    keep_ws: bool,
 }
 
 /// The two-digit-year date formats, tried only under a declared `year_pivot`:
@@ -3161,6 +3174,7 @@ fn type_for(
             year_pivot: req.year_pivot,
             epoch: req.epoch,
             na: &na,
+            keep_ws: req.keep_ws,
         };
         type_one(&with, values, date_order, decimal_separator).is_ok()
     };
@@ -3184,7 +3198,7 @@ fn type_one(
     date_order: Option<DateOrder>,
     decimal_separator: Option<char>,
 ) -> Result<(DType, ValueParsing, Option<String>), Gap> {
-    let Want { column, source, dtype: want, nullable, round, year_pivot, epoch, na: declared_na } = *req;
+    let Want { column, source, dtype: want, nullable, round, year_pivot, epoch, na: declared_na, keep_ws } = *req;
     let untypable = |why: String| Gap::Untypable {
         column: column.to_string(),
         source: source.to_string(),
@@ -3207,6 +3221,7 @@ fn type_one(
     } else {
         ValueParsing { na_values: na(), ..ValueParsing::default() }
     };
+    base.keep_whitespace = keep_ws && matches!(want, ArrowType::Utf8);
     for token in declared_na {
         if !base.na_values.iter().any(|n| n.eq_ignore_ascii_case(token)) {
             base.na_values.push(token.clone());

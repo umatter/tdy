@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1141 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1144 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -351,12 +351,19 @@ not valid UTF-8 (one `stream::valid_utf8` pass). A hand-written sidecar with `en
 still guessed per query — refusing it would break existing sidecars. And `engine::regions_of_lines`
 keeps quote state (`quote_open_after`, under the candidate delimiter most frequent in the
 reader's first buffer), so a blank physical line inside a quoted cell is not a boundary.
-`sniff::SUMMARY_ROW_DROPPED` is now a shown note. Known and not built (each cost a sidecar or
-structural SQL in the study): a column from the file name in a target (`source_name` is
+`sniff::SUMMARY_ROW_DROPPED` is now a shown note. `ValueParsing::keep_whitespace` (utf8
+only, not beside `strip`; `build_column_at` skips its trim, so a whitespace-only cell is a value
+and an empty one still NULL) is declared by `OPTIONS(whitespace = 'keep')` on a TEXT column
+(`TargetColumn::keep_whitespace`): never inferred, hashed only when set, and enforced by
+`conform` in **both** directions (`Mismatch::Whitespace`) — unlike `na_values`, the two readings
+give different values either way, and the equality is also what re-plans tdy's own sidecars when
+the declaration changes. It is a schema change, so `PROMPT_VERSION` is `infer-v7`. The pile
+report also shows the frame's leading-skip note (`sniff::is_skipped_leading_note`). Known and
+not built (each cost a sidecar or structural SQL in the study): a column from the file name in a target (`source_name` is
 sidecar-only; five cases used `_member`), a header cell containing a comma in `matches`/`keys`
-(four cases; the sanitized spelling works for `matches`), section-label rows as a column, a
-cell range or a multi-row header in a target, and the fixed trim that reads a whitespace-only
-cell as NULL (`tests/encoding.rs`, `tests/regions.rs`).
+(four cases; the sanitized spelling works for `matches`), section-label rows as a column,
+and a cell range or a multi-row header in a target (`tests/encoding.rs`,
+`tests/regions.rs`, `tests/whitespace.rs`).
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

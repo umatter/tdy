@@ -69,6 +69,7 @@ enum ColOpt {
     From(Wide),
     Keys(Vec<String>),
     NaValues(Vec<String>),
+    KeepWhitespace,
 }
 
 /// A per-column `OPTIONS(...)` entry.
@@ -141,6 +142,18 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
             )),
             list => Ok(ColOpt::NaValues(list)),
         },
+        // Whitespace is trimmed from every cell, and a cell that is then empty
+        // is NULL. That is a choice about what the file means, and for a
+        // column whose line breaks or padding are content it is the wrong
+        // one; the declaration says so.
+        "whitespace" => match text.to_ascii_lowercase().as_str() {
+            "keep" => Ok(ColOpt::KeepWhitespace),
+            other => Err(format!(
+                "whitespace = {other:?} is not a setting. The only one is 'keep': the column's \
+                 cells are read exactly as written — nothing trimmed, and a cell of only \
+                 whitespace a value, not NULL"
+            )),
+        },
         "from" => match text.to_ascii_lowercase().as_str() {
             "header" => Ok(ColOpt::From(Wide::Header)),
             "cells" => Ok(ColOpt::From(Wide::Cells)),
@@ -169,7 +182,8 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
              window of a two-digit year), epoch ('seconds', 'milliseconds', 'microseconds' \
              or 'excel_days', a count read as a date), pointer ('/a/b', where inside a JSON \
              value the column's value lives), na_values ('....., x', cells of this column \
-             that mean \"no value\" and are read as NULL), from ('header' or 'cells', the two columns \
+             that mean \"no value\" and are read as NULL), whitespace ('keep', a TEXT column's cells \
+             read untrimmed), from ('header' or 'cells', the two columns \
              of a declared wide reading), keys ('a, b', the header cells a from = 'header' \
              column takes)."
         )),
@@ -277,6 +291,12 @@ pub struct TargetColumn {
     /// member's column must read every listed token as NULL. Nullable columns
     /// only. Part of `target_hash`.
     pub na_values: Vec<String>,
+    /// `whitespace = 'keep'`: the column's cells are read exactly as the
+    /// file writes them — nothing is trimmed, and a cell of only whitespace
+    /// is a value, not NULL. TEXT columns only. Never inferred, enforced in
+    /// both directions (a member's column keeps whitespace exactly when the
+    /// target says so), and part of `target_hash` when set.
+    pub keep_whitespace: bool,
     /// `keys = 'Q1, Q2, Q3, Q4'`, on the `from = 'header'` column only: the
     /// header cells that are its values. Listed, exactly those columns are
     /// unpivoted; unlisted, every header cell no declared column claims that
@@ -491,6 +511,7 @@ impl Target {
             let mut from: Option<Wide> = None;
             let mut keys: Vec<String> = Vec::new();
             let mut na_values: Vec<String> = Vec::new();
+            let mut keep_whitespace = false;
             let mut twice: Vec<&str> = Vec::new();
             for opt in &c.options {
                 match &opt.option {
@@ -519,6 +540,11 @@ impl Target {
                                 }
                                 Ok(ColOpt::Keys(k)) => keys.extend(k),
                                 Ok(ColOpt::NaValues(n)) => na_values.extend(n),
+                                Ok(ColOpt::KeepWhitespace) => {
+                                    if std::mem::replace(&mut keep_whitespace, true) {
+                                        twice.push("whitespace");
+                                    }
+                                }
                                 Ok(ColOpt::From(w)) => {
                                     if from.replace(w).is_some() {
                                         twice.push("from");
@@ -595,6 +621,18 @@ impl Target {
                             "column `{cname}`: round = 'half_away' only applies to a DECIMAL column"
                         ));
                     }
+                    if keep_whitespace && !matches!(dtype, ArrowType::Utf8) {
+                        errs.push(format!(
+                            "column `{cname}`: whitespace = 'keep' only applies to a TEXT column — \
+                             a number or a date has no whitespace to keep"
+                        ));
+                    }
+                    if keep_whitespace && from == Some(Wide::Header) {
+                        errs.push(format!(
+                            "column `{cname}`: whitespace = 'keep' cannot be declared on the \
+                             from = 'header' column — its values are header cells, matched as listed"
+                        ));
+                    }
                     let temporal = matches!(dtype, ArrowType::Date32 | ArrowType::Timestamp(..));
                     for (set, name) in [(year_pivot.is_some(), "year_pivot"), (epoch.is_some(), "epoch")] {
                         if set && !temporal {
@@ -628,6 +666,7 @@ impl Target {
                         from,
                         keys,
                         na_values,
+                        keep_whitespace,
                     })
                 }
                 Err(e) => errs.push(format!("column `{cname}`: {e}")),

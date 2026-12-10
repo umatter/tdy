@@ -35,8 +35,27 @@ as a target plus SQL and compared with the published CSV.
   below it. The split now keeps quote state (under the delimiter the start
   of the file uses most) and such a line is part of its cell.
 
+### Added
+
+- **`OPTIONS(whitespace = 'keep')` on a `TEXT` target column reads its cells
+  exactly as written.** Every cell is trimmed before anything else and a cell
+  that is then empty is NULL; nothing could turn that off, and a column whose
+  line breaks or padding are content lost them (123 measures holding only a
+  line break were read as missing in the study). Declared, nothing in that
+  column is trimmed and a whitespace-only cell is a value; an empty cell is
+  still NULL. Never inferred, refused off a `TEXT` column, enforced in both
+  directions (a sidecar that trims a declared column, or keeps whitespace in
+  an undeclared one, CONTRADICTS; tdy's own plans are planned again), and
+  part of the lock's fingerprint when set. In a sidecar it is
+  `keep_whitespace = true` in the column's `parse`, on `utf8` columns only
+  and not beside `strip`.
+
 ### Changed
 
+- The `tdy fit` report now shows the frame's note that rows above the header
+  are not read (`skipped 5 leading row(s) before the header`). A title block
+  is usually only that, but a label row cut with it is information the
+  reading no longer has, and the report said nothing.
 - The `tdy fit` report now shows the note `dropped a trailing summary row`
   under a member whose frame cut a `Total` line. The note was written to the
   spec and never printed.

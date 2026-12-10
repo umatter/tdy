@@ -1742,7 +1742,7 @@ pub(crate) fn build_column_at(
         .iter()
         .enumerate()
         .map(|(i, raw)| {
-            let mut v: Cow<str> = Cow::Borrowed(raw.trim());
+            let mut v: Cow<str> = Cow::Borrowed(if p.keep_whitespace { raw } else { raw.trim() });
             for r in &p.replace {
                 if v.contains(&r.from) {
                     v = Cow::Owned(v.replace(&r.from, &r.to));

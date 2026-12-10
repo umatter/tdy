@@ -64,6 +64,10 @@ pub enum Mismatch {
     /// (`na_values`) and the spec reads the column without some of them — as
     /// values, where the column is text.
     NaValues { column: String, missing: Vec<String> },
+    /// The target and the spec disagree on whether a text column's cells are
+    /// read untrimmed (`whitespace = 'keep'` / `keep_whitespace`). Either way
+    /// the values differ, so it is enforced in both directions.
+    Whitespace { column: String, declared: bool },
 }
 
 impl Mismatch {
@@ -107,6 +111,16 @@ impl Mismatch {
                     Some(g) => format!("with epoch = '{g}'"),
                     None => "with no epoch".to_string(),
                 }
+            ),
+            Mismatch::Whitespace { column, declared: true } => format!(
+                "`{column}`: the target declares whitespace = 'keep' and the spec trims the \
+                 column's cells. A declared reading is enforced: set `keep_whitespace = true` \
+                 on the column's parse, or change the declaration"
+            ),
+            Mismatch::Whitespace { column, declared: false } => format!(
+                "`{column}`: the spec reads the column's cells untrimmed (keep_whitespace) and \
+                 the target does not declare it. Declare whitespace = 'keep' on the column, or \
+                 remove `keep_whitespace` from the spec"
             ),
             Mismatch::NaValues { column, missing } => format!(
                 "`{column}`: the target declares na_values the spec does not read as NULL \
@@ -221,6 +235,11 @@ fn readings(spec: &ParseSpec, target: &Target) -> Vec<Mismatch> {
             .cloned()
             .collect();
         (!missing.is_empty()).then(|| Mismatch::NaValues { column: tc.name.clone(), missing })
+    }));
+    out.extend(target.columns.iter().filter_map(|tc| {
+        let c = spec.columns.iter().find(|c| c.name == tc.name)?;
+        (c.parse.keep_whitespace != tc.keep_whitespace)
+            .then(|| Mismatch::Whitespace { column: tc.name.clone(), declared: tc.keep_whitespace })
     }));
     out.extend(target.columns.iter().filter_map(|tc| {
         let declared = tc.pointer.as_ref()?;
