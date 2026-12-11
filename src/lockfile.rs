@@ -263,6 +263,11 @@ pub fn target_hash(t: &Target) -> String {
             h.update(b"\x1dF");
             h.update(f.as_bytes());
         }
+        // Which part of a member's name a column is, and what of it.
+        if let Some(src) = &c.source {
+            h.update(b"\x1dS");
+            h.update(src.declared().as_bytes());
+        }
         for m in &c.matches {
             h.update(b"\x1f");
             h.update(m.as_bytes());

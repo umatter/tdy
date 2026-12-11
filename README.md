@@ -706,7 +706,7 @@ produce the declared table, each becomes a member of its own, named
 and its own line in the lock. A sheet that does not fit is named in the notes,
 `exclude = 'book.xlsx#Cover'` removes one by name, and a sheet added next year
 changes the workbook's hash, so it is drift — named — and the next fit picks it
-up. `source_name { from = "sheet" }` turns the sheet into a column.
+up. A column declared `OPTIONS(from = 'sheet')` holds each member's sheet name.
 
 A file can also stack several tables one above the other — a quarterly report
 with one block per region and a summary block underneath, separated by blank
@@ -955,6 +955,75 @@ Both are enforced against every member's spec — a sidecar that reads the file
 as the other kind, or the column with a layout the target does not list,
 CONTRADICTS — both are part of the lock's fingerprint, and when either is
 changed or removed tdy's own plans are made again. `tdy draft` writes neither.
+
+### A column the files do not hold: `from = 'file_name'`
+
+What an export covers is very often only in its name. A column can be
+declared as the member's name, or the part of it a `pattern` takes:
+
+```bash
+mkdir -p exports
+printf 'region;amount\nBern;10.50\nZug;4.00\n' > exports/sales_2023.csv
+printf 'region;amount\nBern;11.00\nUri;2.25\n' > exports/sales_2024.csv
+cat > sales.tdy.sql <<'SQL'
+CREATE TABLE sales (
+  year   BIGINT NOT NULL OPTIONS(from = 'file_stem', pattern = '(\d{4})$'),
+  region TEXT NOT NULL,
+  amount DECIMAL(10,2) NOT NULL
+) WITH (files = 'exports/*.csv');
+SQL
+tdy fit sales.tdy.sql
+tdy query "SELECT year, region, amount FROM dataset('sales.tdy.sql')"
+```
+
+```
+sales: 2 file(s) match, 3 declared column(s)
+
+  exports/sales_2023.csv   fits      year<-the file name  region<-"region"  amount<-"amount"
+      note: unit not checked: `amount` has 2 values here; comparing its unit with the pile's takes 5
+  exports/sales_2024.csv   fits      year<-the file name  region<-"region"  amount<-"amount"
+      note: unit not checked: `amount` has 2 values here; comparing its unit with the pile's takes 5
+
+2 of 2 file(s) fit `sales`.
+wrote sales.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('sales.tdy.sql')"
++------+--------+--------+
+| year | region | amount |
++------+--------+--------+
+| 2023 | Bern   | 10.50  |
+| 2023 | Zug    | 4.00   |
+| 2024 | Bern   | 11.00  |
+| 2024 | Uri    | 2.25   |
++------+--------+--------+
+```
+
+`from` is `'file_stem'` (the name without its extension), `'file_name'`, or
+`'sheet'` for a workbook read one member per sheet. Without `pattern` the
+whole name is the value; with one, its capture group is, or the whole match
+when it has no group. The value is read as the column's declared type, so a
+date in a name can be a `DATE`.
+
+Nothing is asked: the value is read off the member's own name, as the
+reviewed declaration says. What is refused is a member whose name does not
+give the value — the pattern does not match, takes nothing, or what it takes
+is not the declared type — so one member of twelve cannot join with an empty
+year:
+
+```
+  exports/sales_latest.csv GAP
+      `year` (BIGINT): reads "the file name", whose values cannot produce that type
+          the pattern '(\d{4})$' does not match the file name "sales_latest"
+```
+
+Also refused is a file that holds a column by the declared name itself, and,
+when the target is read, `matches`, `pointer`, `if_missing`, `epoch`,
+`na_values` or `whitespace` beside it (each says how a column of the file is
+read) and a target whose every column comes from the name. The declaration is
+enforced against every member's spec, is part of the lock's fingerprint, and
+when it is changed or removed tdy's own plans are made again. `tdy draft`
+never writes it. A member planned this way is read whole into memory, as a
+workbook is; the streaming reader does not add columns.
 
 ### Where plans live: `plans = 'lock'`
 
@@ -1809,6 +1878,8 @@ Details worth knowing:
   a silently empty `year` on one member of twelve is the gap it exists to
   prevent. It may only add, never shadow, and it carries no review gate,
   because the value is *derived* from the path rather than told to tdy.
+  A target declares it per column with `OPTIONS(from = 'file_stem', pattern =
+  '…')`, and `tdy fit` then writes it.
 - **`WITH (provenance = 'true')`** on a target adds `_member` (the lock-relative
   path) and `_row` (1-based within that member) to what `dataset()` returns.
   Opt-in, because a dataset's schema is what the declaration says it is; and

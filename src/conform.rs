@@ -70,6 +70,9 @@ pub enum Mismatch {
     /// The target declares the layouts a date column is written in
     /// (`format`) and the spec reads the column with another.
     Format { column: String, declared: Vec<String>, got: Option<String> },
+    /// The target declares that a column is the member's name
+    /// (`from = 'file_name'` …) and the spec does not make it so.
+    Source { column: String, declared: String },
     /// The target declares cells that mean "no value" in a column
     /// (`na_values`) and the spec reads the column without some of them — as
     /// values, where the column is text.
@@ -142,6 +145,12 @@ impl Mismatch {
                 "the target declares format = '{declared}', the spec reads the file as {got}. \
                  A declared reading is enforced, not advised: read the file as {declared}, \
                  or change the declaration"
+            ),
+            Mismatch::Source { column, declared } => format!(
+                "`{column}`: the target declares {declared}, and the spec does not make the \
+                 column that way. A declared reading is enforced, not advised: add the \
+                 column with a `source_name` transform of that part and pattern, or change \
+                 the declaration"
             ),
             Mismatch::Format { column, declared, got } => format!(
                 "`{column}`: the target declares format = {}, the spec reads it {}. A declared \
@@ -302,6 +311,15 @@ fn readings(spec: &ParseSpec, target: &Target) -> Vec<Mismatch> {
             declared: tc.formats.clone(),
             got,
         })
+    }));
+    out.extend(target.columns.iter().filter_map(|tc| {
+        let declared = tc.source.as_ref()?;
+        let c = spec.columns.iter().find(|c| c.name == tc.name)?;
+        let made = spec.transforms.iter().any(|t| {
+            matches!(t, crate::spec::Transform::SourceName { name, from, pattern }
+                if name == c.source_name() && *from == declared.part && *pattern == declared.pattern)
+        });
+        (!made).then(|| Mismatch::Source { column: tc.name.clone(), declared: declared.declared() })
     }));
     out.extend(
         crate::fit::wide_contradiction(spec, target)

@@ -673,13 +673,13 @@ pub fn propose(path: &Path, target: &Target, limits: Limits) -> Result<Vec<Propo
     let unbound: Vec<&crate::target::TargetColumn> = target
         .columns
         .iter()
-        .filter(|tc| bind(tc, &origin, target.match_mode).is_empty())
+        .filter(|tc| tc.source.is_none() && bind(tc, &origin, target.match_mode).is_empty())
         .collect();
     let long_form = long_form_holders(&unbound, &origin, &rows, target.match_mode);
 
     let mut out = Vec::new();
     for tc in &target.columns {
-        if !bind(tc, &origin, target.match_mode).is_empty() || long_form.contains_key(&tc.name) {
+        if tc.source.is_some() || !bind(tc, &origin, target.match_mode).is_empty() || long_form.contains_key(&tc.name) {
             continue;
         }
         let mut candidates = Vec::new();
@@ -2124,9 +2124,9 @@ fn binds_by_name(spec: &ParseSpec, target: &Target) -> bool {
     spec.columns.iter().any(|c| {
         c.name != key.name
             && c.name != value.name
-            && !spec.transforms.iter().any(
-                |t| matches!(t, Transform::Constant { name, .. } if name == c.source_name()),
-            )
+            && !spec.transforms.iter().any(|t| {
+                matches!(t, Transform::Constant { name, .. } | Transform::SourceName { name, .. } if name == c.source_name())
+            })
     })
 }
 
@@ -2409,7 +2409,7 @@ fn fit_one_frame(
     let unbound: Vec<&crate::target::TargetColumn> = target
         .columns
         .iter()
-        .filter(|tc| bind(tc, &origin, target.match_mode).is_empty())
+        .filter(|tc| tc.source.is_none() && bind(tc, &origin, target.match_mode).is_empty())
         .collect();
     let long_form = long_form_holders(&unbound, &origin, &rows, target.match_mode);
     // The declared wide reading, tried only for a member that has neither of
@@ -2421,7 +2421,24 @@ fn fit_one_frame(
     // Header cells no declared column claims, for the undeclared-wide hint.
     let unclaimed = unclaimed_cells(target, &origin);
 
+    // Columns read from the member's name, as `source_name` transforms.
+    let mut from_name: Vec<Transform> = Vec::new();
     for tc in &target.columns {
+        if let Some(src) = &tc.source {
+            match named_column(tc, src, path, &draft.extraction, &header, target) {
+                Ok((column, note)) => {
+                    from_name.push(Transform::SourceName {
+                        name: tc.name.clone(),
+                        from: src.part,
+                        pattern: src.pattern.clone(),
+                    });
+                    notes.push(note);
+                    columns.push(column);
+                }
+                Err(g) => gaps.push(g),
+            }
+            continue;
+        }
         match (&mut wide, tc.from) {
             (Some(Ok(w)), Some(part)) => {
                 columns.push(match part {
@@ -2636,6 +2653,7 @@ fn fit_one_frame(
             .iter()
             .map(|n| Transform::Constant { name: n.clone(), value: String::new() }),
     );
+    transforms.extend(from_name);
     let spec = ParseSpec {
         extraction: draft.extraction,
         transforms,
@@ -2706,6 +2724,91 @@ fn fit_one_frame(
         (!rs.is_empty()).then(|| rs.join("; "))
     };
     Ok(Fitted { spec, notes, review })
+}
+
+/// What every note about a column read from the member's name holds,
+/// after the column.
+pub(crate) const FROM_NAME: &str = ": read from the ";
+
+/// A column the target declares as the member's name (`from = 'file_name'`,
+/// `'file_stem'`, `'sheet'`): the value the executor will write in every row,
+/// computed by its own function and type-checked here, before a row is read.
+fn named_column(
+    tc: &crate::target::TargetColumn,
+    src: &crate::target::FromFile,
+    path: &Path,
+    extraction: &Extraction,
+    header: &[String],
+    target: &Target,
+) -> Result<(ColumnSpec, String), Gap> {
+    let what = src.what();
+    let gap = |why: String| Gap::Untypable {
+        column: tc.name.clone(),
+        source: format!("the {what}"),
+        want: render(&tc.dtype),
+        why,
+    };
+    // `source_name` may only add a column, so a file that has one by this
+    // name cannot be read; which of the two is meant is not tdy's to choose.
+    if header.contains(&tc.name) {
+        return Err(gap(format!(
+            "the file has a column named `{}` itself, and the target says this column is the \
+             {what} ({}); remove one of the two, or name the declared column differently",
+            tc.name,
+            src.declared()
+        )));
+    }
+    let origin = engine::SourceRef {
+        path: Some(path.to_path_buf()),
+        sheet: match extraction {
+            Extraction::Excel { sheet_name, .. } => sheet_name.clone(),
+            _ => None,
+        },
+        region: None,
+    };
+    if src.part == crate::spec::SourcePart::Sheet && origin.sheet.is_none() {
+        return Err(gap(if matches!(extraction, Extraction::Excel { .. }) {
+            "this member's plan names no sheet".to_string()
+        } else {
+            "this member is not a workbook, so it has no sheet".to_string()
+        }));
+    }
+    let whole = engine::source_value(&origin, &tc.name, src.part, None).map_err(|e| gap(e.to_string()))?;
+    let value = match &src.pattern {
+        None => whole.clone(),
+        Some(p) => match engine::source_value(&origin, &tc.name, src.part, Some(p)) {
+            Ok(v) => v,
+            Err(_) => return Err(gap(format!("the pattern '{p}' does not match the {what} {whole:?}"))),
+        },
+    };
+    if value.trim().is_empty() {
+        return Err(gap(match &src.pattern {
+            Some(p) => format!("the pattern '{p}' takes nothing from the {what} {whole:?}"),
+            None => format!("the {what} is empty"),
+        }));
+    }
+    let source = format!("the {what}");
+    let (dtype, parse, _) = type_for(
+        &Want { column: &tc.name, source: &source, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: None, na: &[], keep_ws: false, formats: &tc.formats },
+        &[value.as_str()],
+        target.date_order,
+        target.decimal_separator,
+    )?;
+    let note = format!("`{}`{FROM_NAME}{what}, as the target declares ({})", tc.name, src.declared());
+    Ok((ColumnSpec { name: tc.name.clone(), source: None, dtype, nullable: tc.nullable, parse, pointer: None }, note))
+}
+
+/// Does `spec` make a column from the member's name that the target does not
+/// declare so? The planner writes `source_name` only under a declaration, so
+/// in a plan of its own only a declaration since retracted leaves one. (A
+/// changed one is caught by conformance.)
+pub(crate) fn undeclared_source(spec: &ParseSpec, target: &Target) -> bool {
+    spec.transforms.iter().any(|t| match t {
+        Transform::SourceName { name, .. } => {
+            !target.columns.iter().any(|tc| tc.name == *name && tc.source.is_some())
+        }
+        _ => false,
+    })
 }
 
 /// Up to `max` strings, each quoted, with a count of the rest.
