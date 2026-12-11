@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1171 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1183 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -431,8 +431,29 @@ executor would store UTC instants in a column that claims wall clock), `%y` with
 `year_pivot` and `year_pivot` with no `%y` layout, and `format` beside `epoch`. An undeclared
 date gap now ends with `fit::layout_hint`. `tests/format.rs`. `results/paired/rerun.py` re-ran both
 waves on this build (SUMMARY's re-run section): every recorded comparison comes out as recorded,
-and `loans`, `billboard` and the two tweet tables no longer need their sidecars. Next from the study's list: a
-column from the file name in a target.
+and `loans`, `billboard` and the two tweet tables no longer need their sidecars.
+
+**A target column can be the member's name (2026-12-11).** `OPTIONS(from = 'file_name' |
+'file_stem' | 'sheet', pattern = '…')` — `TargetColumn::source` (`target::FromFile`), hashed only
+when set. It is its own field, not a third `Wide`: everything that asks `tc.from` asks about the
+wide pair. `fit_one_frame` never binds such a column to the file: `fit::named_column` computes
+the value with `engine::source_value` (factored out of the `source_name` arm, so planner and
+executor cannot differ), refuses a name the pattern does not match or takes nothing from, a file
+whose header holds the declared name (`source_name` may only add), and `'sheet'` on a plan that
+names no sheet, types the one value with `type_for`, and the plan gets a `Transform::SourceName`
+appended after the unpivot and the null fills, a `ColumnSpec` with `source: None` (as a null fill
+has — which is what keeps `gate_regions`' "binds a declared column" from counting it), and a note
+holding `fit::FROM_NAME`. **No review**: the transform never carried one, the value being derived.
+`binds_by_name` and `Target::names_a_column` do not count such a column, and a target of only
+such columns is refused at parse. `conform` reports `Mismatch::Source` unless the spec makes the
+column with exactly the declared part and pattern, which re-plans tdy's sidecars when it changes;
+retraction is `fit::undeclared_source` in `fit_pile` (tdy writes `source_name` only under a
+declaration). `report::magnitude_profile` drops such columns from the magnitude check — a branch
+number per file is not a unit. The pile report shows `year<-the file name`
+(`SourceBinding::from_name`). A plan with `source_name` is not streamed (`stream::can_stream`),
+so a large text member under this declaration is materialised; streaming it is the open cost.
+`'path'` and `'region'` stay sidecar-only. `tests/source_column.rs`. Next from the study's list:
+a header cell containing a comma in `matches`/`keys`.
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

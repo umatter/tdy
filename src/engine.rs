@@ -370,6 +370,49 @@ pub struct SourceRef {
     pub region: Option<u32>,
 }
 
+/// The value `source_name` gives every row: the named part of where the
+/// table came from, or what `pattern` takes out of it. One function for the
+/// executor and for the planner, which checks the value against a declared
+/// type before any row is read.
+pub fn source_value(src: &SourceRef, name: &str, from: SourcePart, pattern: Option<&str>) -> Result<String> {
+    let path = src
+        .path
+        .as_deref()
+        .ok_or_else(|| anyhow!("internal: source_name ran on a table with no path"))?;
+    let part: String = match from {
+        SourcePart::FileStem => path.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
+        SourcePart::FileName => path.file_name().unwrap_or_default().to_string_lossy().into_owned(),
+        SourcePart::Path => path.to_string_lossy().into_owned(),
+        SourcePart::Sheet => src.sheet.clone().ok_or_else(|| {
+            anyhow!(
+                "source_name `{name}`: `from = \"sheet\"` needs a workbook whose \
+                 sheet the spec names; this extraction has none"
+            )
+        })?,
+        SourcePart::Region => src.region.map(|r| r.to_string()).ok_or_else(|| {
+            anyhow!(
+                "source_name `{name}`: `from = \"region\"` needs a spec that reads \
+                 one block of a file; this extraction reads the whole file"
+            )
+        })?,
+    };
+    Ok(match pattern {
+        None => part,
+        Some(p) => {
+            let re = compile(p, "source_name")?;
+            let caps = re.captures(&part).ok_or_else(|| {
+                anyhow!(
+                    "source_name `{name}`: {p:?} does not match {part:?}. An empty \
+                     column on one member of a pile is the silent gap this \
+                     refuses — fix the pattern, or use `constant` if the value is \
+                     not in the path"
+                )
+            })?;
+            caps.get(1).or_else(|| caps.get(0)).map_or(String::new(), |m| m.as_str().to_string())
+        }
+    })
+}
+
 impl RawTable {
     fn new(rows: Vec<Vec<String>>, ragged: RaggedPolicy, truncated: bool) -> Self {
         RawTable {
@@ -1449,49 +1492,7 @@ pub fn apply_transforms(table: &mut RawTable, transforms: &[Transform]) -> Resul
             }
             Transform::SourceName { name, from, pattern } => {
                 table.ensure_header()?;
-                let src = &table.source;
-                let path = src
-                    .path
-                    .as_deref()
-                    .ok_or_else(|| anyhow!("internal: source_name ran on a table with no path"))?;
-                let part: String = match from {
-                    SourcePart::FileStem => {
-                        path.file_stem().unwrap_or_default().to_string_lossy().into_owned()
-                    }
-                    SourcePart::FileName => {
-                        path.file_name().unwrap_or_default().to_string_lossy().into_owned()
-                    }
-                    SourcePart::Path => path.to_string_lossy().into_owned(),
-                    SourcePart::Sheet => src.sheet.clone().ok_or_else(|| {
-                        anyhow!(
-                            "source_name `{name}`: `from = \"sheet\"` needs a workbook whose \
-                             sheet the spec names; this extraction has none"
-                        )
-                    })?,
-                    SourcePart::Region => src.region.map(|r| r.to_string()).ok_or_else(|| {
-                        anyhow!(
-                            "source_name `{name}`: `from = \"region\"` needs a spec that reads \
-                             one block of a file; this extraction reads the whole file"
-                        )
-                    })?,
-                };
-                let value = match pattern {
-                    None => part,
-                    Some(p) => {
-                        let re = compile(p, "source_name")?;
-                        let caps = re.captures(&part).ok_or_else(|| {
-                            anyhow!(
-                                "source_name `{name}`: {p:?} does not match {part:?}. An empty \
-                                 column on one member of a pile is the silent gap this \
-                                 refuses — fix the pattern, or use `constant` if the value is \
-                                 not in the path"
-                            )
-                        })?;
-                        caps.get(1).or_else(|| caps.get(0)).map_or(String::new(), |m| {
-                            m.as_str().to_string()
-                        })
-                    }
-                };
+                let value = source_value(&table.source, name, *from, pattern.as_deref())?;
                 let header = table.header.as_mut().expect("ensure_header");
                 if header.iter().any(|h| h == name) {
                     bail!(

@@ -204,6 +204,11 @@ pub struct SourceBinding {
     /// no file column, and `source` is then a description, not a header cell.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unpivot: Option<&'static str>,
+    /// `file_name`, `file_stem`, `sheet`, `path` or `region` when the column
+    /// is one a `source_name` transform makes from where the member is;
+    /// `source` is then a description too.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from_name: Option<&'static str>,
 }
 
 /// One reason a member does not fit, with every field a caller could act on.
@@ -1243,6 +1248,14 @@ pub async fn fit_pile(
         }) {
             fresh = None;
         }
+        // Likewise a column read from the member's name: tdy writes that only
+        // under a declaration, so its own plan holding one the target no
+        // longer declares is planned again.
+        if fresh.as_ref().is_some_and(|plan| {
+            plan.method != InferenceMethod::Manual && crate::fit::undeclared_source(&plan.spec, &target)
+        }) {
+            fresh = None;
+        }
         if let Some(plan) = fresh {
             let manual = plan.method == InferenceMethod::Manual;
             let conforming = match plan.lock_id() {
@@ -1387,7 +1400,7 @@ pub async fn fit_pile(
                 // documents, that pass was a second dry run of every member.
                 let dry = crate::engine::preview_whole(&spec, &p, limits, 200);
                 let profile = match &dry {
-                    Ok((batch, true)) => Some(crate::magnitude::profile(batch)),
+                    Ok((batch, true)) => Some(magnitude_profile(&spec, batch)),
                     _ => None,
                 };
                 if let Err(e) = dry {
@@ -1699,7 +1712,7 @@ pub async fn fit_pile(
             profiles.push(match &f.profile {
                 Some(m) => m.clone(),
                 None => match crate::engine::preview(&f.spec, &f.path, limits, MAGNITUDE_ROWS) {
-                    Ok(batch) => crate::magnitude::profile(&batch),
+                    Ok(batch) => magnitude_profile(&f.spec, &batch),
                     Err(_) => crate::magnitude::Profile::default(),
                 },
             });
@@ -1972,9 +1985,43 @@ fn bindings(spec: &ParseSpec) -> Vec<SourceBinding> {
                 Some((n, _, value)) if c.source_name() == value => (format!("the cells of {n} columns"), Some("cells")),
                 _ => (c.source_name().to_string(), None),
             };
-            SourceBinding { column: c.name.clone(), source, pointer: c.pointer.clone(), unpivot }
+            // A column `source_name` makes has no file column either.
+            let from_name = spec.transforms.iter().find_map(|t| match t {
+                crate::spec::Transform::SourceName { name, from, .. } if name == c.source_name() => Some(match from {
+                    crate::spec::SourcePart::FileName => "file_name",
+                    crate::spec::SourcePart::FileStem => "file_stem",
+                    crate::spec::SourcePart::Sheet => "sheet",
+                    crate::spec::SourcePart::Path => "path",
+                    crate::spec::SourcePart::Region => "region",
+                }),
+                _ => None,
+            });
+            let source = match from_name {
+                Some("sheet") => "the sheet name".to_string(),
+                Some("region") => "the block's number".to_string(),
+                Some("path") => "the file's path".to_string(),
+                Some(_) => "the file name".to_string(),
+                None => source,
+            };
+            SourceBinding { column: c.name.clone(), source, pointer: c.pointer.clone(), unpivot, from_name }
         })
         .collect()
+}
+
+/// A member's typical values for the magnitude check, without the columns
+/// read from its name: such a column is one value per member — a year, a
+/// branch number — and members differing in it is what it is for.
+fn magnitude_profile(spec: &ParseSpec, batch: &datafusion::arrow::record_batch::RecordBatch) -> crate::magnitude::Profile {
+    let mut p = crate::magnitude::profile(batch);
+    for t in &spec.transforms {
+        if let crate::spec::Transform::SourceName { name, .. } = t {
+            for c in spec.columns.iter().filter(|c| c.source_name() == name) {
+                p.medians.remove(&c.name);
+                p.short.remove(&c.name);
+            }
+        }
+    }
+    p
 }
 
 fn provenance_of(method: InferenceMethod, model: Option<String>) -> crate::sidecar::ProvenanceInfo {
@@ -2047,7 +2094,7 @@ pub fn render_pile_text(r: &PileReport) -> String {
                 let sources: Vec<String> = m
                     .sources
                     .iter()
-                    .map(|s| match s.unpivot {
+                    .map(|s| match s.unpivot.or(s.from_name) {
                         // Not a header cell of the file, so not quoted as one.
                         Some(_) => format!("{}<-{}", s.column, s.source),
                         None => format!("{}<-{:?}{}", s.column, s.source, s.pointer.as_deref().unwrap_or("")),

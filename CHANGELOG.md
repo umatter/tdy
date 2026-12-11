@@ -37,6 +37,22 @@ as a target plus SQL and compared with the published CSV.
 
 ### Added
 
+- **A target column can be the member's name: `OPTIONS(from = 'file_name' |
+  'file_stem' | 'sheet', pattern = '…')`.** The year an export covers is
+  often only in its file name, and until now that took `_member` and string
+  functions in SQL, or a hand-written `source_name` sidecar per file. Declared,
+  `tdy fit` writes that transform itself: the value is the name, or what the
+  pattern's capture group takes from it, read as the column's declared type,
+  with a note and no review. A member whose name the pattern does not match,
+  takes nothing from, or gives a value of another type is refused, as is a
+  file that holds a column by that name. Refused in the target: `pattern`
+  without `from`, a pattern with two capture groups, `matches`, `pointer`,
+  `if_missing`, `epoch`, `na_values` or `whitespace` beside it, and a target
+  with no column the files hold. Enforced against every member's spec, part
+  of the lock's fingerprint, and tdy's own plans are made again when it is
+  changed or removed. Such a column is left out of the magnitude check. A
+  member planned this way is not streamed. In `--json`, such a binding
+  carries `from_name`.
 - **A target can declare what its text files are read as: `WITH (encoding =
   'windows-1252')`.** A text file that is not valid UTF-8 was read under a
   statistical guess, per file, and the only way to say otherwise was a

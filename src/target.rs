@@ -67,6 +67,8 @@ enum ColOpt {
     Epoch(crate::spec::EpochUnit),
     Pointer(String),
     From(Wide),
+    Source(crate::spec::SourcePart),
+    Pattern(String),
     Keys(Vec<String>),
     NaValues(Vec<String>),
     KeepWhitespace,
@@ -158,11 +160,28 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
         "from" => match text.to_ascii_lowercase().as_str() {
             "header" => Ok(ColOpt::From(Wide::Header)),
             "cells" => Ok(ColOpt::From(Wide::Cells)),
+            // Where the member is, not what it holds: the same value in
+            // every row of one member.
+            "file_name" => Ok(ColOpt::Source(crate::spec::SourcePart::FileName)),
+            "file_stem" => Ok(ColOpt::Source(crate::spec::SourcePart::FileStem)),
+            "sheet" => Ok(ColOpt::Source(crate::spec::SourcePart::Sheet)),
             other => Err(format!(
                 "from = {other:?} is not supported; a column of a wide member is read from \
                  the 'header' (the key: one value per unpivoted column) or from the 'cells' \
-                 under it (the value)"
+                 under it (the value), and a column the file does not hold from the member's \
+                 'file_name', its 'file_stem' (the name without its extension) or its 'sheet'"
             )),
+        },
+        // What of the file name (or sheet name) is the value: the first
+        // capture group, or the whole match when the pattern has none.
+        "pattern" => match regex::Regex::new(&text) {
+            Err(e) => Err(format!("pattern = {text:?} is not a regular expression: {e}")),
+            Ok(re) if re.captures_len() > 2 => Err(format!(
+                "pattern = {text:?} has {} capture groups, but one column takes one value; \
+                 use a single group",
+                re.captures_len() - 1
+            )),
+            Ok(_) => Ok(ColOpt::Pattern(text)),
         },
         // How the column's dates are written, when it is none of the layouts
         // tdy tries by itself. Declared, the listed formats are the only
@@ -189,7 +208,9 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
              value the column's value lives), na_values ('....., x', cells of this column \
              that mean \"no value\" and are read as NULL), whitespace ('keep', a TEXT column's cells \
              read untrimmed), from ('header' or 'cells', the two columns \
-             of a declared wide reading), keys ('a, b', the header cells a from = 'header' \
+             of a declared wide reading; 'file_name', 'file_stem' or 'sheet', a column read \
+             from the member's name), pattern ('(\\d{{4}})', the part of that name that is the \
+             value), keys ('a, b', the header cells a from = 'header' \
              column takes), format ('%b %d, %Y', a strftime layout a DATE or TIMESTAMP column \
              is written in; repeat the option for several)."
         )),
@@ -223,6 +244,41 @@ pub enum Wide {
     Header,
     /// The value: the cells under those headers.
     Cells,
+}
+
+/// A column whose value is where the member is (`from = 'file_name'`,
+/// `'file_stem'` or `'sheet'`), not something the member holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FromFile {
+    pub part: crate::spec::SourcePart,
+    /// What of that name is the value: the first capture group, or the whole
+    /// match. Absent, the whole name.
+    pub pattern: Option<String>,
+}
+
+impl FromFile {
+    /// The part as a person calls it.
+    pub fn what(&self) -> &'static str {
+        match self.part {
+            crate::spec::SourcePart::Sheet => "sheet name",
+            _ => "file name",
+        }
+    }
+
+    /// The declaration, as it is written in a target.
+    pub fn declared(&self) -> String {
+        let part = match self.part {
+            crate::spec::SourcePart::FileName => "file_name",
+            crate::spec::SourcePart::FileStem => "file_stem",
+            crate::spec::SourcePart::Sheet => "sheet",
+            crate::spec::SourcePart::Path => "path",
+            crate::spec::SourcePart::Region => "region",
+        };
+        match &self.pattern {
+            Some(p) => format!("from = '{part}', pattern = '{p}'"),
+            None => format!("from = '{part}'"),
+        }
+    }
 }
 
 /// One declared output column.
@@ -316,6 +372,14 @@ pub struct TargetColumn {
     /// read — and `conform` holds a member's column to one of them. Part of
     /// `target_hash` when set.
     pub formats: Vec<String>,
+    /// `from = 'file_name' | 'file_stem' | 'sheet'`, with an optional
+    /// `pattern`: the column is not in the member at all — its value is the
+    /// member's name, or the part of it the pattern takes, the same in every
+    /// row. Never bound to a column of the file and never inferred; the plan
+    /// is a `source_name` transform, which `conform` holds a member to. A
+    /// name the pattern does not match, or takes nothing from, refuses the
+    /// member. Part of `target_hash`.
+    pub source: Option<FromFile>,
 }
 
 /// What a target says its text members are: `format = 'json'` or
@@ -549,7 +613,7 @@ impl Target {
         let positional = |n: &str| {
             n.strip_prefix("col_").is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
         };
-        self.columns.iter().any(|c| !c.matches.is_empty() || !positional(&c.name))
+        self.columns.iter().any(|c| c.source.is_none() && (!c.matches.is_empty() || !positional(&c.name)))
     }
 
     /// Parse a target from SQL text.
@@ -631,6 +695,8 @@ impl Target {
             let mut epoch: Option<crate::spec::EpochUnit> = None;
             let mut pointer: Option<String> = None;
             let mut from: Option<Wide> = None;
+            let mut source: Option<crate::spec::SourcePart> = None;
+            let mut pattern: Option<String> = None;
             let mut keys: Vec<String> = Vec::new();
             let mut na_values: Vec<String> = Vec::new();
             let mut keep_whitespace = false;
@@ -676,8 +742,18 @@ impl Target {
                                     }
                                 }
                                 Ok(ColOpt::From(w)) => {
-                                    if from.replace(w).is_some() {
+                                    if from.replace(w).is_some() || source.is_some() {
                                         twice.push("from");
+                                    }
+                                }
+                                Ok(ColOpt::Source(part)) => {
+                                    if source.replace(part).is_some() || from.is_some() {
+                                        twice.push("from");
+                                    }
+                                }
+                                Ok(ColOpt::Pattern(p)) => {
+                                    if pattern.replace(p).is_some() {
+                                        twice.push("pattern");
                                     }
                                 }
                                 Err(e) => errs.push(format!("column `{cname}`: {e}")),
@@ -728,6 +804,32 @@ impl Target {
                     "column `{cname}`: keys lists the header cells a from = 'header' column \
                      reads, and this column is not one"
                 ));
+            }
+            if pattern.is_some() && source.is_none() {
+                errs.push(format!(
+                    "column `{cname}`: pattern says what part of a file name or sheet name is \
+                     the column's value, and this column is not read from one — add \
+                     from = 'file_name', 'file_stem' or 'sheet'"
+                ));
+            }
+            if source.is_some() {
+                // The value is the member's name: there is no column of the
+                // file to match, no cell to read differently or to be missing.
+                for (set, name) in [
+                    (!matches.is_empty(), "matches"),
+                    (pointer.is_some(), "pointer"),
+                    (if_missing_null, "if_missing"),
+                    (epoch.is_some(), "epoch"),
+                    (!na_values.is_empty(), "na_values"),
+                    (keep_whitespace, "whitespace"),
+                ] {
+                    if set {
+                        errs.push(format!(
+                            "column `{cname}`: {name} says how a column of the file is read, \
+                             and this column is read from the member's name (from); declare one"
+                        ));
+                    }
+                }
             }
             if from.is_some() {
                 // Each of these is another answer to "where does this
@@ -822,6 +924,7 @@ impl Target {
                         na_values,
                         keep_whitespace,
                         formats,
+                        source: source.map(|part| FromFile { part, pattern }),
                     })
                 }
                 Err(e) => errs.push(format!("column `{cname}`: {e}")),
@@ -838,6 +941,16 @@ impl Target {
                  member is read through exactly one of each — the key its header cells hold, \
                  and the value in the cells under them"
             )),
+        }
+
+        // A member has to hold something: with every column read from its
+        // name, any file at all would fit, as one value per row of whatever.
+        if !columns.is_empty() && columns.iter().all(|c| c.source.is_some()) {
+            errs.push(
+                "every column is read from the member's name (from = 'file_name', 'file_stem' \
+                 or 'sheet'); a target needs at least one column the files hold"
+                    .to_string(),
+            );
         }
 
         let mut t = Target {
