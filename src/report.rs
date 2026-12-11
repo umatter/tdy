@@ -550,7 +550,7 @@ pub fn expand_units(
         let p = dir.join(&member.path);
         let hint = match fitting_sheet {
             SheetHint::Read(s) => Some(Some(s)),
-            SheetHint::Ask => crate::fit::region_read_hint(&p, member.sheet.as_deref(), limits),
+            SheetHint::Ask => crate::fit::region_read_hint(&p, member.sheet.as_deref(), target, limits),
             SheetHint::NoSplit => None,
         };
         let region_sheet = hint.clone().flatten();
@@ -1220,6 +1220,26 @@ pub async fn fit_pile(
                 )
                 && plan.notes().iter().find_map(|n| crate::sniff::declared_label(n).map(str::to_string))
                     != target.encoding
+        }) {
+            fresh = None;
+        }
+        // Likewise a declared `format`: a plan of a member that is not a
+        // workbook names the declaration it was made under, and one made
+        // under another, or none, is planned again.
+        if fresh.as_ref().is_some_and(|plan| {
+            plan.method != InferenceMethod::Manual
+                && !matches!(&plan.spec.extraction, crate::spec::Extraction::Excel { .. })
+                && plan.notes().iter().find_map(|n| n.strip_prefix(crate::sniff::FORMAT_DECLARED).map(str::to_string))
+                    != target.format.map(|f| f.label().to_string())
+        }) {
+            fresh = None;
+        }
+        // A column's declared layouts replace the ones tried unasked, so a
+        // tool-written plan reading a date with a layout that is neither
+        // declared nor one of those was made under a declaration since
+        // retracted. (A changed one is caught by conformance.)
+        if fresh.as_ref().is_some_and(|plan| {
+            plan.method != InferenceMethod::Manual && crate::fit::undeclared_format(&plan.spec, &target)
         }) {
             fresh = None;
         }

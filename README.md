@@ -800,6 +800,7 @@ tdy keeps its work does not.
 | `timezone` | a fixed offset (`'+02:00'`, `'UTC'`) | none | the offset every `TIMESTAMP WITH TIME ZONE` column carries | yes |
 | `sheet` | a sheet name, as the workbook spells it | none | in a workbook, the one sheet that holds the table; a workbook without it is refused | yes |
 | `encoding` | an encoding label (`'windows-1252'`, `'shift_jis'`, `'utf-8'`) | none | what a text member that does not state its own encoding is read as — see below | yes |
+| `format` | `'delimited'`, `'json'` | none | what a member that is not a workbook is read as, whatever its file name ends in — see below | yes |
 | `verify` | `'full'`, `'head'` | `'full'` | how much of a member is read to prove its values | yes |
 | `provenance` | `'true'`, `'false'` | `'false'` | add `_member` and `_row` to what `dataset()` returns | yes |
 | `plans` | `'sidecars'`, `'lock'` | `'sidecars'` | where each member's plan is kept — see below | **no** |
@@ -871,6 +872,89 @@ says nothing about a workbook or a JSON file. It is enforced against every
 member's spec — a sidecar that leaves `encoding` unset or names another
 legacy encoding CONTRADICTS — and when the declaration changes or is removed,
 tdy's own plans are made again. `tdy draft` never writes it.
+
+### What a file is, and how its dates are written: `format`
+
+tdy takes what a file is from its name, and tries a fixed list of layouts on a
+date column. An export can defeat both — one JSON record per line in a file
+called `.txt`, stamped the way one API writes time:
+
+```sh
+printf '{"id": 1, "created_at": "Tue Aug 01 16:23:56 +0000 2017", "text": "first"}\n{"id": 2, "created_at": "Wed Aug 02 01:00:00 +0200 2017", "text": "second"}\n' > posts.txt
+cat > posts.tdy.sql <<'SQL'
+CREATE TABLE posts (
+  id         BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  text       TEXT
+) WITH (files = 'posts.txt', timezone = 'UTC', format = 'json');
+SQL
+tdy fit posts.tdy.sql
+```
+
+```
+  posts.txt                GAP
+      `created_at` (TIMESTAMP WITH TIME ZONE +00:00): reads "created_at", whose values cannot produce that type
+          row 1: cannot parse "Tue Aug 01 16:23:56 +0000 2017": timestamp does not match format "%Y-%m-%d %H:%M": input contains invalid characters
+          tdy tries a fixed list of date layouts; if these values are written in another, declare it by adding `format = '…'` (strftime, e.g. '%d %B %Y') to the OPTIONS of `created_at`
+```
+
+`format = 'json'` on the target has already settled the first half: without it
+the file is read as comma-separated text and no column binds. The second half
+is a column option:
+
+```sh
+cat > posts.tdy.sql <<'SQL'
+CREATE TABLE posts (
+  id         BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL OPTIONS(format = '%a %b %d %H:%M:%S %z %Y'),
+  text       TEXT
+) WITH (files = 'posts.txt', timezone = 'UTC', format = 'json');
+SQL
+tdy fit posts.tdy.sql
+tdy query "SELECT * FROM dataset('posts.tdy.sql')"
+```
+
+```
+posts: 1 file(s) match, 3 declared column(s)
+
+  posts.txt                fits      id<-"id"  created_at<-"created_at"  text<-"text"
+
+1 of 1 file(s) fit `posts`.
+wrote posts.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('posts.tdy.sql')"
++----+----------------------+--------+
+| id | created_at           | text   |
++----+----------------------+--------+
+| 1  | 2017-08-01T16:23:56Z | first  |
+| 2  | 2017-08-01T23:00:00Z | second |
++----+----------------------+--------+
+```
+
+The second record was written at `+0200`; each value's own offset decides its
+instant.
+
+On the target, `format` is `'delimited'` (rows of separated fields) or `'json'`
+(a document, or one record per line — which of the two is read from the file).
+Every member that is not a workbook is read as declared, and one that is not
+what the declaration says is refused, never read by its name instead. A
+workbook is still known by its name.
+
+On a `DATE` or `TIMESTAMP` column, `format` is a
+[strftime](https://docs.rs/chrono/latest/chrono/format/strftime/index.html)
+layout, and the option may repeat for a column written several ways. The
+declared layouts are the only readings tried for that column — an ISO date
+under `format = '%d %B %Y'` is a gap, which names the layout that would read
+it — and two that read one value as two dates are settled by `date_order`, as
+the built-in ones are. The declaration is checked when the target is read:
+refused are a layout that does not read back a date it wrote (`'%Y'`), `%s`
+(that is `epoch`), `%Z` (a zone's name, which tdy does not resolve), `%z` on
+anything but `TIMESTAMP WITH TIME ZONE`, and `%y` without `year_pivot`.
+
+Both are enforced against every member's spec — a sidecar that reads the file
+as the other kind, or the column with a layout the target does not list,
+CONTRADICTS — both are part of the lock's fingerprint, and when either is
+changed or removed tdy's own plans are made again. `tdy draft` writes neither.
 
 ### Where plans live: `plans = 'lock'`
 

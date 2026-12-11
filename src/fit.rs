@@ -408,6 +408,20 @@ fn declared_encoding_of<'a>(spec: &'a ParseSpec, target: &Target) -> Option<&'a 
     (label(e).is_some() && label(e) == target.encoding.as_deref().and_then(label)).then_some(e.as_str())
 }
 
+/// What kind of file `path` is read as under `target`: a workbook by its
+/// name, as ever; anything else as the target's `format` declares, and by
+/// its name where the target declares none.
+pub(crate) fn file_format(path: &Path, target: &Target) -> crate::sample::FormatGuess {
+    use crate::sample::FormatGuess;
+    use crate::target::FileFormat;
+    match (crate::sample::guess_format(path), target.format) {
+        (FormatGuess::Excel, _) => FormatGuess::Excel,
+        (_, Some(FileFormat::Json)) => FormatGuess::Json,
+        (_, Some(FileFormat::Delimited)) => FormatGuess::Delimited,
+        (guess, None) => guess,
+    }
+}
+
 /// What a target's `encoding` says about one file, from the file's bytes.
 ///
 /// `None` when the target declares none or the file is not text, which the
@@ -424,7 +438,7 @@ pub(crate) fn text_reading(
     use crate::sample::FormatGuess;
     use crate::stream::ByteCensus;
     let Some(label) = target.encoding.as_deref() else { return Ok(None) };
-    if !matches!(crate::sample::guess_format(path), FormatGuess::Delimited | FormatGuess::Unknown) {
+    if !matches!(file_format(path, target), FormatGuess::Delimited | FormatGuess::Unknown) {
         return Ok(None);
     }
     let declared = encoding_rs::Encoding::for_label(label.as_bytes())
@@ -684,7 +698,7 @@ pub fn propose(path: &Path, target: &Target, limits: Limits) -> Result<Vec<Propo
             };
             let addressable = header.get(i).cloned().unwrap_or_else(|| name.clone());
             if type_for(
-                &Want { column: &tc.name, source: &addressable, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values, keep_ws: tc.keep_whitespace },
+                &Want { column: &tc.name, source: &addressable, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values, keep_ws: tc.keep_whitespace, formats: &tc.formats },
                 &values,
                 target.date_order,
                 target.decimal_separator,
@@ -911,9 +925,10 @@ fn sheet_candidates(
 /// The frame the sniffer gives this file — what `fit()` starts from.
 fn sniff_draft(path: &Path, target: &Target, limits: Limits) -> Result<ParseSpec, FitError> {
     let declared = text_reading(path, target, limits)?;
-    let sample = crate::sample::build_as(path, 16 * 1024, limits, declared.and_then(|d| d.read_as))
+    let mut sample = crate::sample::build_as(path, 16 * 1024, limits, declared.and_then(|d| d.read_as))
         .with_context(|| format!("sampling {}", path.display()))
         .map_err(FitError::Unreadable)?;
+    sample.format = file_format(path, target);
     Ok(sniff::sniff_framed(path, &sample, limits, sniff::FrameOpts { sniff: verify_opts(target), declared })
         .with_context(|| format!("framing {}", path.display()))
         .map_err(FitError::Unreadable)?
@@ -1470,7 +1485,7 @@ fn col_letter(mut idx: u32) -> String {
 /// pays nothing for it; `None` for a file with no split and for anything
 /// that cannot be read.
 pub fn stacked_note(path: &Path, target: &Target, target_file: &Path, limits: Limits) -> Option<String> {
-    let sheet = region_read_hint(path, None, limits)?;
+    let sheet = region_read_hint(path, None, target, limits)?;
     // Only blocks that pass the gates are tables the pile would make
     // members of; a banner and a footnote block are not "stacked tables".
     let n = gated_regions(path, sheet.as_deref(), target, limits).regions.windows.len();
@@ -1501,7 +1516,7 @@ fn short_name(path: &Path) -> String {
 /// `Some(None)` means read the file as text; `None` means a workbook with
 /// several sheets whose member is not tied to one of them, so nothing here
 /// can say which is meant and no region discovery should run at all.
-pub(crate) fn region_read_hint(path: &Path, sheet: Option<&str>, limits: Limits) -> Option<Option<String>> {
+pub(crate) fn region_read_hint(path: &Path, sheet: Option<&str>, target: &Target, limits: Limits) -> Option<Option<String>> {
     if let Some(s) = sheet {
         return Some(Some(s.to_string()));
     }
@@ -1515,7 +1530,7 @@ pub(crate) fn region_read_hint(path: &Path, sheet: Option<&str>, limits: Limits)
     // A JSON document is never split: a blank line inside pretty-printed
     // JSON is not a table boundary, and a document's frames are its record
     // and its arrays, which `fit` eliminates between itself.
-    match crate::sample::guess_format(path) {
+    match file_format(path, target) {
         crate::sample::FormatGuess::Excel => {}
         crate::sample::FormatGuess::Json => return None,
         _ => return Some(None),
@@ -1645,9 +1660,10 @@ async fn fit_with_model(
     progress: Option<&crate::progress::Sink>,
 ) -> Result<Planned, FitError> {
     let declared = text_reading(path, target, cfg.limits)?;
-    let sample = crate::sample::build_as(path, 16 * 1024, cfg.limits, declared.and_then(|d| d.read_as))
+    let mut sample = crate::sample::build_as(path, 16 * 1024, cfg.limits, declared.and_then(|d| d.read_as))
         .with_context(|| format!("sampling {}", path.display()))
         .map_err(FitError::Unreadable)?;
+    sample.format = file_format(path, target);
     if cfg.is_remote() {
         crate::progress::emit(
             progress,
@@ -2383,6 +2399,11 @@ fn fit_one_frame(
         })
         .cloned()
         .collect();
+    // A plan made under a declared `format` says so, which is how a changed
+    // or retracted declaration is seen in a plan that still conforms.
+    if let (Some(f), false) = (target.format, matches!(draft.extraction, Extraction::Excel { .. })) {
+        notes.push(format!("{}{}", sniff::FORMAT_DECLARED, f.label()));
+    }
     // Declared columns that are this file's *values*, judged once over every
     // unbound column so the diagnosis is the same for each of them.
     let unbound: Vec<&crate::target::TargetColumn> = target
@@ -2525,7 +2546,7 @@ fn fit_one_frame(
         };
 
         match type_for(
-            &Want { column: &tc.name, source: &source, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values, keep_ws: tc.keep_whitespace },
+            &Want { column: &tc.name, source: &source, dtype: &tc.dtype, nullable: tc.nullable, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values, keep_ws: tc.keep_whitespace, formats: &tc.formats },
             &values,
             target.date_order,
             target.decimal_separator,
@@ -2770,7 +2791,7 @@ fn cell_type(
     target: &Target,
 ) -> Result<(DType, ValueParsing, Option<String>), Gap> {
     type_for(
-        &Want { column: &tc.name, source: cell, dtype: &tc.dtype, nullable: false, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values, keep_ws: tc.keep_whitespace },
+        &Want { column: &tc.name, source: cell, dtype: &tc.dtype, nullable: false, round: tc.round, year_pivot: tc.year_pivot, epoch: tc.epoch, na: &tc.na_values, keep_ws: tc.keep_whitespace, formats: &tc.formats },
         &[cell],
         target.date_order,
         target.decimal_separator,
@@ -2861,7 +2882,7 @@ fn plan_wide(target: &Target, probe: &Probe) -> Option<Result<WidePlan, Vec<Gap>
     // The keys, typed together: one format for every header cell.
     let cells: Vec<&str> = keys.iter().map(|(_, h)| h.trim()).collect();
     let (key_dtype, key_parse, key_note) = match type_for(
-        &Want { column: &key.name, source: "the header", dtype: &key.dtype, nullable: false, round: key.round, year_pivot: key.year_pivot, epoch: key.epoch, na: &[], keep_ws: false },
+        &Want { column: &key.name, source: "the header", dtype: &key.dtype, nullable: false, round: key.round, year_pivot: key.year_pivot, epoch: key.epoch, na: &[], keep_ws: false, formats: &key.formats },
         &cells,
         target.date_order,
         target.decimal_separator,
@@ -2902,7 +2923,7 @@ fn plan_wide(target: &Target, probe: &Probe) -> Option<Result<WidePlan, Vec<Gap>
     };
     let want_value = |source: &'_ str, values: &[&str]| {
         type_for(
-            &Want { column: &value.name, source, dtype: &value.dtype, nullable: value.nullable, round: value.round, year_pivot: value.year_pivot, epoch: None, na: &value.na_values, keep_ws: value.keep_whitespace },
+            &Want { column: &value.name, source, dtype: &value.dtype, nullable: value.nullable, round: value.round, year_pivot: value.year_pivot, epoch: None, na: &value.na_values, keep_ws: value.keep_whitespace, formats: &value.formats },
             values,
             target.date_order,
             target.decimal_separator,
@@ -3178,6 +3199,7 @@ struct Ctx<'a> {
     date_order: Option<DateOrder>,
     decimal_separator: Option<char>,
     year_pivot: Option<u8>,
+    formats: &'a [String],
 }
 
 /// Can these values produce the declared type, and how?
@@ -3204,6 +3226,8 @@ struct Want<'a> {
     na: &'a [String],
     /// The target declares `whitespace = 'keep'` for the column.
     keep_ws: bool,
+    /// The target's declared layouts of a date column: the only ones tried.
+    formats: &'a [String],
 }
 
 /// The two-digit-year date formats, tried only under a declared `year_pivot`:
@@ -3272,6 +3296,7 @@ fn type_for(
             epoch: req.epoch,
             na: &na,
             keep_ws: req.keep_ws,
+            formats: req.formats,
         };
         type_one(&with, values, date_order, decimal_separator).is_ok()
     };
@@ -3295,7 +3320,7 @@ fn type_one(
     date_order: Option<DateOrder>,
     decimal_separator: Option<char>,
 ) -> Result<(DType, ValueParsing, Option<String>), Gap> {
-    let Want { column, source, dtype: want, nullable, round, year_pivot, epoch, na: declared_na, keep_ws } = *req;
+    let Want { column, source, dtype: want, nullable, round, year_pivot, epoch, na: declared_na, keep_ws, formats } = *req;
     let untypable = |why: String| Gap::Untypable {
         column: column.to_string(),
         source: source.to_string(),
@@ -3333,6 +3358,7 @@ fn type_one(
         date_order,
         decimal_separator,
         year_pivot,
+        formats,
     };
 
     // A declared count is the only reading of the column: the format is
@@ -3554,6 +3580,45 @@ fn dated<F>(
 where
     F: Fn(&str) -> DType,
 {
+    // Declared layouts replace the ones tried unasked: the reviewed target
+    // says how the column is written, and nothing else is read.
+    if !ctx.formats.is_empty() {
+        let declared: Vec<&str> = ctx.formats.iter().map(String::as_str).collect();
+        return match pick_format(ctx, &declared, &make) {
+            Ok((d, p, _)) => {
+                let read = match &d {
+                    DType::Date { format } | DType::Timestamp { format, .. } => format.clone(),
+                    _ => String::new(),
+                };
+                let mut note = format!("`{}`: read as {read:?}, the format the target declares", ctx.column);
+                if let (true, Some(pivot)) = (read.contains("%y"), ctx.year_pivot) {
+                    let (from, to) = (1900 + i32::from(pivot), 1999 + i32::from(pivot));
+                    note.push_str(&format!("; two-digit years are read as {from}–{to} (year_pivot {pivot})"));
+                }
+                Ok((d, p, Some(note)))
+            }
+            Err(Gap::Untypable { column, source, why, .. }) => {
+                let known = four
+                    .iter()
+                    .chain(ctx.year_pivot.map(|_| two).unwrap_or(&[]))
+                    .find(|f| check_one(ctx, make(f), parse_for(ctx, f)).is_ok());
+                let listed = declared.iter().map(|f| format!("{f:?}")).collect::<Vec<_>>().join(", ");
+                let hint = match known {
+                    Some(f) => format!(
+                        "; these values read as {f:?} — if the column is written that way here, \
+                         add format = '{f}' to its OPTIONS"
+                    ),
+                    None => String::new(),
+                };
+                let why = format!(
+                    "{why}\n    the target declares format = {listed} for `{column}`, and a \
+                     declared format is the only reading tried{hint}"
+                );
+                Err(Gap::Untypable { column, source, want: render(want), why })
+            }
+            Err(other) => Err(other),
+        };
+    }
     let Some(pivot) = ctx.year_pivot else {
         return pick_format(ctx, four, &make).map_err(|g| match g {
             Gap::Untypable { column, source, why, .. } => {
@@ -3565,7 +3630,7 @@ where
                          of `{column}`"
                     )
                 } else {
-                    why
+                    format!("{why}{}", layout_hint(&column))
                 };
                 Gap::Untypable { column, source, want, why }
             }
@@ -3574,7 +3639,10 @@ where
     };
     let formats: Vec<&'static str> = four.iter().chain(two).copied().collect();
     let (d, p, note) = pick_format(ctx, &formats, &make).map_err(|g| match g {
-        Gap::Untypable { column, source, why, .. } => Gap::Untypable { column, source, want: render(want), why },
+        Gap::Untypable { column, source, why, .. } => {
+            let why = format!("{why}{}", layout_hint(&column));
+            Gap::Untypable { column, source, want: render(want), why }
+        }
         other => other,
     })?;
     if crate::spec::two_digit_year_window(&ColumnSpec {
@@ -3600,6 +3668,31 @@ where
         return Ok((d, p, Some(note)));
     }
     Ok((d, p, note))
+}
+
+/// What a date column no layout reads is told: the layouts tried are a
+/// fixed list, and the target can name another.
+fn layout_hint(column: &str) -> String {
+    format!(
+        "\n    tdy tries a fixed list of date layouts; if these values are written in another, \
+         declare it by adding `format = '…'` (strftime, e.g. '%d %B %Y') to the OPTIONS of `{column}`"
+    )
+}
+
+/// Does `spec` read a date column with a layout the planner would not have
+/// tried — neither one of its own nor one the target declares for the
+/// column? Only a declaration since retracted leaves such a plan.
+pub(crate) fn undeclared_format(spec: &ParseSpec, target: &Target) -> bool {
+    spec.columns.iter().any(|c| {
+        let (format, own): (&str, [&[&str]; 2]) = match &c.dtype {
+            DType::Date { format } => (format, [sniff::DATE_FORMATS, DATE_FORMATS_2Y]),
+            DType::Timestamp { format, .. } => (format, [sniff::TS_FORMATS, TS_FORMATS_2Y]),
+            _ => return false,
+        };
+        format != "%s"
+            && !own.iter().any(|l| l.contains(&format))
+            && !target.columns.iter().any(|tc| tc.name == c.name && tc.formats.iter().any(|f| f == format))
+    })
 }
 
 /// Would a two-digit-year format read every value (under chrono's window)?
@@ -3629,9 +3722,9 @@ fn parse_for(ctx: &Ctx<'_>, f: &str) -> ValueParsing {
 /// value in this file**. `%d.%m.%Y` and `%m.%d.%Y` are a gap on a file
 /// containing `03.04.2025`, and are not a gap on one where every day-of-month
 /// is over twelve — because there, they mean the same thing.
-fn pick_format<F>(
+fn pick_format<'f, F>(
     ctx: &Ctx<'_>,
-    formats: &[&'static str],
+    formats: &[&'f str],
     make: &F,
 ) -> Result<(DType, ValueParsing, Option<String>), Gap>
 where
@@ -3640,7 +3733,7 @@ where
     let (column, source, values) = (ctx.column, ctx.source, ctx.values);
     let nullable = ctx.nullable;
     let date_order = ctx.date_order;
-    let mut ok: Vec<(&'static str, ArrayRef)> = Vec::new();
+    let mut ok: Vec<(&'f str, ArrayRef)> = Vec::new();
     let mut last_err = String::new();
     for f in formats {
         let col = ColumnSpec {
@@ -3673,7 +3766,7 @@ where
     // Only formats that DISAGREE with the winner are ambiguous. Two spellings
     // that produce the same array on this file mean the same thing here,
     // whatever they might mean on some other file.
-    let disagreeing: Vec<&'static str> = ok
+    let disagreeing: Vec<&'f str> = ok
         .iter()
         .skip(1)
         .filter(|(_, arr)| arr.as_ref() != first_arr.as_ref())
@@ -3690,7 +3783,7 @@ where
     // a dataset declared 'dmy', even though an ISO date cannot be confused
     // with a day-first one and no choice was ever needed.
     if let Some(order) = date_order {
-        let matching: Vec<&'static str> = std::iter::once(first)
+        let matching: Vec<&'f str> = std::iter::once(first)
             .chain(disagreeing.iter().copied())
             .filter(|f| field_order(f) == Some(order))
             .collect();
@@ -3834,13 +3927,14 @@ mod tests {
         let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata").join("regions_three.xlsx");
         let fake = dir.path().join("fake.csv");
         std::fs::copy(&src, &fake).unwrap();
-        assert_eq!(region_read_hint(&fake, None, Limits::default()), Some(None));
+        let any = Target::parse("CREATE TABLE t (a TEXT) WITH (files = '*')").unwrap();
+        assert_eq!(region_read_hint(&fake, None, &any, Limits::default()), Some(None));
         // A blank line inside pretty-printed JSON is not a table boundary:
         // no region discovery runs over a JSON document at all.
         let json = dir.path().join("doc.json");
         std::fs::write(&json, "{\n  \"a\": 1,\n\n  \"b\": 2\n}\n").unwrap();
-        assert_eq!(region_read_hint(&json, None, Limits::default()), None);
+        assert_eq!(region_read_hint(&json, None, &any, Limits::default()), None);
         // The real extension is unaffected.
-        assert_eq!(region_read_hint(&src, None, Limits::default()), Some(Some("Data".to_string())));
+        assert_eq!(region_read_hint(&src, None, &any, Limits::default()), Some(Some("Data".to_string())));
     }
 }

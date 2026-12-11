@@ -70,6 +70,7 @@ enum ColOpt {
     Keys(Vec<String>),
     NaValues(Vec<String>),
     KeepWhitespace,
+    Format(String),
 }
 
 /// A per-column `OPTIONS(...)` entry.
@@ -163,6 +164,10 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
                  under it (the value)"
             )),
         },
+        // How the column's dates are written, when it is none of the layouts
+        // tdy tries by itself. Declared, the listed formats are the only
+        // readings tried, and what a member's column may be read with.
+        "format" => Ok(ColOpt::Format(text)),
         "epoch" => serde_json::from_value::<crate::spec::EpochUnit>(serde_json::Value::String(
             text.to_ascii_lowercase(),
         ))
@@ -185,7 +190,8 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
              that mean \"no value\" and are read as NULL), whitespace ('keep', a TEXT column's cells \
              read untrimmed), from ('header' or 'cells', the two columns \
              of a declared wide reading), keys ('a, b', the header cells a from = 'header' \
-             column takes)."
+             column takes), format ('%b %d, %Y', a strftime layout a DATE or TIMESTAMP column \
+             is written in; repeat the option for several)."
         )),
     }
 }
@@ -304,6 +310,109 @@ pub struct TargetColumn {
     /// header cell reads. Compared as `matches` compares names. Part of
     /// `target_hash`.
     pub keys: Vec<String>,
+    /// `format = '%a %b %d %H:%M:%S %z %Y'`, DATE and TIMESTAMP only, and
+    /// repeatable: the strftime layouts the column is written in. Declared,
+    /// they replace the layouts `fit` tries by itself — nothing else is
+    /// read — and `conform` holds a member's column to one of them. Part of
+    /// `target_hash` when set.
+    pub formats: Vec<String>,
+}
+
+/// What a target says its text members are: `format = 'json'` or
+/// `'delimited'`, in place of the guess from a file's extension.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileFormat {
+    Delimited,
+    Json,
+}
+
+impl FileFormat {
+    pub fn label(self) -> &'static str {
+        match self {
+            FileFormat::Delimited => "delimited",
+            FileFormat::Json => "json",
+        }
+    }
+}
+
+/// Is `format` a layout the executor reads back for a column of `dtype`?
+/// Checked by writing one instant with it and reading that with the
+/// executor's own function, so a declaration accepted here cannot fail for
+/// its shape at the first value.
+fn check_strftime(format: &str, dtype: &ArrowType, pivot: Option<u8>) -> std::result::Result<(), String> {
+    use chrono::format::{Item, StrftimeItems};
+    use std::fmt::Write as _;
+    if format.trim().is_empty() {
+        return Err("format = '' is no layout; write a strftime format such as '%d %B %Y'".to_string());
+    }
+    if StrftimeItems::new(format).any(|i| matches!(i, Item::Error)) {
+        return Err(format!(
+            "format = {format:?} is not a strftime format chrono reads; a specifier in it is unknown"
+        ));
+    }
+    if format.contains("%s") {
+        return Err(format!(
+            "format = {format:?} reads a count of seconds since 1970, which is the `epoch` option's \
+             to declare: write epoch = 'seconds'"
+        ));
+    }
+    if format.contains("%Z") {
+        return Err(format!(
+            "format = {format:?}: %Z is a time zone's name (EST, CEST), which tdy does not resolve — \
+             it would be skipped and the value read in the declared offset. Declare the column \
+             TEXT, or use %z where the values carry a numeric offset"
+        ));
+    }
+    let offset = format.contains("%z") || format.contains("%:z") || format.contains("%#z");
+    let zoned = matches!(dtype, ArrowType::Timestamp(_, Some(_)));
+    if offset && !zoned {
+        return Err(format!(
+            "format = {format:?} reads an offset (%z), so each value states its own instant; \
+             declare the column TIMESTAMP WITH TIME ZONE and the offset to show it in, \
+             WITH (timezone = '+00:00')"
+        ));
+    }
+    if format.contains("%y") && pivot.is_none() {
+        return Err(format!(
+            "format = {format:?} reads a two-digit year (%y), whose century no value states; \
+             declare the window too: year_pivot = '…'"
+        ));
+    }
+    let instant = chrono::FixedOffset::east_opt(2 * 3600)
+        .and_then(|o| {
+            chrono::NaiveDate::from_ymd_opt(2021, 11, 23)?
+                .and_hms_micro_opt(14, 35, 47, 123_456)?
+                .and_local_timezone(o)
+                .single()
+        })
+        .expect("a fixed instant");
+    let mut written = String::new();
+    if write!(written, "{}", instant.format(format)).is_err() {
+        return Err(format!("format = {format:?} is not a strftime format chrono writes"));
+    }
+    let spec_type = match dtype {
+        ArrowType::Date32 => crate::spec::DType::Date { format: format.to_string() },
+        ArrowType::Timestamp(_, tz) => crate::spec::DType::Timestamp {
+            format: format.to_string(),
+            timezone: tz.as_ref().filter(|z| z.as_ref() != TZ_PLACEHOLDER).map(|z| z.to_string()),
+        },
+        _ => return Ok(()),
+    };
+    let col = crate::spec::ColumnSpec {
+        name: "c".to_string(),
+        source: None,
+        dtype: spec_type,
+        nullable: false,
+        parse: crate::spec::ValueParsing { year_pivot: pivot.filter(|_| format.contains("%y")), ..Default::default() },
+        pointer: None,
+    };
+    crate::engine::build_column_at(&col, &[written.as_str()], 0).map(|_| ()).map_err(|e| {
+        format!(
+            "format = {format:?} does not read {} — {written:?}, a value written with it, is refused: {}",
+            if matches!(dtype, ArrowType::Date32) { "a date" } else { "a timestamp" },
+            first_line(&format!("{e:#}"))
+        )
+    })
 }
 
 /// How a file's header cell is matched to a declared column name.
@@ -414,6 +523,11 @@ pub struct Target {
     /// refused. Says nothing about a workbook or a JSON file. Enforced by
     /// `conform`, and part of `target_hash` when set.
     pub encoding: Option<String>,
+    /// `format = 'json'` or `'delimited'`: what a member that is not a
+    /// workbook is read as, in place of the guess from its file name
+    /// (`tweets.txt` holding one JSON record per line). Never inferred from
+    /// content; enforced by `conform`; part of `target_hash` when set.
+    pub format: Option<FileFormat>,
 }
 
 impl Target {
@@ -520,6 +634,7 @@ impl Target {
             let mut keys: Vec<String> = Vec::new();
             let mut na_values: Vec<String> = Vec::new();
             let mut keep_whitespace = false;
+            let mut formats: Vec<String> = Vec::new();
             let mut twice: Vec<&str> = Vec::new();
             for opt in &c.options {
                 match &opt.option {
@@ -551,6 +666,13 @@ impl Target {
                                 Ok(ColOpt::KeepWhitespace) => {
                                     if std::mem::replace(&mut keep_whitespace, true) {
                                         twice.push("whitespace");
+                                    }
+                                }
+                                Ok(ColOpt::Format(f)) => {
+                                    if formats.contains(&f) {
+                                        twice.push("the same format");
+                                    } else {
+                                        formats.push(f);
                                     }
                                 }
                                 Ok(ColOpt::From(w)) => {
@@ -642,10 +764,34 @@ impl Target {
                         ));
                     }
                     let temporal = matches!(dtype, ArrowType::Date32 | ArrowType::Timestamp(..));
-                    for (set, name) in [(year_pivot.is_some(), "year_pivot"), (epoch.is_some(), "epoch")] {
+                    for (set, name) in [
+                        (year_pivot.is_some(), "year_pivot"),
+                        (epoch.is_some(), "epoch"),
+                        (!formats.is_empty(), "format"),
+                    ] {
                         if set && !temporal {
                             errs.push(format!(
                                 "column `{cname}`: {name} only applies to a DATE or TIMESTAMP column"
+                            ));
+                        }
+                    }
+                    if temporal && !formats.is_empty() {
+                        if epoch.is_some() {
+                            errs.push(format!(
+                                "column `{cname}`: format and epoch are two different readings of \
+                                 one value — a written date and a count; declare one"
+                            ));
+                        }
+                        for f in &formats {
+                            if let Err(e) = check_strftime(f, &dtype, year_pivot) {
+                                errs.push(format!("column `{cname}`: {e}"));
+                            }
+                        }
+                        if year_pivot.is_some() && !formats.iter().any(|f| f.contains("%y")) {
+                            errs.push(format!(
+                                "column `{cname}`: year_pivot is the century of a two-digit year, \
+                                 and no declared format reads one (%y); remove it, or declare the \
+                                 format that does"
                             ));
                         }
                     }
@@ -675,6 +821,7 @@ impl Target {
                         keys,
                         na_values,
                         keep_whitespace,
+                        formats,
                     })
                 }
                 Err(e) => errs.push(format!("column `{cname}`: {e}")),
@@ -708,6 +855,7 @@ impl Target {
             plans: PlanStore::default(),
             sheet: None,
             encoding: None,
+            format: None,
         };
         // A target is hand-written and merge-conflict-prone. Two settings of
         // one option is a contradiction, and last-one-wins would resolve it
@@ -885,6 +1033,26 @@ impl Target {
                 }
                 self.encoding = Some(enc.name().to_ascii_lowercase());
             }
+            "format" => {
+                self.format = Some(match text.as_str() {
+                    "delimited" => FileFormat::Delimited,
+                    "json" => FileFormat::Json,
+                    "ndjson" | "jsonl" => {
+                        return Err(format!(
+                            "format = {text:?}: write format = 'json'. Whether a file is one \
+                             document or one record per line is read from the file"
+                        ))
+                    }
+                    other => {
+                        return Err(format!(
+                            "format = {other:?} is not a format a target can declare; write \
+                             'delimited' (rows of separated fields: csv, tsv) or 'json' (a \
+                             document, or one record per line). It says what a member that is \
+                             not a workbook is read as, whatever its file name ends in"
+                        ))
+                    }
+                })
+            }
             "verify" => {
                 self.verify = match text.to_ascii_lowercase().as_str() {
                     "full" => Verify::Full,
@@ -896,7 +1064,7 @@ impl Target {
                 return Err(format!(
                     "unknown WITH option `{other}`. Known options: files, exclude, match, \
                      date_order, verify, timezone, decimal_separator, provenance, plans, sheet, \
-                     encoding."
+                     encoding, format."
                 ))
             }
         }
