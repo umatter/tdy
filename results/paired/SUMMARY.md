@@ -49,6 +49,38 @@ raw file on disk). Of the 9 in scope:
   joining, not cleaning.
 - Small sample, chosen by availability: nine tables from five repositories.
 
+## Re-run on the build of 2026-12-11
+
+`rerun.py` copies every case to a scratch directory, fits each recorded target again with its
+recorded lock in place, runs each query, and the two recheck scripts compare the new outputs
+with the published tables. Build: main at 7a47094 plus the two `format` options, release.
+
+With the recorded declarations and sidecars unchanged:
+
+- All 53 targets with a recorded lock fit. 14 acceptances (one in `commute`, 13 in `energy`)
+  did not carry, because the wording of the magnitude review changed ("12.14× the pile's" is now
+  "12.14× below the pile's"); the driver accepted those again, the judgement being the recorded
+  one, and nothing else.
+- 41 of 42 queries ran, and every one of their comparisons — 31 of the first wave's 32 tables,
+  all 9 of the second wave's — comes out exactly as recorded.
+- The one that stops is `nobel_winner_all_pubs`: two members now wait for a review of a guessed
+  multi-byte encoding. That is the fix for the first silent wrong value doing its work.
+
+With the options added since the waves, four cases need less than they did:
+
+| table | recorded | now |
+|---|---|---|
+| `loans` | hand-written sidecar for `PCA_Report_FY18Q1.xls` | no sidecar (the header cut off by a blank row is found); identical |
+| `nobel_winner_all_pubs` | 59 cells differ, an ASCII `_` lost in one | `encoding = 'windows-1252'` in the target, no review; the same 59 cells differ from a published file that is not valid UTF-8, and the `_` is kept |
+| `billboard_cleaned` | sidecar for the encoding | `encoding = 'iso-8859-1'` in the target, no sidecar; identical |
+| `Final Tweet Data`, `twitter_archive_master` | sidecar for the file's format and the timestamp's | `format = 'json'` on the target and `format = '%a %b %d %H:%M:%S %z %Y'` on the column, no sidecar; identical |
+
+So on this build 27 of the first wave's 32 tables are still reproduced, 18 of them (was 17) by
+declaration and ordinary SQL alone, and all seven reproduced tables of the second wave are (was
+four of seven). The variants were run in scratch copies; the case folders keep the declarations
+of the build they were worked on. The other sidecars and the structural SQL are for layouts no
+option reaches yet (the list below).
+
 ## What the study found in tdy
 
 Silent wrong values (a value the raw file contradicts, with no refusal, review or note):
@@ -67,9 +99,10 @@ Other defects fixed after the waves: a whitespace-only cell could not be kept
 empty cell; a target `timezone = 'UTC'` conformed to nothing; dropped summary rows and skipped
 leading rows were not shown in the fit report; two misleading messages.
 
+Built since: `encoding`, a file `format` and a date `format` in a target (see the re-run above).
+
 Not built, each of which cost a sidecar or structural SQL at least once:
 
-- an `encoding`, a file `format` and a timestamp `format` in a target;
 - a column from the file name in a target; a header cell containing a comma in `matches`/`keys`;
 - section-label rows as a column; a cell range or a multi-row header in a target;
 - a short block beside a taller one is read to the sheet's height, as all-NULL rows, with no note;

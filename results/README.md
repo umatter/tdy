@@ -64,7 +64,8 @@ A second wave (`w2_*`, six cases from five other repositories, on the build afte
 is reported separately: 9 tables in scope, 6 identical, 1 identical but for five published rows
 the raw workbook does not hold, 2 partial with every in-scope column identical. `SUMMARY.md` has
 both waves, what was found and the limits of the evidence; `recheck_wave2.py` is the second
-wave's independent comparison.
+wave's independent comparison. `rerun.py` re-fits and re-queries every case in a scratch copy on
+another build, for the two recheck scripts to compare (the summary's re-run section).
 
 Not tracked: the raw copies (`raw*/`, from `corpus/`) and tdy's outputs (`*.out.csv`, rerun the
 case's SQL), and the five-line reproduction CSV (`tests/encoding.rs` builds the same bytes).

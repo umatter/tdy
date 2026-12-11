@@ -64,6 +64,12 @@ pub enum Mismatch {
     /// spec reads its text as something else that no file states for itself,
     /// or leaves the encoding to a guess.
     Encoding { declared: String, got: Option<String> },
+    /// The target declares what a member that is not a workbook is read as
+    /// (`format`) and the spec reads the file as the other kind.
+    FileFormat { declared: &'static str, got: &'static str },
+    /// The target declares the layouts a date column is written in
+    /// (`format`) and the spec reads the column with another.
+    Format { column: String, declared: Vec<String>, got: Option<String> },
     /// The target declares cells that mean "no value" in a column
     /// (`na_values`) and the spec reads the column without some of them — as
     /// values, where the column is text.
@@ -131,6 +137,21 @@ impl Mismatch {
                  ({}). A declared reading is enforced, not advised: add them to the column's \
                  na_values, or change the declaration",
                 missing.iter().map(|m| format!("{m:?}")).collect::<Vec<_>>().join(", ")
+            ),
+            Mismatch::FileFormat { declared, got } => format!(
+                "the target declares format = '{declared}', the spec reads the file as {got}. \
+                 A declared reading is enforced, not advised: read the file as {declared}, \
+                 or change the declaration"
+            ),
+            Mismatch::Format { column, declared, got } => format!(
+                "`{column}`: the target declares format = {}, the spec reads it {}. A declared \
+                 reading is enforced, not advised: read the column with a declared format, or \
+                 add this one to the declaration",
+                declared.iter().map(|f| format!("'{f}'")).collect::<Vec<_>>().join(", "),
+                match got {
+                    Some(g) => format!("with format = {g:?}"),
+                    None => "as no date".to_string(),
+                }
             ),
             Mismatch::Encoding { declared, got } => format!(
                 "the target declares encoding = '{declared}', the spec {}. A declared \
@@ -254,6 +275,34 @@ fn readings(spec: &ParseSpec, target: &Target) -> Vec<Mismatch> {
             out.push(Mismatch::Encoding { declared: declared.clone(), got: encoding.clone() });
         }
     }
+    if let Some(declared) = target.format {
+        use crate::spec::Extraction as E;
+        let got = match &spec.extraction {
+            E::Excel { .. } => None,
+            E::Json { .. } => Some(crate::target::FileFormat::Json),
+            _ => Some(crate::target::FileFormat::Delimited),
+        };
+        if let Some(got) = got.filter(|g| *g != declared) {
+            let got = if got == crate::target::FileFormat::Json { "JSON" } else { "rows of text" };
+            out.push(Mismatch::FileFormat { declared: declared.label(), got });
+        }
+    }
+    out.extend(target.columns.iter().filter(|tc| !tc.formats.is_empty()).filter_map(|tc| {
+        let c = spec.columns.iter().find(|c| c.name == tc.name)?;
+        // Null-filled under `if_missing = 'null'`: no value is read.
+        let null_fill = spec.transforms.iter().any(|t| {
+            matches!(t, crate::spec::Transform::Constant { name, value } if name == c.source_name() && value.is_empty())
+        });
+        let got = match &c.dtype {
+            crate::spec::DType::Date { format } | crate::spec::DType::Timestamp { format, .. } => Some(format.clone()),
+            _ => None,
+        };
+        (!null_fill && !got.as_ref().is_some_and(|g| tc.formats.contains(g))).then(|| Mismatch::Format {
+            column: tc.name.clone(),
+            declared: tc.formats.clone(),
+            got,
+        })
+    }));
     out.extend(
         crate::fit::wide_contradiction(spec, target)
             .map(|(column, why)| Mismatch::Wide { column, why }),

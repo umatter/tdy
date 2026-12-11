@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1156 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1171 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -399,8 +399,40 @@ multi-byte review reason is dropped only when the spec reads exactly the declare
 encoding is unset or is neither the declared one nor UTF-8/UTF-16 — which of the latter a member
 is, only its bytes say, and conformance reads none; so a sidecar hand-edited to `utf-8` over a
 legacy file conforms and reads with U+FFFD and the executor's warning, as it always did. `draft`
-never writes it. `tests/encoding.rs`. Next from the study's list: file `format` and timestamp
-`format` in a target.
+never writes it. `tests/encoding.rs`.
+
+**A target can declare `format`, twice over (2026-12-11).** The study's `tweet_json.txt` needed
+a sidecar for the format of the file and again for the format of its timestamp. **The file:**
+`WITH (format = 'json' | 'delimited')` — `Target::format` (`target::FileFormat`), hashed only
+when set, `'ndjson'`/`'csv'` refused (document or lines is read from the file). It replaces
+`sample::guess_format`'s reading of the file *name* for every member that is not a workbook;
+a workbook is still known by its name. `fit::file_format(path, target)` is the one answer, and
+everything on the fit path that asked `guess_format` asks it: `sniff_draft` and
+`fit_with_model` (which set `sample.format` after `build_as`), `text_reading` (so `encoding`
+says nothing about a declared JSON file) and `region_read_hint` (which takes the target now:
+declared JSON is never split at blank lines). `profile` and `draft` do not — neither is handed
+a target. `conform` reports `Mismatch::FileFormat` for a non-Excel extraction of the other
+kind (Json against everything else), and every plan of a non-workbook member made under a
+declaration carries the note `sniff::FORMAT_DECLARED` + label, added in `fit_one_frame`; as
+for `encoding`, `fit_pile` re-plans a tool-written plan whose note names another declaration
+than the target's, or none. **The column:** `OPTIONS(format = '<strftime>')` on DATE/TIMESTAMP,
+repeatable (a list cannot be comma-separated: `'%b %d, %Y'`) — `TargetColumn::formats`. The
+stance, chosen over "one more candidate": **declared layouts replace the built-in lists**, so
+the declaration is enforceable — `conform` reports `Mismatch::Format` for a column read with a
+layout not listed (null-fills exempt), which is also what re-plans tdy's sidecars when the
+list changes; retraction is the other direction, and `fit_pile` re-plans a tool-written plan
+with a layout neither built in nor declared (`fit::undeclared_format`). `fit::dated` runs
+`pick_format` over the declared layouts (ambiguity and `date_order` exactly as for built-in
+ones), notes the reading, asks no review, and on failure names a built-in layout that reads
+the values. `target::check_strftime` validates at parse by writing one instant with the layout
+and building a column from it with `engine::build_column_at`, and refuses `%s` (epoch's), `%Z`
+(skipped by chrono: a zone name read in the declared offset), `%z` off a zoned TIMESTAMP (the
+executor would store UTC instants in a column that claims wall clock), `%y` without
+`year_pivot` and `year_pivot` with no `%y` layout, and `format` beside `epoch`. An undeclared
+date gap now ends with `fit::layout_hint`. `tests/format.rs`. `results/paired/rerun.py` re-ran both
+waves on this build (SUMMARY's re-run section): every recorded comparison comes out as recorded,
+and `loans`, `billboard` and the two tweet tables no longer need their sidecars. Next from the study's list: a
+column from the file name in a target.
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

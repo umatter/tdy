@@ -55,6 +55,38 @@ as a target plus SQL and compared with the published CSV.
   encoding CONTRADICTS), and is part of the lock's fingerprint when set.
   Declaring, changing or removing it plans tdy's own members again. Never
   inferred; `tdy draft` does not write it.
+- **A target can declare what its files are: `WITH (format = 'json')` or
+  `'delimited'`.** What a file is was read off its name, so `tweet_json.txt`
+  — one JSON record per line — was a delimited file of 397 columns, and only
+  a hand-written sidecar said otherwise. Declared, every member that is not a
+  workbook is read as that, whatever its name ends in; whether a JSON file is
+  one document or one record per line is still read from the file, and a
+  declared JSON file is never split at blank lines. A member that is not what
+  the declaration says is refused, not read by its name. A workbook is still
+  known by its name and the option says nothing about it. Enforced by
+  conformance (a spec reading the file as the other kind CONTRADICTS), part
+  of the lock's fingerprint when set, and tdy's own plans are made again when
+  it is declared, changed or removed. `'ndjson'`, `'csv'` and anything else
+  are refused. Never inferred; `tdy draft` does not write it.
+- **`OPTIONS(format = '…')` on a `DATE` or `TIMESTAMP` target column names
+  the layout its values are written in.** `tdy fit` tries a fixed list of
+  date layouts, and `Tue Aug 01 16:23:56 +0000 2017` is not on it; a sidecar
+  could name a strftime format and a target could not. Declared — the option
+  repeats for a column written several ways — the listed layouts are the
+  only readings tried for that column, with a note and no review; two that
+  read a value as two dates are an ambiguity `date_order` settles, as for the
+  built-in ones; a column they do not read is a gap that names a built-in
+  layout that would. The declaration is checked when the target is parsed, by
+  writing one instant with the layout and reading it back with the executor:
+  refused are a layout that does not read a date or a timestamp (`'%Y'`), an
+  unknown specifier, `%s` (that is `epoch`), `%Z` (a zone's name, which tdy
+  does not resolve), `%z` on anything but `TIMESTAMP WITH TIME ZONE`, `%y`
+  without `year_pivot`, `year_pivot` beside layouts with no `%y`, and
+  `format` beside `epoch`. Enforced by conformance (a column read with a
+  layout the target does not list CONTRADICTS), part of the lock's
+  fingerprint, and a plan made under a layout since retracted is made again.
+  A date column no layout reads now says that the list is fixed and names the
+  option.
 - **`OPTIONS(whitespace = 'keep')` on a `TEXT` target column reads its cells
   exactly as written.** Every cell is trimmed before anything else and a cell
   that is then empty is NULL; nothing could turn that off, and a column whose

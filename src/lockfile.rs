@@ -258,6 +258,11 @@ pub fn target_hash(t: &Target) -> String {
         if c.keep_whitespace {
             h.update(b"\x1dw");
         }
+        // The layouts a date column is read with decide its values.
+        for f in &c.formats {
+            h.update(b"\x1dF");
+            h.update(f.as_bytes());
+        }
         for m in &c.matches {
             h.update(b"\x1f");
             h.update(m.as_bytes());
@@ -295,6 +300,11 @@ pub fn target_hash(t: &Target) -> String {
     if let Some(e) = &t.encoding {
         h.update(b"\x1fencoding\x1e");
         h.update(e.as_bytes());
+    }
+    // What kind of file a member is read as. Hashed only when declared.
+    if let Some(f) = t.format {
+        h.update(b"\x1fformat\x1e");
+        h.update(f.label().as_bytes());
     }
     format!("b3:{}", h.finalize().to_hex())
 }

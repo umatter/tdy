@@ -152,6 +152,10 @@ impl From<SniffOpts> for FrameOpts {
 pub const ENCODING_DECLARED: &str = "encoding declared: ";
 const AS_DECLARED: &str = "the text is read as the target declares";
 
+/// The note of a member that is not a workbook, planned under a declared
+/// `format`: this, then the declared label.
+pub const FORMAT_DECLARED: &str = "format declared: ";
+
 /// The declared encoding a plan's note says it was made under.
 pub fn declared_label(note: &str) -> Option<&str> {
     note.strip_prefix(ENCODING_DECLARED)?.split(';').next()
