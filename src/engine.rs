@@ -370,6 +370,26 @@ pub struct SourceRef {
     pub region: Option<u32>,
 }
 
+/// The label a row is, under `section_labels`: its cell at `at` when that
+/// is the only cell filled and, with a pattern, matches it — the pattern's
+/// capture group, or the whole match when it has none. One answer for the
+/// executor and the planner.
+pub(crate) fn section_label(row: &[String], at: usize, pattern: Option<&regex::Regex>) -> Option<String> {
+    let cell = row.get(at)?;
+    if cell.trim().is_empty()
+        || row.iter().enumerate().any(|(i, c)| i != at && !c.trim().is_empty())
+    {
+        return None;
+    }
+    match pattern {
+        None => Some(cell.clone()),
+        Some(re) => {
+            let caps = re.captures(cell.trim())?;
+            Some(caps.get(1).or_else(|| caps.get(0)).map(|m| m.as_str().to_string()).unwrap_or_default())
+        }
+    }
+}
+
 /// The value `source_name` gives every row: the named part of where the
 /// table came from, or what `pattern` takes out of it. One function for the
 /// executor and for the planner, which checks the value against a declared
@@ -1508,6 +1528,88 @@ pub fn apply_transforms(table: &mut RawTable, transforms: &[Transform]) -> Resul
                 for row in &mut table.rows {
                     row.resize(width.saturating_sub(1), String::new());
                     row.push(value.clone());
+                }
+            }
+            Transform::SectionLabels { column, into, pattern } => {
+                table.ensure_header()?;
+                let at = table.col_index(column)?;
+                let re = match pattern {
+                    Some(p) => Some(compile(p, "section_labels")?),
+                    None => None,
+                };
+                let header = table.header.as_mut().expect("ensure_header");
+                if header.iter().any(|h| h == into) {
+                    bail!(
+                        "section_labels `{into}`: the file already has a column by that name; \
+                         a derived column may only add, never shadow"
+                    );
+                }
+                let width = header.len();
+                if width < 2 {
+                    bail!(
+                        "section_labels `{into}`: the table has one column, so every row holds \
+                         one cell and none can be told from a label"
+                    );
+                }
+                header.push(into.clone());
+                if let Some(origin) = table.header_origin.as_mut() {
+                    origin.push(into.clone());
+                }
+                let mut current = String::new();
+                // The label most recently read with no record under it yet,
+                // and the row it was read from.
+                let mut open: Option<(usize, String)> = None;
+                let mut labels = 0usize;
+                let rows = std::mem::take(&mut table.rows);
+                table.rows.reserve(rows.len());
+                for (r, mut row) in rows.into_iter().enumerate() {
+                    row.resize(width, String::new());
+                    if is_blank_row(&row) {
+                        row.push(String::new());
+                        table.rows.push(row);
+                        continue;
+                    }
+                    match section_label(&row, at, re.as_ref()) {
+                        Some(label) => {
+                            if let Some((above, first)) = &open {
+                                bail!(
+                                    "section_labels `{into}`: rows {} ({first:?}) and {} ({label:?}) \
+                                     are both labels, with no record between them. Sections \
+                                     inside sections are not read into one column; if one of \
+                                     the two is not a label, give a `pattern` only the labels match",
+                                    above + 1,
+                                    r + 1
+                                );
+                            }
+                            labels += 1;
+                            open = Some((r, label.clone()));
+                            current = label;
+                        }
+                        None => {
+                            open = None;
+                            row.push(current.clone());
+                            table.rows.push(row);
+                        }
+                    }
+                }
+                // A table that stopped early may have stopped on a label, and
+                // may not have reached the first one.
+                if !table.truncated {
+                    if let Some((r, label)) = open {
+                        bail!(
+                            "section_labels `{into}`: row {} ({label:?}) is a label with no \
+                             record under it, at the end of the table. If it is a note, cut \
+                             it with skip_rows (tail)",
+                            r + 1
+                        );
+                    }
+                    if labels == 0 {
+                        bail!(
+                            "section_labels `{into}`: no row holds `{column}` and nothing else{}, \
+                             so the table has no section label",
+                            if re.is_some() { " and matches the pattern" } else { "" }
+                        );
+                    }
                 }
             }
             Transform::Constant { name, value } => {

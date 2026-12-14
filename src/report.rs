@@ -205,8 +205,9 @@ pub struct SourceBinding {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unpivot: Option<&'static str>,
     /// `file_name`, `file_stem`, `sheet`, `path` or `region` when the column
-    /// is one a `source_name` transform makes from where the member is;
-    /// `source` is then a description too.
+    /// is one a `source_name` transform makes from where the member is, and
+    /// `section_labels` when it is the file's section labels; `source` is
+    /// then a description too.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub from_name: Option<&'static str>,
 }
@@ -301,6 +302,7 @@ fn problem_of_gap(g: &Gap) -> Problem {
             ..base
         },
         Gap::Wide { .. } => Problem { kind: "wide".into(), ..base },
+        Gap::Sections { .. } => Problem { kind: "sections".into(), ..base },
         Gap::Ambiguous { candidates, .. } => Problem {
             kind: "ambiguous".into(),
             choices: candidates.iter().map(|(i, n)| format!("{n} (column {})", i + 1)).collect(),
@@ -554,6 +556,9 @@ pub fn expand_units(
     for (member, notes, fitting_sheet) in sheet_units {
         let p = dir.join(&member.path);
         let hint = match fitting_sheet {
+            // Declared section labels: one table, never split (see
+            // `fit::region_read_hint`).
+            SheetHint::Read(_) if target.sections().is_some() => None,
             SheetHint::Read(s) => Some(Some(s)),
             SheetHint::Ask => crate::fit::region_read_hint(&p, member.sheet.as_deref(), target, limits),
             SheetHint::NoSplit => None,
@@ -842,6 +847,7 @@ fn shown_notes(m: &MemberReport) -> impl Iterator<Item = &String> {
                 || n.starts_with(SEVERAL_SHEETS)
                 || n.starts_with(crate::fit::NOT_UNPIVOTED)
                 || n.starts_with(crate::fit::NOTES_UNDER)
+                || n.contains(crate::fit::SECTION_LABELS)
                 || n.starts_with(crate::fit::ONE_CELL_ROWS_READ)
                 || n.starts_with(crate::sniff::ENCODING_GUESSED)
                 || crate::sniff::is_encoding_exception_note(n)
@@ -1253,6 +1259,13 @@ pub async fn fit_pile(
         // longer declares is planned again.
         if fresh.as_ref().is_some_and(|plan| {
             plan.method != InferenceMethod::Manual && crate::fit::undeclared_source(&plan.spec, &target)
+        }) {
+            fresh = None;
+        }
+        // And section labels, in both directions: a step the target no
+        // longer declares, and a plan with no step under a target that does.
+        if fresh.as_ref().is_some_and(|plan| {
+            plan.method != InferenceMethod::Manual && crate::fit::sections_replan(&plan.spec, &target)
         }) {
             fresh = None;
         }
@@ -1987,6 +2000,7 @@ fn bindings(spec: &ParseSpec) -> Vec<SourceBinding> {
             };
             // A column `source_name` makes has no file column either.
             let from_name = spec.transforms.iter().find_map(|t| match t {
+                crate::spec::Transform::SectionLabels { into, .. } if into == c.source_name() => Some("section_labels"),
                 crate::spec::Transform::SourceName { name, from, .. } if name == c.source_name() => Some(match from {
                     crate::spec::SourcePart::FileName => "file_name",
                     crate::spec::SourcePart::FileStem => "file_stem",
@@ -1997,6 +2011,7 @@ fn bindings(spec: &ParseSpec) -> Vec<SourceBinding> {
                 _ => None,
             });
             let source = match from_name {
+                Some("section_labels") => "the section labels".to_string(),
                 Some("sheet") => "the sheet name".to_string(),
                 Some("region") => "the block's number".to_string(),
                 Some("path") => "the file's path".to_string(),
@@ -2014,7 +2029,10 @@ fn bindings(spec: &ParseSpec) -> Vec<SourceBinding> {
 fn magnitude_profile(spec: &ParseSpec, batch: &datafusion::arrow::record_batch::RecordBatch) -> crate::magnitude::Profile {
     let mut p = crate::magnitude::profile(batch);
     for t in &spec.transforms {
-        if let crate::spec::Transform::SourceName { name, .. } = t {
+        // A section's label is no measure either.
+        if let crate::spec::Transform::SourceName { name, .. }
+        | crate::spec::Transform::SectionLabels { into: name, .. } = t
+        {
             for c in spec.columns.iter().filter(|c| c.source_name() == name) {
                 p.medians.remove(&c.name);
                 p.short.remove(&c.name);

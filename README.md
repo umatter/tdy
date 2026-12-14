@@ -1066,6 +1066,109 @@ when it is changed or removed tdy's own plans are made again. `tdy draft`
 never writes it. A member planned this way is read whole into memory, as a
 workbook is; the streaming reader does not add columns.
 
+### A table printed in sections: `from = 'section_labels'`
+
+A statistical table is often printed once per group, each time under a row
+that holds nothing but the group's name. Read as it stands, that row is a
+record with no values, and the rows under it do not say whose they are. A
+column can be declared as those rows:
+
+```bash
+cat > jobs-2020.csv <<'CSV'
+Employed persons by industry (thousands);;
+
+Industry;Employed;Unemployed
+Men;;
+Agriculture;6;1
+Mining;15;1
+
+Women;;
+Agriculture;4;0
+Mining;5;1
+CSV
+cat > jobs.tdy.sql <<'SQL'
+CREATE TABLE jobs (
+  sex        TEXT NOT NULL OPTIONS(from = 'section_labels', pattern = '^(Men|Women)$'),
+  industry   TEXT NOT NULL,
+  employed   BIGINT NOT NULL,
+  unemployed BIGINT
+) WITH (files = 'jobs-*.csv');
+SQL
+tdy fit jobs.tdy.sql
+tdy query "SELECT sex, industry, employed FROM dataset('jobs.tdy.sql')"
+```
+
+```
+jobs: 1 file(s) match, 4 declared column(s)
+
+  jobs-2020.csv            fits      sex<-the section labels  industry<-"Industry"  employed<-"Employed"  unemployed<-"Unemployed"
+      note: skipped 1 leading non-tabular row(s)
+      note: `sex`: 2 row(s) holding only `Industry` are read as section labels, as the target declares (from = 'section_labels', pattern = '^(Men|Women)$'), and not as records: "Men", "Women"
+
+1 of 1 file(s) fit `jobs`.
+wrote jobs.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('jobs.tdy.sql')"
++-------+-------------+----------+
+| sex   | industry    | employed |
++-------+-------------+----------+
+| Men   | Agriculture | 6        |
+| Men   | Mining      | 15       |
+| Women | Agriculture | 4        |
+| Women | Mining      | 5        |
++-------+-------------+----------+
+```
+
+A label is a row whose first cell is filled and whose other cells are all
+empty. It is taken out of the table, and its text is the column's value in
+every row down to the next label. With a `pattern`, only a row whose cell
+matches is a label, and the value is the pattern's capture group, or the whole
+match when it has no group. The value is read as the column's declared type,
+so a table printed once per year can give a `BIGINT`.
+
+Nothing in a file marks such a row as a label rather than a record whose
+values are missing, so who says which rows are labels decides whether anybody
+is asked. A `pattern` says it, in the reviewed declaration, and the member
+joins with a note listing the labels it read. Without one, tdy takes every
+one-cell row, lists them the same way, and the member waits for `--accept`:
+
+```
+  jobs-2020.csv            REVIEW    sex<-the section labels  industry<-"Industry"  employed<-"Employed"  unemployed<-"Unemployed"
+      note: skipped 1 leading non-tabular row(s)
+      note: `sex`: 2 row(s) holding only `Industry` are read as section labels, as the target declares (from = 'section_labels'), and not as records: "Men", "Women"
+      REVIEW: `sex` is read from the rows that hold only `Industry`, taken as labels of the rows under them and removed — nothing in the file marks such a row as a label rather than a record whose values are missing. Accept only if each label is a heading; a `pattern` only the labels match settles it without asking
+```
+
+The declaration is for a member that lacks the column. One that holds it
+(under its name, or a spelling in `matches` beside `from`) binds it as any
+column, so long exports and sectioned ones can share a target. What is
+refused:
+
+- **two labels with no record between them** — a year over a sex, sections
+  inside sections. One column cannot hold both, and taking the inner one
+  would lose the outer in silence;
+- **no label at all**, unless the column also declares `if_missing = 'null'`;
+- **rows above the first label** under `NOT NULL`: they are in no section. A
+  nullable column reads them as NULL, and the note counts them;
+- **a label that is not the declared type**, or, under a pattern, a one-cell
+  row that does not match it: that row stays a record, and a `NOT NULL`
+  column beside it says which row.
+
+One-cell rows after the last record have nothing under them and are no
+labels; they are cut as notes under a table are, with a note quoting the
+first. Under this declaration a file is one table: it is not split into
+several at its blank lines, which here part the sections. A header the
+sniffer misses under a title block is looked for as the row that spells every
+other declared column.
+
+Also refused, when the target is read: the option on two columns, and
+`pointer` or a second `from` beside it. The declaration is enforced against
+every member's spec, is part of the lock's fingerprint, and when it is changed
+or removed tdy's own plans are made again. `tdy draft` never writes it. A
+member planned this way is read whole into memory, as a workbook is. A header
+in several rows over such a table is still a sidecar written by hand (the
+`section_labels` step below works there too).
+
 ### Where plans live: `plans = 'lock'`
 
 By default every member's plan is its own sidecar, `<file>.tdy.toml`, beside it.
@@ -1921,6 +2024,21 @@ Details worth knowing:
   because the value is *derived* from the path rather than told to tdy.
   A target declares it per column with `OPTIONS(from = 'file_stem', pattern =
   '…')`, and `tdy fit` then writes it.
+- **`section_labels` turns label rows into a column.** A table printed once
+  per group, each under a row holding only the group's name:
+  `{ op = "section_labels", column = "Industry", into = "sex" }` removes every
+  row whose `column` cell is filled and whose other cells are empty, and adds
+  `into`, holding the label of the section a row is in (empty above the first
+  label). An optional `pattern` says which such rows are labels, and its
+  capture group is the value. It comes after `skip_rows` and `promote_header`,
+  once per spec, and before `unpivot`, `source_name` and a valued `constant`.
+  Two labels with no record between them, a label with nothing under it at
+  the end of the table, and a table with no label are errors naming the rows:
+  each is a reading that would otherwise lose or invent a group. It may only
+  add, never shadow; it does not stream. Never inferred. In a pile it waits
+  for `--accept`, unless the target declares the column with `OPTIONS(from =
+  'section_labels', pattern = '…')` — the same pattern — and `tdy fit` then
+  writes it.
 - **`WITH (provenance = 'true')`** on a target adds `_member` (the lock-relative
   path) and `_row` (1-based within that member) to what `dataset()` returns.
   Opt-in, because a dataset's schema is what the declaration says it is; and

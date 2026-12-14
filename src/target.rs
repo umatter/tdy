@@ -68,6 +68,7 @@ enum ColOpt {
     Pointer(String),
     From(Wide),
     Source(crate::spec::SourcePart),
+    Sections,
     Pattern(String),
     Keys(Vec<String>),
     NaValues(Vec<String>),
@@ -165,15 +166,20 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
             "file_name" => Ok(ColOpt::Source(crate::spec::SourcePart::FileName)),
             "file_stem" => Ok(ColOpt::Source(crate::spec::SourcePart::FileStem)),
             "sheet" => Ok(ColOpt::Source(crate::spec::SourcePart::Sheet)),
+            // Rows that hold a label and nothing else, heading the rows
+            // under them: the label is this column's value in those rows.
+            "section_labels" => Ok(ColOpt::Sections),
             other => Err(format!(
                 "from = {other:?} is not supported; a column of a wide member is read from \
                  the 'header' (the key: one value per unpivoted column) or from the 'cells' \
-                 under it (the value), and a column the file does not hold from the member's \
-                 'file_name', its 'file_stem' (the name without its extension) or its 'sheet'"
+                 under it (the value), a column the file does not hold from the member's \
+                 'file_name', its 'file_stem' (the name without its extension) or its 'sheet', \
+                 and a column written as rows that head sections from the 'section_labels'"
             )),
         },
         // What of the file name (or sheet name) is the value: the first
-        // capture group, or the whole match when the pattern has none.
+        // capture group, or the whole match when the pattern has none. For
+        // section labels, also which one-cell rows are labels.
         "pattern" => match regex::Regex::new(&text) {
             Err(e) => Err(format!("pattern = {text:?} is not a regular expression: {e}")),
             Ok(re) if re.captures_len() > 2 => Err(format!(
@@ -209,7 +215,8 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
              that mean \"no value\" and are read as NULL), whitespace ('keep', a TEXT column's cells \
              read untrimmed), from ('header' or 'cells', the two columns \
              of a declared wide reading; 'file_name', 'file_stem' or 'sheet', a column read \
-             from the member's name), pattern ('(\\d{{4}})', the part of that name that is the \
+             from the member's name; 'section_labels', a column read from the rows that head \
+             sections), pattern ('(\\d{{4}})', the part of that name or label that is the \
              value), keys ('a, b', the header cells a from = 'header' \
              column takes), format ('%b %d, %Y', a strftime layout a DATE or TIMESTAMP column \
              is written in; repeat the option for several)."
@@ -277,6 +284,27 @@ impl FromFile {
         match &self.pattern {
             Some(p) => format!("from = '{part}', pattern = '{p}'"),
             None => format!("from = '{part}'"),
+        }
+    }
+}
+
+/// A column whose values are the file's section labels
+/// (`from = 'section_labels'`): rows that hold one cell and head the rows
+/// under them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FromLabels {
+    /// Which one-cell rows are labels, and what of each is the value: the
+    /// first capture group, or the whole match. Absent, every row holding
+    /// only its first cell is a label, whole.
+    pub pattern: Option<String>,
+}
+
+impl FromLabels {
+    /// The declaration, as it is written in a target.
+    pub fn declared(&self) -> String {
+        match &self.pattern {
+            Some(p) => format!("from = 'section_labels', pattern = '{p}'"),
+            None => "from = 'section_labels'".to_string(),
         }
     }
 }
@@ -380,7 +408,17 @@ pub struct TargetColumn {
     /// name the pattern does not match, or takes nothing from, refuses the
     /// member. Part of `target_hash`.
     pub source: Option<FromFile>,
+    /// `from = 'section_labels'`, with an optional `pattern`: in a member
+    /// that does not hold this column, its values are the rows that hold only
+    /// their first cell — each heads the rows under it, down to the next. A
+    /// fallback, as the wide reading is: a member that has the column binds
+    /// it by name. The plan is a `section_labels` transform, which `conform`
+    /// holds a member to. Never inferred: nothing in a file marks such a row
+    /// as a label rather than a record whose values are missing. At most one
+    /// column of a target. Part of `target_hash`.
+    pub sections: Option<FromLabels>,
 }
+
 
 /// What a target says its text members are: `format = 'json'` or
 /// `'delimited'`, in place of the guess from a file's extension.
@@ -602,6 +640,11 @@ impl Target {
         Some((of(Wide::Header)?, of(Wide::Cells)?))
     }
 
+    /// The column declared `from = 'section_labels'`, if any (at most one).
+    pub fn sections(&self) -> Option<&TargetColumn> {
+        self.columns.iter().find(|c| c.sections.is_some())
+    }
+
     /// Whether this target binds any column by name: a column named other
     /// than a synthetic positional `col_N`, or one that says which header
     /// cells it reads (`matches`). A target of `col_N` alone — the draft of
@@ -696,6 +739,7 @@ impl Target {
             let mut pointer: Option<String> = None;
             let mut from: Option<Wide> = None;
             let mut source: Option<crate::spec::SourcePart> = None;
+            let mut sections = false;
             let mut pattern: Option<String> = None;
             let mut keys: Vec<String> = Vec::new();
             let mut na_values: Vec<String> = Vec::new();
@@ -742,12 +786,20 @@ impl Target {
                                     }
                                 }
                                 Ok(ColOpt::From(w)) => {
-                                    if from.replace(w).is_some() || source.is_some() {
+                                    if from.replace(w).is_some() || source.is_some() || sections {
                                         twice.push("from");
                                     }
                                 }
                                 Ok(ColOpt::Source(part)) => {
-                                    if source.replace(part).is_some() || from.is_some() {
+                                    if source.replace(part).is_some() || from.is_some() || sections {
+                                        twice.push("from");
+                                    }
+                                }
+                                Ok(ColOpt::Sections) => {
+                                    if std::mem::replace(&mut sections, true)
+                                        || from.is_some()
+                                        || source.is_some()
+                                    {
                                         twice.push("from");
                                     }
                                 }
@@ -805,11 +857,18 @@ impl Target {
                      reads, and this column is not one"
                 ));
             }
-            if pattern.is_some() && source.is_none() {
+            if pattern.is_some() && source.is_none() && !sections {
                 errs.push(format!(
-                    "column `{cname}`: pattern says what part of a file name or sheet name is \
-                     the column's value, and this column is not read from one — add \
-                     from = 'file_name', 'file_stem' or 'sheet'"
+                    "column `{cname}`: pattern says what part of a file name, sheet name or \
+                     section label is the column's value, and this column is not read from \
+                     one — add from = 'file_name', 'file_stem', 'sheet' or 'section_labels'"
+                ));
+            }
+            if sections && pointer.is_some() {
+                errs.push(format!(
+                    "column `{cname}`: from = 'section_labels' and pointer cannot be declared \
+                     together — a pointer reads inside a JSON value, and a JSON member has \
+                     no rows that head sections"
                 ));
             }
             if source.is_some() {
@@ -924,7 +983,8 @@ impl Target {
                         na_values,
                         keep_whitespace,
                         formats,
-                        source: source.map(|part| FromFile { part, pattern }),
+                        source: source.map(|part| FromFile { part, pattern: pattern.clone() }),
+                        sections: sections.then_some(FromLabels { pattern }),
                     })
                 }
                 Err(e) => errs.push(format!("column `{cname}`: {e}")),
@@ -941,6 +1001,17 @@ impl Target {
                  member is read through exactly one of each — the key its header cells hold, \
                  and the value in the cells under them"
             )),
+        }
+
+        // One column takes the labels: two would be sections inside
+        // sections, which the reading does not tell apart.
+        if columns.iter().filter(|c| c.sections.is_some()).count() > 1 {
+            errs.push(
+                "from = 'section_labels' is declared on more than one column; the rows that \
+                 head sections are read into one column, and sections inside sections are \
+                 not told apart"
+                    .to_string(),
+            );
         }
 
         // A member has to hold something: with every column read from its

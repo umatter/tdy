@@ -365,6 +365,44 @@ pub enum Transform {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pattern: Option<String>,
     },
+    /// Turn section-label rows into a column.
+    ///
+    /// Official statistics write one table in sections: a row that holds
+    /// nothing but a label (`Men`, `Women`, `2019 Dollars`) heads the rows
+    /// beneath it, up to the next such row. Read as it stands, each label is
+    /// a record of nulls and the rows under it do not say which section they
+    /// belong to.
+    ///
+    /// A row is a label when its cell in `column` is not empty and every
+    /// other cell is. Each label row is removed, and its text becomes the
+    /// value of the new column `into` in every row down to the next label.
+    /// Rows above the first label get an empty value. A row with no cell
+    /// filled at all is left as it is.
+    ///
+    /// With a `pattern`, only a row whose label matches is a label, and the
+    /// value is the pattern's capture group (the whole match when it has
+    /// none); any other row holding one cell stays a record.
+    ///
+    /// Refused, naming the row: two label rows with no record between them
+    /// (nested sections, which one column cannot hold), a label with no
+    /// record under it at the end of the table (a note, more likely: cut it
+    /// with `skip_rows`), and a table in which no row is a label at all.
+    /// Nothing in a file marks a label as a label rather than a record whose
+    /// values are missing, so this is never inferred.
+    ///
+    /// Must come after the framing transforms and before `unpivot`, and
+    /// before any transform that fills a column in every row. Runs on the
+    /// materialising executor.
+    SectionLabels {
+        /// The post-transform column the labels sit in, by name.
+        column: String,
+        /// The column to add. May only add, never shadow.
+        into: String,
+        /// Optional regex a label must match; its first capture group (or
+        /// the whole match, when it has none) becomes the value.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pattern: Option<String>,
+    },
     /// Add a column the file does not have, holding `value` in every row.
     ///
     /// The empty string is the null fill: `""` reads as missing in every
@@ -1309,6 +1347,73 @@ impl ParseSpec {
                             )),
                             Ok(_) => {}
                         }
+                    }
+                }
+                Transform::SectionLabels { column, into, pattern } => {
+                    if column.trim().is_empty() || into.trim().is_empty() {
+                        errs.push("section_labels: `column` and `into` must not be empty".into());
+                    }
+                    if column == into {
+                        errs.push(format!(
+                            "section_labels: `into` is `{into}`, the column the labels sit in; \
+                             the labels become a new column, under another name"
+                        ));
+                    }
+                    if let Some(p) = pattern {
+                        match regex::Regex::new(p) {
+                            Err(e) => errs.push(format!("section_labels `{into}`: invalid regex: {e}")),
+                            Ok(re) if re.captures_len() > 2 => errs.push(format!(
+                                "section_labels `{into}`: the pattern has {} capture groups, but \
+                                 one column takes one value; use a single group",
+                                re.captures_len() - 1
+                            )),
+                            Ok(_) => {}
+                        }
+                    }
+                    let at = self.transforms.iter().position(|o| std::ptr::eq(o, t)).unwrap_or(0);
+                    if self
+                        .transforms
+                        .iter()
+                        .filter(|o| matches!(o, Transform::SectionLabels { .. }))
+                        .count()
+                        > 1
+                    {
+                        errs.push(
+                            "section_labels appears twice: sections inside sections are not \
+                             read — after the first, every row has a value in the new column \
+                             and no row holds one cell only"
+                                .into(),
+                        );
+                    }
+                    // A label row is counted in the framed table: before a
+                    // framing transform, a title line is a row holding one
+                    // cell too.
+                    if let Some(f) = self.transforms[at + 1..].iter().find_map(|o| match o {
+                        Transform::SkipRows { .. } => Some("skip_rows"),
+                        Transform::PromoteHeader { .. } => Some("promote_header"),
+                        Transform::Transpose {} => Some("transpose"),
+                        _ => None,
+                    }) {
+                        errs.push(format!(
+                            "section_labels must come after {f}: before it, a title line is a \
+                             row holding one cell too. Put section_labels after the last \
+                             skip_rows, promote_header or transpose"
+                        ));
+                    }
+                    // After any of these no row holds one cell only, or the
+                    // rows are no longer the file's.
+                    if let Some(f) = self.transforms[..at].iter().find_map(|o| match o {
+                        Transform::SourceName { name, .. } => Some(format!("source_name `{name}`")),
+                        Transform::Constant { name, value } if !value.trim().is_empty() => {
+                            Some(format!("constant `{name}`"))
+                        }
+                        Transform::Unpivot { .. } => Some("unpivot".to_string()),
+                        _ => None,
+                    }) {
+                        errs.push(format!(
+                            "section_labels after {f} finds no label: a label is a row holding \
+                             one cell only, as the file wrote it. Put section_labels before it"
+                        ));
                     }
                 }
                 Transform::Transpose {} => {

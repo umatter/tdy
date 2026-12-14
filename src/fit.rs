@@ -90,6 +90,10 @@ pub enum Gap {
     /// and this member, which has neither column by name, cannot be read
     /// through it.
     Wide { column: String, why: String },
+    /// The target declares a column as the file's section labels
+    /// (`from = 'section_labels'`) and this member, which has no column by
+    /// that name, cannot be read that way.
+    Sections { column: String, why: String },
     /// More than one header cell binds, and tdy will not choose.
     Ambiguous {
         column: String,
@@ -134,6 +138,7 @@ impl Gap {
         match self {
             Gap::NoCandidate { column, .. }
             | Gap::Wide { column, .. }
+            | Gap::Sections { column, .. }
             | Gap::Ambiguous { column, .. }
             | Gap::Untypable { column, .. }
             | Gap::AmbiguousSeparator { column, .. }
@@ -149,6 +154,10 @@ impl Gap {
             Gap::Wide { column, why } => format!(
                 "`{column}`: the target declares a wide reading (from = 'header' / 'cells'), \
                  and this file has no column by that name\n    {why}"
+            ),
+            Gap::Sections { column, why } => format!(
+                "`{column}`: the target declares from = 'section_labels', and this file has \
+                 no column by that name\n    {why}"
             ),
             Gap::NoCandidate { column, want, tried, header, long_form, wide } => {
                 let shown: Vec<String> =
@@ -321,6 +330,9 @@ pub fn review_reasons(spec: &ParseSpec) -> Vec<String> {
         if let Transform::Unpivot { value_columns, variable_name, value_name, .. } = t {
             out.push(unpivot_reason(value_columns.len(), variable_name, value_name));
         }
+        if let Transform::SectionLabels { column, into, .. } = t {
+            out.push(sections_reason(column, into));
+        }
     }
     for c in &spec.columns {
         // A two-digit year lands in a century the file never states — the
@@ -356,6 +368,18 @@ pub fn review_reasons(spec: &ParseSpec) -> Vec<String> {
         }
     }
     out
+}
+
+/// Why a `section_labels` step waits on a person: a row holding one cell is
+/// a label or a record whose values are missing, and the file marks neither.
+/// A declared `pattern` says which rows are labels, and then nobody is asked.
+fn sections_reason(column: &str, into: &str) -> String {
+    format!(
+        "`{into}` is read from the rows that hold only `{column}`, taken as labels of the \
+         rows under them and removed — nothing in the file marks such a row as a label \
+         rather than a record whose values are missing. Accept only if each label is a \
+         heading; a `pattern` only the labels match settles it without asking"
+    )
 }
 
 /// Why an unpivot waits on a person: the value column's name is nowhere in
@@ -527,8 +551,24 @@ pub fn review_reasons_for(spec: &ParseSpec, target: &Target) -> Vec<String> {
                 .then(|| unpivot_reason(value_columns.len(), variable_name, value_name))
         })
         .collect();
+    // Section labels read into the column the target declares them for,
+    // under the pattern it declares. Only a pattern says which rows are
+    // labels: declared without one, the reading is authorised and which rows
+    // it took in this file is still a person's to look at.
+    let sections: Vec<String> = spec
+        .transforms
+        .iter()
+        .filter_map(|t| {
+            let Transform::SectionLabels { column, into, pattern } = t else { return None };
+            let tc = target.sections()?;
+            let made = spec.columns.iter().any(|c| c.name == tc.name && c.source_name() == into);
+            let pinned = tc.sections.as_ref().is_some_and(|d| d.pattern.is_some() && d.pattern == *pattern);
+            (made && pinned).then(|| sections_reason(column, into))
+        })
+        .collect();
     review_reasons(spec)
         .into_iter()
+        .filter(|r| !sections.contains(r))
         .filter(|r| !authorised.iter().any(|a| r.starts_with(a.as_str())))
         .filter(|r| !epochs.contains(r))
         .filter(|r| !unpivots.contains(r))
@@ -997,8 +1037,10 @@ pub fn discover_sheets(
         // so it must not rest on a split that itself waits on a person:
         // admitting a sheet whenever *some* block passed let a footnote
         // block bind a positional target and made a member of it.
-        let (passes, asks) = if whole {
-            (true, false)
+        let (passes, asks) = if whole || target.sections().is_some() {
+            // Under declared section labels a sheet is one table: the blank
+            // rows in it part sections, and its blocks are not tried.
+            (whole, false)
         } else {
             let g = gate_sheet(path, &open, target, limits).regions;
             let proved = g.windows.len() == 1 && g.table_shaped().next().is_none();
@@ -1517,6 +1559,13 @@ fn short_name(path: &Path) -> String {
 /// several sheets whose member is not tied to one of them, so nothing here
 /// can say which is meant and no region discovery should run at all.
 pub(crate) fn region_read_hint(path: &Path, sheet: Option<&str>, target: &Target, limits: Limits) -> Option<Option<String>> {
+    // A target that declares section labels says its members are one table
+    // written in sections. Blank rows part the sections, and a section has
+    // no header of its own: split, only the first would pass the gates and
+    // the rest would be dropped runs.
+    if target.sections().is_some() {
+        return None;
+    }
     if let Some(s) = sheet {
         return Some(Some(s.to_string()));
     }
@@ -1794,6 +1843,9 @@ fn describe_frame(spec: &ParseSpec) -> String {
             Transform::SourceName { name, from, .. } => {
                 format!("source_name {name:?} from {from:?}")
             }
+            Transform::SectionLabels { column, into, .. } => {
+                format!("section_labels {column:?} -> {into:?}")
+            }
             Transform::SplitColumn { source, into, .. } => {
                 format!("split_column {source:?} -> {into:?}")
             }
@@ -1936,7 +1988,13 @@ fn fit_framed(
     match passed.len() {
         1 => {
             let (at, _, mut fitted, above) = passed.pop().expect("one");
-            let note = if at == 0 {
+            let note = if target.wide().is_none() {
+                format!(
+                    "row {} is read as the header: the declared columns bind by name there, \
+                     and in no other leading row (the sniffer had framed the table otherwise)",
+                    at + 1
+                )
+            } else if at == 0 {
                 "the first row is read as the header: the declared columns bind by name \
                  there, and its other cells are the keys of the declared wide reading \
                  (the sniffer had read it as data)"
@@ -1974,16 +2032,17 @@ fn fit_framed(
             _ => Err(first),
         },
         _ => {
-            let (key, _) = target.wide().expect("searchable");
             let rows: Vec<String> = passed.iter().map(|(at, ..)| (at + 1).to_string()).collect();
-            Err(FitError::Gaps(vec![Gap::Wide {
-                column: key.name.clone(),
-                why: format!(
-                    "rows {} each read as this table's header — the declared columns bind by \
-                     name and the plan passes under either — and tdy will not choose\n    \
-                     Say which in a sidecar: `skip_rows` up to the header, then `promote_header`.",
-                    rows.join(" and ")
-                ),
+            let why = format!(
+                "rows {} each read as this table's header — the declared columns bind by \
+                 name and the plan passes under either — and tdy will not choose\n    \
+                 Say which in a sidecar: `skip_rows` up to the header, then `promote_header`.",
+                rows.join(" and ")
+            );
+            Err(FitError::Gaps(vec![match (target.wide(), target.sections()) {
+                (Some((key, _)), _) => Gap::Wide { column: key.name.clone(), why },
+                (None, Some(tc)) => Gap::Sections { column: tc.name.clone(), why },
+                (None, None) => unreachable!("searchable"),
             }]))
         }
     }
@@ -1991,7 +2050,7 @@ fn fit_framed(
 
 /// Whether the header search applies to this target and frame at all.
 fn header_searchable(target: &Target, draft: &ParseSpec) -> bool {
-    target.wide().is_some()
+    (target.wide().is_some() || target.sections().is_some())
         && target.names_a_column()
         && matches!(draft.extraction, Extraction::Delimited { .. } | Extraction::Excel { .. })
         && !draft.transforms.iter().any(|t| matches!(t, Transform::Transpose {}))
@@ -2001,7 +2060,7 @@ fn header_searchable(target: &Target, draft: &ParseSpec) -> bool {
 /// reading found no keys in the header the frame promoted.
 fn header_search_cures(e: &FitError) -> bool {
     matches!(e, FitError::Gaps(g)
-        if g.iter().all(|g| matches!(g, Gap::NoCandidate { .. } | Gap::Wide { .. })))
+        if g.iter().all(|g| matches!(g, Gap::NoCandidate { .. } | Gap::Wide { .. } | Gap::Sections { .. })))
 }
 
 /// One candidate header row that passed: its 0-based row, the frame, the plan,
@@ -2052,6 +2111,12 @@ fn header_search(
             continue;
         }
         let mut headed = draft.clone();
+        // The sniffer's count of the rows above its own header is not this
+        // frame's: the note travels with the plan and is shown.
+        headed.notes.retain(|n| !sniff::is_skipped_leading_note(n));
+        if at > 0 {
+            headed.notes.push(format!("skipped {at} leading row(s) before the header"));
+        }
         headed.transforms = Vec::new();
         if at > 0 || tail > 0 {
             headed.transforms.push(Transform::SkipRows { head: at as u32, tail });
@@ -2095,20 +2160,40 @@ const HEADER_SEARCH_ROWS: usize = 64;
 
 /// The leading rows of the file, as extracted, that could be a wide table's
 /// header: a declared column outside the wide pair is spelt there, and two or
-/// more cells are keys. Indices count extracted rows, as `skip_rows` does.
+/// more cells are keys. Under declared section labels (and no wide reading)
+/// it is a row that spells every column the file must hold. Indices count
+/// extracted rows, as `skip_rows` does.
 fn header_rows(path: &Path, draft: &ParseSpec, target: &Target, limits: Limits) -> Vec<(usize, usize)> {
-    let Some((key, value)) = target.wide() else { return Vec::new() };
     let opts = ExtractOpts::capped(limits, HEADER_SEARCH_ROWS);
     let Ok(table) = engine::extract(&draft.extraction, path, &opts) else { return Vec::new() };
     let filled = |row: &Vec<String>| row.iter().filter(|c| !c.trim().is_empty()).count();
     let mut above = 0usize;
     let mut out = Vec::new();
     for (i, row) in table.rows.iter().take(HEADER_SEARCH_ROWS).enumerate() {
-        let named = target.columns.iter().any(|tc| {
-            tc.name != key.name && tc.name != value.name && !bind(tc, row, target.match_mode).is_empty()
-        });
-        let keys = row.iter().filter(|c| !c.trim().is_empty() && key_candidate(key, c, target)).count();
-        if named && keys >= 2 {
+        let is_header = match target.wide() {
+            Some((key, value)) => {
+                let named = target.columns.iter().any(|tc| {
+                    tc.name != key.name && tc.name != value.name && !bind(tc, row, target.match_mode).is_empty()
+                });
+                let keys = row.iter().filter(|c| !c.trim().is_empty() && key_candidate(key, c, target)).count();
+                named && keys >= 2
+            }
+            // Under declared section labels alone, a header is a row that
+            // spells every column the file must hold: all but the label
+            // column, a column read from the member's name and a declared
+            // null fill. Two at least, or a title line spelling one would do.
+            None => {
+                let mut held = target
+                    .columns
+                    .iter()
+                    .filter(|tc| tc.sections.is_none() && tc.source.is_none() && !tc.if_missing_null)
+                    .peekable();
+                held.peek().is_some()
+                    && filled(row) >= 2
+                    && held.all(|tc| !bind(tc, row, target.match_mode).is_empty())
+            }
+        };
+        if is_header {
             out.push((i, above));
         }
         if filled(row) >= 2 {
@@ -2125,7 +2210,7 @@ fn binds_by_name(spec: &ParseSpec, target: &Target) -> bool {
         c.name != key.name
             && c.name != value.name
             && !spec.transforms.iter().any(|t| {
-                matches!(t, Transform::Constant { name, .. } | Transform::SourceName { name, .. } if name == c.source_name())
+                matches!(t, Transform::Constant { name, .. } | Transform::SourceName { name, .. } | Transform::SectionLabels { into: name, .. } if name == c.source_name())
             })
     })
 }
@@ -2370,7 +2455,30 @@ fn fit_one_frame(
     rigour: Rigour,
 ) -> Result<Fitted, FitError> {
     // 2. The probe: the same table the executor will see, capped.
-    let Probe { header, origin, rows } = probe(path, &draft, limits).map_err(FitError::Unreadable)?;
+    let mut draft = draft;
+    let mut first = probe(path, &draft, limits).map_err(FitError::Unreadable)?;
+    // A declared `section_labels` column the file does not hold: the rows
+    // that hold only their first cell are its values. One step on the frame,
+    // made before anything is bound, so every other column is bound and
+    // typed over the rows that are left.
+    let mut section_notes: Vec<String> = Vec::new();
+    let mut section_gap: Option<Gap> = None;
+    if let Some(tc) = target.sections() {
+        let lacks = bind(tc, &first.origin, target.match_mode).is_empty();
+        let made = draft.transforms.iter().any(|t| matches!(t, Transform::SectionLabels { .. }));
+        if lacks && !made {
+            match sectioned(path, &draft, tc, limits) {
+                Ok(Some((with, notes))) => {
+                    first = probe(path, &with, limits).map_err(FitError::Unreadable)?;
+                    draft = with;
+                    section_notes = notes;
+                }
+                Ok(None) => {}
+                Err(g) => section_gap = Some(g),
+            }
+        }
+    }
+    let Probe { header, origin, rows } = first;
 
     // 3. Bind and type, collecting every gap rather than stopping at the
     //    first — a user fixing a twelve-file dataset wants the whole list.
@@ -2404,6 +2512,7 @@ fn fit_one_frame(
     if let (Some(f), false) = (target.format, matches!(draft.extraction, Extraction::Excel { .. })) {
         notes.push(format!("{}{}", sniff::FORMAT_DECLARED, f.label()));
     }
+    notes.append(&mut section_notes);
     // Declared columns that are this file's *values*, judged once over every
     // unbound column so the diagnosis is the same for each of them.
     let unbound: Vec<&crate::target::TargetColumn> = target
@@ -2424,6 +2533,12 @@ fn fit_one_frame(
     // Columns read from the member's name, as `source_name` transforms.
     let mut from_name: Vec<Transform> = Vec::new();
     for tc in &target.columns {
+        if tc.sections.is_some() {
+            if let Some(g) = section_gap.take() {
+                gaps.push(g);
+                continue;
+            }
+        }
         if let Some(src) = &tc.source {
             match named_column(tc, src, path, &draft.extraction, &header, target) {
                 Ok((column, note)) => {
@@ -2623,6 +2738,12 @@ fn fit_one_frame(
         }
     }
 
+    // Where the section reading itself failed, the label rows are still in
+    // the table, and a value column refused for the empty cells beside a
+    // label is a consequence, not a second problem.
+    if gaps.iter().any(|g| matches!(g, Gap::Sections { .. })) {
+        gaps.retain(|g| !matches!(g, Gap::Untypable { .. }));
+    }
     if !gaps.is_empty() {
         return Err(FitError::Gaps(gaps));
     }
@@ -2724,6 +2845,183 @@ fn fit_one_frame(
         (!rs.is_empty()).then(|| rs.join("; "))
     };
     Ok(Fitted { spec, notes, review })
+}
+
+/// What the note about a column read from section labels holds, after the
+/// column, so the pile report can show it.
+pub const SECTION_LABELS: &str = " are read as section labels, as the target declares";
+
+/// `draft` with the step that reads the file's section labels into `tc`,
+/// and the notes that say what was read: `None` when no row of the framed
+/// table holds only its first cell (the file has no sections, and the column
+/// is a gap or a declared null fill like any other the file lacks).
+///
+/// The whole framed table is read once, by the executor's own extraction and
+/// its own label test, to say three things a capped probe cannot: which
+/// labels there are (the note lists them, since a declaration authorises the
+/// reading and a person can still see what it took), whether two stand with
+/// no record between them (sections inside sections — a gap), and whether
+/// the table ends in such rows with no record under them. Those are not
+/// labels, having nothing to label: they are cut as notes under the table
+/// are, with a note quoting the first.
+fn sectioned(
+    path: &Path,
+    draft: &ParseSpec,
+    tc: &crate::target::TargetColumn,
+    limits: Limits,
+) -> Result<Option<(ParseSpec, Vec<String>)>, Gap> {
+    if !matches!(draft.extraction, Extraction::Delimited { .. } | Extraction::Excel { .. })
+        || draft.transforms.iter().any(|t| matches!(t, Transform::Transpose {} | Transform::Unpivot { .. }))
+    {
+        return Ok(None);
+    }
+    let declared = tc.sections.as_ref().expect("a section_labels column");
+    let gap = |why: String| Gap::Sections { column: tc.name.clone(), why };
+    let re = match &declared.pattern {
+        Some(p) => Some(engine::compile(p, "section_labels").map_err(|e| gap(e.to_string()))?),
+        None => None,
+    };
+    // The framed table, blank rows kept: `skip_rows` counts the rows a sheet
+    // has, and the cut below is written as a `skip_rows` tail.
+    let framing = crate::profile::framing_of(draft);
+    let Ok(mut table) = engine::extract(&framing.extraction, path, &ExtractOpts::full(limits)) else {
+        return Ok(None);
+    };
+    if engine::apply_transforms(&mut table, &framing.transforms).is_err() || table.ensure_header().is_err() {
+        return Ok(None);
+    }
+    let header = table.header.clone().unwrap_or_default();
+    if header.len() < 2 {
+        return Ok(None);
+    }
+    // A member the target lets go without the column is not refused for
+    // having no sections: the column is null-filled, as declared.
+    let none = || {
+        if tc.if_missing_null {
+            return Ok(None);
+        }
+        Err(gap(format!(
+            "no row under the header holds only `{}`{}, so nothing in this file is a section \
+             label. If the file has the column under another name, add it to `matches`",
+            header[0],
+            if re.is_some() { " and matches the declared pattern" } else { "" }
+        )))
+    };
+    let blank = |r: &[String]| r.iter().all(|c| c.trim().is_empty());
+    let label = |r: &[String]| engine::section_label(r, 0, re.as_ref());
+    // Rows after the last record: labels with nothing under them.
+    let last_record = table.rows.iter().rposition(|r| !blank(r) && label(r).is_none());
+    let Some(last_record) = last_record else { return none() };
+    let tail = &table.rows[last_record + 1..];
+    let cut: Vec<&String> = tail.iter().filter(|r| !blank(r)).map(|r| &r[0]).collect();
+    let cut_rows = if cut.is_empty() { 0 } else { tail.len() };
+
+    let mut labels: Vec<String> = Vec::new();
+    let mut above = 0usize;
+    let mut open: Option<(usize, String)> = None;
+    for (i, row) in table.rows[..=last_record].iter().enumerate() {
+        if blank(row) {
+            continue;
+        }
+        match label(row) {
+            Some(l) => {
+                if let Some((at, first)) = &open {
+                    return Err(gap(format!(
+                        "rows {} ({first:?}) and {} ({l:?}) under the header both hold only \
+                         `{}`, with no record between them — sections inside sections are not \
+                         read into one column. If one of the two is not a label, declare a \
+                         pattern only the labels match",
+                        at + 1,
+                        i + 1,
+                        header[0]
+                    )));
+                }
+                open = Some((i, l.clone()));
+                labels.push(l);
+            }
+            None => {
+                open = None;
+                if labels.is_empty() {
+                    above += 1;
+                }
+            }
+        }
+    }
+    if labels.is_empty() {
+        return none();
+    }
+    // Rows above the first label are in no section. A NOT NULL column cannot
+    // hold them, and said here it names the rows rather than an empty cell.
+    if above > 0 && !tc.nullable {
+        return Err(gap(format!(
+            "the {above} row(s) above the first label ({:?}) are in no section, and `{}` is \
+             NOT NULL. Declare the column nullable to read them with no label",
+            labels[0], tc.name
+        )));
+    }
+    let mut spec = if cut_rows > 0 { with_tail(draft, cut_rows as u32) } else { draft.clone() };
+    // Directly after the framing, before any row step the frame carries (a
+    // repeated header dropped, a model's `fill_down`): the executor's step
+    // then sees the table read here, and a fill cannot make a label a record.
+    let at = crate::profile::framing_of(&spec).transforms.len();
+    spec.transforms.insert(
+        at,
+        Transform::SectionLabels {
+            column: header[0].clone(),
+            into: tc.name.clone(),
+            pattern: declared.pattern.clone(),
+        },
+    );
+    let mut notes = vec![format!(
+        "`{}`: {} row(s) holding only `{}`{SECTION_LABELS} ({}), and not as records: {}{}",
+        tc.name,
+        labels.len(),
+        header[0],
+        declared.declared(),
+        quoted(&labels, 8),
+        if above > 0 {
+            format!("; {above} row(s) above the first label are in no section (NULL)")
+        } else {
+            String::new()
+        }
+    )];
+    if let Some(first) = cut.first() {
+        let short: String = first.trim().chars().take(60).collect();
+        notes.push(format!(
+            "{NOTES_UNDER}the last {} row(s) hold only `{}` (the first: \"{short}\") and no \
+             record follows them, so they are not section labels — they are not read",
+            cut.len(),
+            header[0]
+        ));
+    }
+    Ok(Some((spec, notes)))
+}
+
+/// Should a plan of tdy's own be made again for what the target says about
+/// section labels? Two cases conformance cannot see. The plan reads labels
+/// into a column the target does not declare so: the planner writes
+/// `section_labels` only under a declaration, so that declaration has been
+/// retracted. Or the target declares a column and the plan fills it with
+/// nulls: it was made before the declaration, and only a plan sees whether
+/// the member has labels to read. A plan that binds the column to one the
+/// file holds stands — the reading is for a member without it.
+pub(crate) fn sections_replan(spec: &ParseSpec, target: &Target) -> bool {
+    let mut steps = spec.transforms.iter().filter_map(|t| match t {
+        Transform::SectionLabels { into, .. } => Some(into),
+        _ => None,
+    });
+    match (steps.next(), target.sections()) {
+        (Some(into), Some(tc)) => tc.name != *into,
+        (Some(_), None) => true,
+        (None, Some(tc)) => match spec.columns.iter().find(|c| c.name == tc.name) {
+            Some(c) => spec
+                .transforms
+                .iter()
+                .any(|t| matches!(t, Transform::Constant { name, .. } if name == c.source_name())),
+            None => true,
+        },
+        (None, None) => false,
+    }
 }
 
 /// What every note about a column read from the member's name holds,
@@ -4039,5 +4337,36 @@ mod tests {
         assert_eq!(region_read_hint(&json, None, &any, Limits::default()), None);
         // The real extension is unaffected.
         assert_eq!(region_read_hint(&src, None, &any, Limits::default()), Some(Some("Data".to_string())));
+    }
+
+    /// The step goes directly after the framing, ahead of a row step the
+    /// frame carries. A `fill_down` on a value column (a model's frame may
+    /// hold one) fills the cells beside a label: placed after it, the step
+    /// would find `Women` beside a number, a record of the men's section.
+    #[test]
+    fn section_labels_go_before_the_frames_row_steps() {
+        let d = tempfile::TempDir::new().unwrap();
+        let f = d.path().join("a.csv");
+        std::fs::write(&f, "Industry;N\nMen;\nFarming;6\nWomen;\nFarming;4\n").unwrap();
+        let mut draft = framed(&["Industry", "N"], &[DType::Utf8, DType::Int64]);
+        draft.transforms.push(Transform::FillDown {
+            columns: vec!["N".into()],
+            direction: crate::spec::FillDirection::Down,
+        });
+        let target = Target::parse(
+            "CREATE TABLE t (sex TEXT NOT NULL OPTIONS(from = 'section_labels', pattern = '^(Men|Women)$'), \
+             industry TEXT NOT NULL, n BIGINT NOT NULL) WITH (files = '*.csv')",
+        )
+        .unwrap();
+        let fitted = fit_one_frame(&f, &target, Limits::default(), draft, Rigour::Full).unwrap();
+        assert!(
+            matches!(&fitted.spec.transforms[..], [Transform::PromoteHeader { .. }, Transform::SectionLabels { .. }, Transform::FillDown { .. }]),
+            "{:?}",
+            fitted.spec.transforms
+        );
+        let batch = engine::execute(&fitted.spec, &f, Limits::default()).unwrap();
+        assert_eq!(batch.num_rows(), 2);
+        let sex = batch.column(0).as_any().downcast_ref::<datafusion::arrow::array::StringArray>().unwrap();
+        assert_eq!((sex.value(0), sex.value(1)), ("Men", "Women"));
     }
 }

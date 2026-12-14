@@ -37,6 +37,33 @@ as a target plus SQL and compared with the published CSV.
 
 ### Added
 
+- **A table printed in sections can be declared: `OPTIONS(from =
+  'section_labels')`.** Official statistics print one table once per group,
+  each under a row that holds only the group's name (`Men`, then the
+  industries; `Women`, then the industries again). Read as it stands, the
+  label is a record of nulls and the rows under it do not say whose they are;
+  two tables of the study needed window functions over `_row` for it. A
+  target column declared this way is, in a member that has no column by that
+  name, read from those rows: `tdy fit` plans a new `section_labels` step
+  that removes each label row and writes its text beside every row down to
+  the next label. With `pattern = '…'` only a matching row is a label (the
+  value is the capture group), the member joins with a note listing the
+  labels, and nobody is asked; without one the member waits for `--accept`,
+  since nothing in a file marks a one-cell row as a label rather than a
+  record whose values are missing. Refused: two labels with no record
+  between them (sections inside sections), a member with no label (unless
+  `if_missing = 'null'`), rows above the first label under `NOT NULL`. A
+  member that holds the column binds it by name as before. Under the
+  declaration a file is not split into several tables at its blank lines, and
+  a header under a title block is searched for as it is for a wide reading.
+  The declaration is enforced by `tdy check`, is part of the lock's
+  fingerprint, and tdy's own plans are made again when it changes. The step
+  can be written by hand in any sidecar (`op = "section_labels"`, `column`,
+  `into`, optional `pattern`); in a pile it then waits for `--accept` unless
+  the target declares it. Not read: nested sections, and labels in a column
+  other than the first (a sidecar can name another). A sidecar holding the
+  step is not read by tdy 0.5.0 or earlier.
+
 - **A list item may hold a comma: `matches = '"Sales, net", Umsatz'`.**
   `matches`, `keys`, `na_values`, `files` and `exclude` are comma-separated
   lists, so a header cell that itself holds a comma could not be named; four

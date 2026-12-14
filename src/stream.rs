@@ -131,6 +131,10 @@ pub fn can_stream(spec: &ParseSpec) -> bool {
             // Row-local and cheap, but it appends a column to the header the
             // streaming planner has already fixed. Falls back for now.
             Transform::SourceName { .. } => return false,
+            // A carry and a row drop, which a forward pass can do, but it
+            // appends a column to the fixed header as `source_name` does, and
+            // whether the last row is a label is known only at the end.
+            Transform::SectionLabels { .. } => return false,
         };
         // An upward fill carries a value from a row the reader has not seen
         // yet, which is the one thing a forward-only pass cannot do. Refused
@@ -149,7 +153,8 @@ pub fn can_stream(spec: &ParseSpec) -> bool {
             Transform::Constant { .. }
             | Transform::SplitColumn { .. }
             | Transform::Transpose {}
-            | Transform::SourceName { .. } => false,
+            | Transform::SourceName { .. }
+            | Transform::SectionLabels { .. } => false,
         };
         if !allowed {
             return false;
@@ -2003,7 +2008,8 @@ impl Plan {
                 Transform::Constant { .. }
                 | Transform::SplitColumn { .. }
                 | Transform::Transpose {}
-                | Transform::SourceName { .. } => {
+                | Transform::SourceName { .. }
+                | Transform::SectionLabels { .. } => {
                     bail!("internal: stream planned a spec it said it could not stream")
                 }
                 Transform::Unpivot {

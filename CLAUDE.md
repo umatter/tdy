@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1194 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1221 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -357,7 +357,7 @@ and an empty one still NULL) is declared by `OPTIONS(whitespace = 'keep')` on a 
 (`TargetColumn::keep_whitespace`): never inferred, hashed only when set, and enforced by
 `conform` in **both** directions (`Mismatch::Whitespace`) — unlike `na_values`, the two readings
 give different values either way, and the equality is also what re-plans tdy's own sidecars when
-the declaration changes. It is a schema change, so `PROMPT_VERSION` is `infer-v7`. The pile
+the declaration changes. It is a schema change, so `PROMPT_VERSION` became `infer-v7`. The pile
 report also shows the frame's leading-skip note (`sniff::is_skipped_leading_note`).
 `Regions::header_run` adopts a run whose last row is as wide as the window's first row **or its
 widest** (`window_widest`): the study's `PCA_Report_FY18Q1.xls` was refused headerless because
@@ -465,8 +465,64 @@ except an item with a leading `"`. Whoever writes a list uses `target::list_item
 header into two wrong spellings before, and an apostrophe broke its SQL — `--propose`'s
 pasteable line, and the workbench's `add_match`, which still refuses a quote or a newline
 because it finds the option's string by its quotes. `target_hash` hashes items one by one, so
-nothing there changed. `tests/list_options.rs`. Next from the study's list: section-label rows
-as a column, or a cell range / multi-row header in a target.
+nothing there changed. `tests/list_options.rs`. Next from the study's list: a cell range / multi-row header in a target.
+
+**A target column can be the file's section labels (2026-12-14).** `OPTIONS(from =
+'section_labels'[, pattern = '…'])` — `TargetColumn::sections` (`target::FromLabels`), one column
+per target (`Target::sections()`), refused with `pointer` or a second `from`, hashed only when
+set. The executor half is a new transform, `Transform::SectionLabels { column, into, pattern }`
+(`engine::section_label` is the one test of a label: `column` filled, every other cell empty,
+and the pattern matching, whose capture group is the value): label rows are removed and `into`
+is appended, empty above the first label and in an all-blank row. It refuses `into` shadowing a
+column, a one-column table, two labels with no record between them (nested sections — taking
+the inner one would lose the outer in silence), and, unless the table is truncated, a label
+with nothing under it at the end and a table with no label. `validate()`: once per spec, after
+the last framing transform, before `unpivot`/`source_name`/a valued `constant`. Not streamed.
+It is a schema change, so `PROMPT_VERSION` is `infer-v8`. The planner half is in
+`fit_one_frame`, before anything is bound: when the target declares such a column, the file's
+header does not bind it and the draft has no step, `fit::sectioned` reads the framed table once,
+whole, and returns the draft with the step inserted **directly after the framing** (the column
+then binds by name, `source = into`, and is typed by the ordinary `type_for`), or a
+`Gap::Sections`, or nothing (a JSON member, a transposed frame). Directly after the framing,
+not at the end: a row step the frame carries (a model's `fill_down` on a value column) would
+fill the cells beside a label and make it a record of the section above; placed first, the
+executor's step sees exactly the table `sectioned` read (unit test in `fit.rs`). The label column is the first column, always; a sidecar can name
+another. Rules that are load-bearing:
+
+- **Only a pattern says which rows are labels.** Nothing in a file marks a one-cell row as a
+  label rather than a record whose values are missing. `review_reasons` makes any
+  `section_labels` step a review reason; `review_reasons_for` drops it only when the target
+  declares that column **with a pattern** and the spec reads the same one. Declared without a
+  pattern the step is planned and the member waits, the note listing the labels it took. (The
+  first cut dropped the review on the declaration alone, as `epoch` does; but `epoch` names a
+  unit, and a bare `from = 'section_labels'` names nothing about which rows.)
+- **Under the declaration a file is one table.** Blank rows part the sections, so
+  `region_read_hint` answers `None`, `discover_sheets` takes no block route and `expand_units`
+  maps `SheetHint::Read` to none — split, only the first section would have a header. The header
+  search (`header_searchable`) runs for such a target too: `header_rows`, with no wide pair, takes
+  a row that spells every column the file must hold (all but the label column, a column from the
+  member's name and a declared null fill) — which is how a sheet under a title block is framed
+  when the sniffer reads its header as data.
+- **One-cell rows after the last record are no labels**: `sectioned` cuts them with a `skip_rows`
+  tail and a `NOTES_UNDER` note. A one-cell row a pattern does not match is a record; at the end
+  of the table the existing notes-under cut takes it, anywhere else a NOT NULL column refuses it
+  (`refused-misspelt.csv`: `Mne` for `Men`).
+- Where `sectioned` refuses, the label rows are still in the table, so `Untypable` gaps of the
+  other columns are dropped from the report — consequences, not second problems. Rows above the
+  first label under NOT NULL and a member with no label are `Gap::Sections` too (the second
+  falls through to the null fill when `if_missing = 'null'` is declared).
+- `conform` reports `Mismatch::Sections` for a step with another pattern or feeding another
+  column, which re-plans tdy's sidecars; `fit::sections_replan` covers what conformance cannot
+  see: a step the target no longer declares, and a declared column the plan null-fills (made
+  before the declaration). A plan that binds the column to one the file holds stands — the first
+  cut re-planned every such member at every fit.
+
+The pile is `testdata/section_labels/` (`22_section_labels.py`): four members fit (one already
+long, one a sheet), three are refused, and `tests/section_labels.rs` asserts 25 rows and 435 —
+a reader that kept the label rows would count 34. Checked on the study's `bls-2020.xlsx` with
+the step added to its hand-written sidecar (three-row header, six sections): 209 rows and the
+same sum per section as a Python pass. Not built: nested sections (census `h03a`), and a
+declaration for the multi-row header that the BLS case still needs a sidecar for.
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

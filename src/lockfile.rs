@@ -268,6 +268,11 @@ pub fn target_hash(t: &Target) -> String {
             h.update(b"\x1dS");
             h.update(src.declared().as_bytes());
         }
+        // Which rows are labels and not records, and what of each is the value.
+        if let Some(sec) = &c.sections {
+            h.update(b"\x1dL");
+            h.update(sec.declared().as_bytes());
+        }
         for m in &c.matches {
             h.update(b"\x1f");
             h.update(m.as_bytes());
