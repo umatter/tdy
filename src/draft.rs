@@ -531,7 +531,7 @@ pub fn draft_target_opts(files: &[PathBuf], base: Option<&Path>, limits: Limits,
             let mut options: Vec<String> = Vec::new();
             if !extra_spellings.is_empty() {
                 let m: Vec<String> = extra_spellings.iter().map(|s| s.to_string()).collect();
-                options.push(format!("matches = '{}'", m.join(", ")));
+                options.push(format!("matches = '{}'", crate::target::list_literal(&m)));
             }
             if let Some(p) = &c.pointer {
                 options.push(format!("pointer = '{}'", p.replace('\'', "''")));
@@ -611,7 +611,7 @@ pub fn draft_target_opts(files: &[PathBuf], base: Option<&Path>, limits: Limits,
         ));
     }
     out.push_str("WITH (\n");
-    out.push_str(&format!("  files = '{}'", globs.join(", ")));
+    out.push_str(&format!("  files = '{}'", crate::target::list_literal(&globs)));
     // Before `date_order`, whose own trailing comment would swallow a comma.
     if lock_plans {
         out.push_str(",\n  plans = 'lock'");

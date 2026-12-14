@@ -414,16 +414,19 @@ fn replace_line(sql: &str, at: usize, new: String) -> Edit {
 }
 
 fn add_match(sql: &str, column: &str, spelling: &str) -> Result<Edit> {
-    if spelling.contains(',') || spelling.contains('\'') || spelling.contains(['\n', '\r']) {
-        // `matches` is a comma-separated list inside a single-quoted string
-        // on one line. A spelling carrying a comma or a quote would silently
-        // mean something else; one carrying a newline would splice a line
-        // into the file that the diff does not show.
+    if spelling.contains('\'') || spelling.contains(['\n', '\r']) {
+        // `matches` is a list inside a single-quoted string on one line, and
+        // this edit finds that string by its quotes. A spelling carrying a
+        // quote would end it early; one carrying a newline would splice a
+        // line into the file that the diff does not show. A comma is
+        // written as a quoted item, which the list reads back whole.
         bail!(
-            "the header {spelling:?} contains a comma, a quote or a newline, which a \
-             `matches` list cannot express — bind it by hand in the sidecar instead"
+            "the header {spelling:?} contains a quote or a newline, which this edit cannot \
+             write into a `matches` list — add it to the target by hand"
         );
     }
+    let item = tdy::target::list_item(spelling);
+    let spelling = item.as_str();
     let at = column_line(sql, column)?;
     let line = sql.lines().nth(at).expect("line exists");
 
@@ -528,7 +531,7 @@ fn if_missing_null(sql: &str, column: &str) -> Result<Edit> {
 
 fn exclude_file(sql: &str, rel: &str) -> Result<Edit> {
     if rel.contains(',') || rel.contains('\'') {
-        bail!("{rel:?} contains a comma or a quote, which an `exclude` list cannot express");
+        bail!("{rel:?} contains a comma or a quote, which this edit cannot write into an `exclude` list");
     }
     let owned = lines_with_endings(sql);
     let lines: Vec<&str> = owned.iter().map(|l| strip_end(l)).collect();
@@ -773,6 +776,21 @@ mod tests {
         assert_eq!(second.changed.len(), 1, "extending is one line");
     }
 
+    /// A header holding a comma is written as a quoted item, and the list
+    /// reads it back as one spelling beside the ones already there.
+    #[test]
+    fn a_spelling_with_a_comma_is_written_quoted() {
+        let e = apply(
+            T,
+            &Remedy::AddMatch { column: "region".into(), spelling: "Kanton, Ort".into() },
+        )
+        .unwrap();
+        assert!(e.new_text.contains("\"Kanton, Ort\"'"), "{}", e.new_text);
+        let t = tdy::target::Target::parse(&e.new_text).unwrap();
+        let c = t.columns.iter().find(|c| c.name == "region").unwrap();
+        assert_eq!(c.matches.last().map(String::as_str), Some("Kanton, Ort"));
+    }
+
     /// Every remedy is proved before it is offered: an edit that would not
     /// parse, or that would not take effect, is an error rather than a diff
     /// the user is invited to accept.
@@ -782,12 +800,12 @@ mod tests {
         let e = apply(T, &Remedy::AddMatch { column: "gebiet".into(), spelling: "X".into() });
         assert!(e.unwrap_err().to_string().contains("gebiet"));
 
-        // A spelling a matches= list cannot express.
+        // A spelling this edit cannot write into a matches= list.
         let e = apply(
             T,
-            &Remedy::AddMatch { column: "region".into(), spelling: "Kanton, Ort".into() },
+            &Remedy::AddMatch { column: "region".into(), spelling: "Kanton d'Ort".into() },
         );
-        assert!(e.unwrap_err().to_string().contains("comma"));
+        assert!(e.unwrap_err().to_string().contains("quote"));
 
         // Excluding twice.
         let once = apply(T, &Remedy::ExcludeFile { rel: "2025-07.csv".into() }).unwrap();
