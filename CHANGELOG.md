@@ -37,6 +37,20 @@ as a target plus SQL and compared with the published CSV.
 
 ### Added
 
+- **A list item may hold a comma: `matches = '"Sales, net", Umsatz'`.**
+  `matches`, `keys`, `na_values`, `files` and `exclude` are comma-separated
+  lists, so a header cell that itself holds a comma could not be named; four
+  tables of the study needed the sanitized spelling or a sidecar for it. An
+  item that begins with `"` is now read as a CSV field is: whole, kept as
+  written, with `""` for a quote inside it. A quote that is not closed, or
+  text after the closing quote, is refused when the target is read. A `"`
+  elsewhere in an item is an ordinary character, as before. `tdy draft`
+  writes such a spelling quoted (it wrote two wrong spellings before) and
+  doubles an apostrophe, and the workbench's "add this spelling" remedy no
+  longer refuses a header with a comma. **Changed:** a list item written
+  with a leading `"` before this release was matched with its quotes; it is
+  now a quoted item, and the target's fingerprint changes with it.
+
 - **A target column can be the member's name: `OPTIONS(from = 'file_name' |
   'file_stem' | 'sheet', pattern = '…')`.** The year an export covers is
   often only in its file name, and until now that took `_member` and string

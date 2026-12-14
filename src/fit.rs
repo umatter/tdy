@@ -639,7 +639,7 @@ impl Proposal {
              money too.\nIf one of them is right, say so:\n  {} {} OPTIONS(matches = '{}')",
             self.column,
             self.want,
-            names.join(", ")
+            crate::target::list_literal(&names)
         ));
         out
     }

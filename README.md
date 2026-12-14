@@ -792,7 +792,7 @@ tdy keeps its work does not.
 
 | Option | Values | Default | What it says | Voids proofs |
 |---|---|---|---|---|
-| `files` | comma-separated globs, relative to the target | — | which files are members | yes |
+| `files` | comma-separated globs, relative to the target (`"a,b.csv"` for a name holding a comma) | — | which files are members | yes |
 | `exclude` | globs, or member names (`book.xlsx#Cover`, `report.csv#3`) | none | members left out on purpose | yes |
 | `match` | `'normalized'`, `'exact'` | `'normalized'` | how a header cell is compared with `matches` | yes |
 | `date_order` | `'dmy'`, `'mdy'`, `'ymd'` | none | which reading wins when a date's two readings disagree | yes |
@@ -804,6 +804,47 @@ tdy keeps its work does not.
 | `verify` | `'full'`, `'head'` | `'full'` | how much of a member is read to prove its values | yes |
 | `provenance` | `'true'`, `'false'` | `'false'` | add `_member` and `_row` to what `dataset()` returns | yes |
 | `plans` | `'sidecars'`, `'lock'` | `'sidecars'` | where each member's plan is kept — see below | **no** |
+
+### A comma inside a list item
+
+`files`, `exclude`, `matches`, `keys` and `na_values` are comma-separated lists.
+A header cell, a missing-value token or a file name that itself holds a comma is
+written in double quotes, as a field of a CSV line is:
+
+```sh
+printf 'Region,"Sales, net"\nNorth,100.50\nSouth,200.25\n' > q1.csv
+cat > sales.tdy.sql <<'SQL'
+CREATE TABLE sales (
+  region TEXT NOT NULL,
+  net    DECIMAL(10,2) NOT NULL OPTIONS(matches = 'Umsatz, "Sales, net"')
+) WITH (files = 'q*.csv');
+SQL
+tdy fit sales.tdy.sql
+tdy query "SELECT * FROM dataset('sales.tdy.sql')"
+```
+
+```
+sales: 1 file(s) match, 2 declared column(s)
+
+  q1.csv                   fits      region<-"Region"  net<-"Sales, net"
+
+1 of 1 file(s) fit `sales`.
+wrote sales.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('sales.tdy.sql')"
++--------+--------+
+| region | net    |
++--------+--------+
+| North  | 100.50 |
+| South  | 200.25 |
++--------+--------+
+```
+
+A quoted item is kept as written, its outer spaces included, and a quote inside
+it is doubled (`"12"" pipe, long"`). Only a `"` that begins an item opens one:
+`Rohr 12"` is read as it always was. A quote that is never closed, or text
+between the closing quote and the next comma, is refused when the target is
+read. `tdy draft` writes such a spelling quoted.
 
 ### What text is read as: `encoding`
 

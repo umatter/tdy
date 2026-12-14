@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1183 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1194 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -452,8 +452,21 @@ declaration). `report::magnitude_profile` drops such columns from the magnitude 
 number per file is not a unit. The pile report shows `year<-the file name`
 (`SourceBinding::from_name`). A plan with `source_name` is not streamed (`stream::can_stream`),
 so a large text member under this declaration is materialised; streaming it is the open cost.
-`'path'` and `'region'` stay sidecar-only. `tests/source_column.rs`. Next from the study's list:
-a header cell containing a comma in `matches`/`keys`.
+`'path'` and `'region'` stay sidecar-only. `tests/source_column.rs`.
+
+**A list item may hold a comma (2026-12-11).** `matches`, `keys`, `na_values`, `files` and
+`exclude` go through one splitter, `target::split_list`: an item that begins with `"` is a
+quoted item, read as a CSV field (kept as written, outer spaces included, `""` for a quote);
+an unclosed quote, text after the closing quote and an empty quoted item are refused at parse,
+since a lenient reading would be a different list from the one written. A `"` elsewhere in an
+item stays an ordinary character (`Rohr 12"`), so every list written before reads as it did
+except an item with a leading `"`. Whoever writes a list uses `target::list_item` /
+`list_literal` (which also doubles `'`): `draft` for `matches` and `files` — it split a comma
+header into two wrong spellings before, and an apostrophe broke its SQL — `--propose`'s
+pasteable line, and the workbench's `add_match`, which still refuses a quote or a newline
+because it finds the option's string by its quotes. `target_hash` hashes items one by one, so
+nothing there changed. `tests/list_options.rs`. Next from the study's list: section-label rows
+as a column, or a cell range / multi-row header in a target.
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

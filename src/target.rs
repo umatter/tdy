@@ -84,7 +84,7 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
     let text = literal_string(value)
         .ok_or_else(|| format!("column option `{key}` must be a quoted string"))?;
     match key.as_str() {
-        "matches" => Ok(ColOpt::Matches(split_globs(&text))),
+        "matches" => Ok(ColOpt::Matches(split_list(&text)?)),
         // Where inside the bound key's value the column's value lives. An
         // RFC 6901 pointer always starts with `/` here: the empty pointer
         // (the whole value) is what an undeclared pointer already means.
@@ -134,12 +134,12 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
         // wide file states either, so the planner never unpivots undeclared.
         // The header cells that are the key column's values, when the type
         // alone cannot say (every header cell reads as text).
-        "keys" => Ok(ColOpt::Keys(split_globs(&text))),
+        "keys" => Ok(ColOpt::Keys(split_list(&text)?)),
         // What this source writes for "no value", beyond the vocabulary every
         // typed column already reads as NULL. `.....` and `x` are a statistics
         // office's conventions, not facts a value states, so the planner never
         // guesses one: undeclared, such a cell is a value that does not type.
-        "na_values" => match split_globs(&text) {
+        "na_values" => match split_list(&text)? {
             list if list.is_empty() => Err(format!(
                 "na_values = {text:?} lists nothing; it is a comma-separated list of the                  cells that mean \"no value\" in this column, e.g. '....., x'"
             )),
@@ -1049,8 +1049,8 @@ impl Target {
         match key.as_str() {
             // A comma-separated list, because SQL has no array literal every
             // dialect agrees on. Repeating the option also works.
-            "files" => self.files.extend(split_globs(&text)),
-            "exclude" => self.exclude.extend(split_globs(&text)),
+            "files" => self.files.extend(split_list(&text)?),
+            "exclude" => self.exclude.extend(split_list(&text)?),
             "match" => {
                 self.match_mode = match text.to_ascii_lowercase().as_str() {
                     "exact" => MatchMode::Exact,
@@ -1339,8 +1339,89 @@ pub fn norm(s: &str) -> String {
     out
 }
 
-fn split_globs(s: &str) -> Vec<String> {
-    s.split(',').map(|g| g.trim().to_string()).filter(|g| !g.is_empty()).collect()
+/// A list option's items: `matches`, `keys`, `na_values`, `files`, `exclude`.
+///
+/// Items are separated by commas and trimmed. An item that begins with `"`
+/// is quoted, as a field of a CSV line is: it runs to the closing `"`, a
+/// `""` inside it is one quote, and it is kept as written — its commas and
+/// its outer spaces included. That is the only way to name a header cell
+/// that holds a comma (`"Sales, net"`). A `"` anywhere else in an item is an
+/// ordinary character (`Rohr 12"`). A quote that is not closed, or text
+/// between the closing quote and the next comma, is refused: read leniently
+/// it would be a different list from the one written.
+fn split_list(s: &str) -> std::result::Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    let mut rest = s;
+    loop {
+        let item = rest.trim_start();
+        if let Some(body) = item.strip_prefix('"') {
+            let mut text = String::new();
+            let mut chars = body.char_indices();
+            let after = loop {
+                match chars.next() {
+                    None => {
+                        return Err(format!(
+                            "the list {s:?} opens a `\"` it never closes; a quoted item reads \
+                             \"like, this\", with \"\" for a quote inside it"
+                        ))
+                    }
+                    Some((i, '"')) => {
+                        if body[i + 1..].starts_with('"') {
+                            chars.next();
+                            text.push('"');
+                        } else {
+                            break &body[i + 1..];
+                        }
+                    }
+                    Some((_, c)) => text.push(c),
+                }
+            };
+            let tail = after.trim_start();
+            if !(tail.is_empty() || tail.starts_with(',')) {
+                return Err(format!(
+                    "the list {s:?} has text after the closing `\"` of {text:?}; a quoted item \
+                     ends at its closing quote, and a quote inside it is written \"\""
+                ));
+            }
+            if text.is_empty() {
+                return Err(format!("the list {s:?} holds an empty quoted item"));
+            }
+            out.push(text);
+            match tail.strip_prefix(',') {
+                Some(r) => rest = r,
+                None => return Ok(out),
+            }
+        } else {
+            let (head, more) = match item.find(',') {
+                Some(i) => (&item[..i], Some(&item[i + 1..])),
+                None => (item, None),
+            };
+            let head = head.trim();
+            if !head.is_empty() {
+                out.push(head.to_string());
+            }
+            match more {
+                Some(r) => rest = r,
+                None => return Ok(out),
+            }
+        }
+    }
+}
+
+/// One item as [`split_list`] reads it back: quoted when written bare it
+/// would be split, trimmed or taken for a quoted item.
+pub fn list_item(item: &str) -> String {
+    if item.contains(',') || item.starts_with('"') || item.trim() != item {
+        format!("\"{}\"", item.replace('"', "\"\""))
+    } else {
+        item.to_string()
+    }
+}
+
+/// The text of a list option's value, ready to sit between single quotes in
+/// the SQL: each item through [`list_item`], and `'` doubled.
+pub fn list_literal<S: AsRef<str>>(items: &[S]) -> String {
+    items.iter().map(|i| list_item(i.as_ref())).collect::<Vec<_>>().join(", ").replace('\'', "''")
 }
 
 fn literal_string(e: &Expr) -> Option<String> {
