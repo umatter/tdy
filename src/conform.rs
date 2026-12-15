@@ -73,6 +73,10 @@ pub enum Mismatch {
     /// The target declares that a column is the member's name
     /// (`from = 'file_name'` …) and the spec does not make it so.
     Source { column: String, declared: String },
+    /// The target declares which column the file's section labels are
+    /// (`from = 'section_labels'`) and the spec reads section labels another
+    /// way: into another column, or under another pattern.
+    Sections { column: String, declared: String },
     /// The target declares cells that mean "no value" in a column
     /// (`na_values`) and the spec reads the column without some of them — as
     /// values, where the column is text.
@@ -151,6 +155,12 @@ impl Mismatch {
                  column that way. A declared reading is enforced, not advised: add the \
                  column with a `source_name` transform of that part and pattern, or change \
                  the declaration"
+            ),
+            Mismatch::Sections { column, declared } => format!(
+                "`{column}`: the target declares {declared}, and the spec's `section_labels` \
+                 step does not read the labels that way. A declared reading is enforced, not \
+                 advised: read them into `{column}` under that pattern, or change the \
+                 declaration"
             ),
             Mismatch::Format { column, declared, got } => format!(
                 "`{column}`: the target declares format = {}, the spec reads it {}. A declared \
@@ -321,6 +331,21 @@ fn readings(spec: &ParseSpec, target: &Target) -> Vec<Mismatch> {
         });
         (!made).then(|| Mismatch::Source { column: tc.name.clone(), declared: declared.declared() })
     }));
+    // A member that holds the column binds it by name and has no such step;
+    // one that reads its labels reads them as declared.
+    if let Some(tc) = target.sections() {
+        let declared = tc.sections.as_ref().expect("a section_labels column");
+        let astray = spec.transforms.iter().any(|t| match t {
+            crate::spec::Transform::SectionLabels { into, pattern, .. } => {
+                *pattern != declared.pattern
+                    || !spec.columns.iter().any(|c| c.name == tc.name && c.source_name() == into)
+            }
+            _ => false,
+        });
+        if astray {
+            out.push(Mismatch::Sections { column: tc.name.clone(), declared: declared.declared() });
+        }
+    }
     out.extend(
         crate::fit::wide_contradiction(spec, target)
             .map(|(column, why)| Mismatch::Wide { column, why }),

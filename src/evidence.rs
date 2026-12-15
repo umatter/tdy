@@ -293,6 +293,9 @@ fn describe_extraction(spec: &ParseSpec) -> String {
             Transform::Transpose {} => "transpose".into(),
             Transform::RemoveEmpty {} => "remove_empty".into(),
             Transform::SourceName { name, .. } => format!("source_name {name:?}"),
+            Transform::SectionLabels { column, into, .. } => {
+                format!("section_labels {column:?} -> {into:?}")
+            }
             Transform::SplitColumn { source, into, .. } => {
                 format!("split_column {source:?} -> {into:?}")
             }
