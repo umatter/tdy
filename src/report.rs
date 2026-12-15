@@ -1183,6 +1183,20 @@ pub async fn fit_pile(
         {
             fresh = None;
         }
+        // The sniffer promotes one row of header and never more: a
+        // tool-written plan that promotes several was made under a declared
+        // `header_rows` since retracted. (A changed one is caught by
+        // conformance.)
+        if target.header_rows.is_none()
+            && fresh.as_ref().is_some_and(|plan| {
+                plan.method == InferenceMethod::Heuristic
+                    && plan.spec.transforms.iter().any(
+                        |t| matches!(t, crate::spec::Transform::PromoteHeader { rows, .. } if *rows > 1),
+                    )
+            })
+        {
+            fresh = None;
+        }
         // A tool-written plan that reads a token as NULL which neither the
         // built-in vocabulary nor the target's `na_values` names was planned
         // under a declaration since retracted. It still conforms — a spec may
@@ -1448,12 +1462,13 @@ pub async fn fit_pile(
                     break 'member;
                 }
                 let review = {
+                    let manual = plan.method == InferenceMethod::Manual;
                     let mut rs = match plan.lock_id() {
                         Some(id) => reasons_by_id
                             .entry(id.to_string())
-                            .or_insert_with(|| crate::fit::review_reasons_for(&spec, &target))
+                            .or_insert_with(|| crate::fit::review_reasons_of(&spec, &target, manual))
                             .clone(),
-                        None => crate::fit::review_reasons_for(&spec, &target),
+                        None => crate::fit::review_reasons_of(&spec, &target, manual),
                     };
                     // A model-framed plan's judgement is recorded in its
                     // provenance, not in the spec: reconstruct it, or the
@@ -1985,8 +2000,8 @@ fn identity_for(
 /// the file has.
 fn bindings(spec: &ParseSpec) -> Vec<SourceBinding> {
     let unpivot = spec.transforms.iter().find_map(|t| match t {
-        crate::spec::Transform::Unpivot { value_columns, variable_name, value_name, .. } => {
-            Some((value_columns.len(), variable_name, value_name))
+        crate::spec::Transform::Unpivot { value_columns, variable_name, value_name, levels, .. } => {
+            Some((value_columns.len(), variable_name, value_name, levels))
         }
         _ => None,
     });
@@ -1994,8 +2009,13 @@ fn bindings(spec: &ParseSpec) -> Vec<SourceBinding> {
         .iter()
         .map(|c| {
             let (source, unpivot) = match unpivot {
-                Some((n, key, _)) if c.source_name() == key => (format!("the header of {n} columns"), Some("header")),
-                Some((n, _, value)) if c.source_name() == value => (format!("the cells of {n} columns"), Some("cells")),
+                Some((n, key, _, _)) if c.source_name() == key => (format!("the header of {n} columns"), Some("header")),
+                Some((n, _, value, _)) if c.source_name() == value => (format!("the cells of {n} columns"), Some("cells")),
+                // One row of a header in several rows.
+                Some((n, _, _, levels)) if levels.iter().any(|l| l.name == c.source_name()) => {
+                    let row = levels.iter().find(|l| l.name == c.source_name()).map_or(0, |l| l.row);
+                    (format!("header row {row} of {n} columns"), Some("header"))
+                }
                 _ => (c.source_name().to_string(), None),
             };
             // A column `source_name` makes has no file column either.
@@ -2029,10 +2049,15 @@ fn bindings(spec: &ParseSpec) -> Vec<SourceBinding> {
 fn magnitude_profile(spec: &ParseSpec, batch: &datafusion::arrow::record_batch::RecordBatch) -> crate::magnitude::Profile {
     let mut p = crate::magnitude::profile(batch);
     for t in &spec.transforms {
-        // A section's label is no measure either.
-        if let crate::spec::Transform::SourceName { name, .. }
-        | crate::spec::Transform::SectionLabels { into: name, .. } = t
-        {
+        // A section's label is no measure either, nor is a row of the
+        // header: a year over the columns is a key of the member's cells.
+        let names: Vec<&String> = match t {
+            crate::spec::Transform::SourceName { name, .. }
+            | crate::spec::Transform::SectionLabels { into: name, .. } => vec![name],
+            crate::spec::Transform::Unpivot { levels, .. } => levels.iter().map(|l| &l.name).collect(),
+            _ => Vec::new(),
+        };
+        for name in names {
             for c in spec.columns.iter().filter(|c| c.source_name() == name) {
                 p.medians.remove(&c.name);
                 p.short.remove(&c.name);

@@ -889,7 +889,11 @@ impl Session {
                 // `fit` computes it; a target that no longer parses asks
                 // the plain question.
                 let mut reasons = match crate::target::Target::load(&t) {
-                    Ok(decl) => crate::fit::review_reasons_for(&plan.spec, &decl),
+                    Ok(decl) => crate::fit::review_reasons_of(
+                        &plan.spec,
+                        &decl,
+                        matches!(plan.method, crate::spec::InferenceMethod::Manual),
+                    ),
                     Err(_) => crate::fit::review_reasons(&plan.spec),
                 };
                 if let Some(r) = lock.as_ref().and_then(|l| l.member(&mref.path, mref.sheet.as_deref(), mref.region)).and_then(|m| m.review.clone()) {

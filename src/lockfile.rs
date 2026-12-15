@@ -241,6 +241,11 @@ pub fn target_hash(t: &Target) -> String {
         if let Some(w) = c.from {
             h.update(format!("w{w:?}").as_bytes());
         }
+        // Which row of a header in several rows a key is. Hashed only when
+        // declared, so no existing lock moves.
+        if let Some(r) = c.header_row {
+            h.update(format!("\x1dr{r}").as_bytes());
+        }
         for k in &c.keys {
             // Its own separator: `\x1f` + "k2021" is also how a `matches`
             // entry spelled `k2021` hashes.
@@ -315,6 +320,11 @@ pub fn target_hash(t: &Target) -> String {
     if let Some(f) = t.format {
         h.update(b"\x1fformat\x1e");
         h.update(f.label().as_bytes());
+    }
+    // How many rows a member's header spans is which rows are records.
+    // Hashed only when declared.
+    if let Some(n) = t.header_rows {
+        h.update(format!("\x1fheader_rows\x1e{n}").as_bytes());
     }
     format!("b3:{}", h.finalize().to_hex())
 }

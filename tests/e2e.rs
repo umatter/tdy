@@ -54,6 +54,7 @@ fn umsatz_spec() -> ParseSpec {
                 ],
                 variable_name: "monat_raw".into(),
                 value_name: "umsatz_raw".into(),
+                levels: Vec::new(),
             },
         ],
         columns: vec![

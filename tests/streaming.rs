@@ -378,6 +378,7 @@ fn unpivot_expands_rows_without_losing_any_at_a_boundary() {
                 value_columns: vec!["jan".into(), "feb".into()],
                 variable_name: "monat".into(),
                 value_name: "betrag".into(),
+                levels: Vec::new(),
             },
         ],
         vec![
@@ -592,6 +593,7 @@ fn unstreamable_shapes_are_declined_rather_than_guessed() {
                 value_columns: vec!["b".into()],
                 variable_name: "k".into(),
                 value_name: "v".into(),
+                levels: Vec::new(),
             },
             Transform::FillDown { columns: vec!["a".into()], direction: Default::default() },
         ],

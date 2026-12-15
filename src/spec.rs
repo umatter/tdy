@@ -483,7 +483,26 @@ pub enum Transform {
         value_columns: Vec<String>,
         variable_name: String,
         value_name: String,
+        /// Under a header promoted from several rows: one more output column
+        /// per entry, holding the cell of that header row over each value
+        /// column (`2020` over `Q1`: row 1 is the year, row 2 the quarter).
+        /// The cells are the file's own, read by `promote_header` before it
+        /// joined them — upper rows filled rightward, as there — so a level
+        /// is never recovered by splitting the joined name. An empty cell is
+        /// an empty value. Never inferred.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        levels: Vec<HeaderLevel>,
     },
+}
+
+/// One row of a promoted header as a column of an `unpivot`'s output.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HeaderLevel {
+    /// The header row, counted from 1 at the top of `promote_header`'s rows.
+    pub row: u32,
+    /// The output column's name.
+    pub name: String,
 }
 
 /// The unit of an integer timestamp.
@@ -1518,7 +1537,49 @@ impl ParseSpec {
                     value_columns,
                     variable_name,
                     value_name,
+                    levels,
                 } => {
+                    // A level is a row of the header `promote_header` read:
+                    // it must exist, once, and its column must be a new name.
+                    if !levels.is_empty() {
+                        let promoted = self.transforms.iter().find_map(|t| match t {
+                            Transform::PromoteHeader { rows, .. } => Some(*rows),
+                            _ => None,
+                        });
+                        let mut rows_seen = std::collections::HashSet::new();
+                        let mut names_seen = std::collections::HashSet::new();
+                        for l in levels {
+                            match promoted {
+                                None => errs.push(format!(
+                                    "unpivot: level `{}` reads header row {}, and the spec has \
+                                     no promote_header to read it from",
+                                    l.name, l.row
+                                )),
+                                Some(n) if l.row == 0 || l.row > n => errs.push(format!(
+                                    "unpivot: level `{}` reads header row {}, and promote_header \
+                                     reads {n} row(s) (rows count from 1)",
+                                    l.name, l.row
+                                )),
+                                Some(_) => {}
+                            }
+                            if !rows_seen.insert(l.row) {
+                                errs.push(format!("unpivot: header row {} is a level twice", l.row));
+                            }
+                            if l.name.trim().is_empty() {
+                                errs.push("unpivot: a level's `name` must not be blank".into());
+                            }
+                            if !names_seen.insert(&l.name)
+                                || id_columns.contains(&l.name)
+                                || l.name == *variable_name
+                                || l.name == *value_name
+                            {
+                                errs.push(format!(
+                                    "unpivot: level `{}` is already a column of the output",
+                                    l.name
+                                ));
+                            }
+                        }
+                    }
                     if variable_name == value_name {
                         errs.push("unpivot: variable_name equals value_name".into());
                     }
@@ -1835,6 +1896,7 @@ mod tests {
             value_columns: vec!["x".into(), "y".into()],
             variable_name: "k".into(),
             value_name: "v".into(),
+            levels: Vec::new(),
         });
         assert!(s.validate().is_err());
     }
@@ -1847,6 +1909,7 @@ mod tests {
             value_columns: vec!["jan".into()],
             variable_name: "region".into(),
             value_name: "v".into(),
+            levels: Vec::new(),
         });
         assert!(errs(&s).iter().any(|e| e.contains("id column and an output name")));
     }
