@@ -119,6 +119,7 @@ fn member(path: &str, status: MemberStatus) -> MemberReport {
         window: None,
         rows: None,
         rows_sheet: None,
+        range: None,
         status,
         via: Some("heuristic".into()),
         sources: vec![SourceBinding { column: "month".into(), source: "Datum".into(), pointer: None, unpivot: None, from_name: None }],

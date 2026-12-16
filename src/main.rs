@@ -98,6 +98,10 @@ enum Command {
         /// member's title counts it.
         #[arg(long)]
         rows: Option<String>,
+        /// The cells of one table on a sheet (`C46:R61`), as a target's
+        /// `ranges` names them.
+        #[arg(long)]
+        range: Option<String>,
         /// One column's detail: its top values and every shape. A name as
         /// the file spells it, `#N` for the Nth column, or `\#N` for a
         /// column literally named `#N`.
@@ -637,10 +641,10 @@ async fn run() -> Result<()> {
             )
             .await?;
         }
-        Command::Profile { file, sheet, rows, column, head, pointer } => {
+        Command::Profile { file, sheet, rows, range, column, head, pointer } => {
             let cfg = config::load(&overrides)?;
             let rows = rows.as_deref().map(tdy::profile::parse_rows).transpose()?;
-            let req = tdy::profile::Request { sheet, rows, head, pointer };
+            let req = tdy::profile::Request { sheet, rows, range, head, pointer };
             let p = tdy::profile::profile_file(&file, &req, cfg.limits)?;
             if cli.json {
                 let v = match &column {

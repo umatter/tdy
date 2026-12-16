@@ -658,9 +658,9 @@ impl Session {
                 let text = render_shown(&file, &raw, spec.as_ref(), stale);
                 Outcome::ok(text, Payload::Shown { path, raw, spec, stale })
             }
-            Command::Profile { file, sheet, rows, column, head, pointer } => {
+            Command::Profile { file, sheet, rows, range, column, head, pointer } => {
                 let (path, ref_sheet, region) = self.resolve_member(&file)?;
-                let req = crate::profile::Request { sheet, rows, head, pointer };
+                let req = crate::profile::Request { sheet, rows, range, head, pointer };
                 let mut p = crate::profile::profile_member(&path, ref_sheet, region, &req, self.cfg.limits)?;
                 p.path = file.clone();
                 let text = crate::commands::profile_text(&file, &p, column.as_deref())?;
@@ -1550,7 +1550,7 @@ overwrite an existing one). Everything else is a dot-command:
   .accept TARGET MEMBER                                     show the evidence; again to accept
   .output [FILE] [--format parquet|csv] [--force]           route the next result to a file
   .show FILE [--sheet NAME]  the raw head beside what the sidecar says
-  .profile FILE [--sheet NAME] [--rows A-B] [--pointer /P] [--column NAME] [--head N]   what each column holds
+  .profile FILE [--sheet NAME] [--rows A-B | --range A1:C9] [--pointer /P] [--column NAME] [--head N]   what each column holds
   .abort              discard a half-typed SQL statement
   .ls [DIR]  .cd DIR  .edit FILE  .schema  .config init  .help [CMD]  .quit
 ";

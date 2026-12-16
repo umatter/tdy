@@ -57,6 +57,7 @@ fn member(path: &str, status: MemberStatus) -> MemberReport {
         window: None,
         rows: None,
         rows_sheet: None,
+        range: None,
         status,
         via: Some("heuristic".into()),
         sources: vec![SourceBinding { column: "month".into(), source: "Datum".into(), pointer: None, unpivot: None, from_name: None }],
@@ -2007,6 +2008,15 @@ fn p_on_a_member_profiles_that_member() {
     m.rows_sheet = Some("Q1".into());
     let (mut w, _) = pile_and_enter(&d, vec![m], 0);
     assert_eq!(w.key(key(KeyCode::Char('p'))), WbAction::Dispatch(".profile book.xlsx --sheet Q1 --rows 10-13".into()));
+
+    // A declared range: its cells, which need not span the sheet.
+    let mut m = member("book.xlsx", MemberStatus::Gaps);
+    m.region = Some(2);
+    m.rows = Some((3, 5));
+    m.rows_sheet = Some("Q1".into());
+    m.range = Some("F3:H5".into());
+    let (mut w, _) = pile_and_enter(&d, vec![m], 0);
+    assert_eq!(w.key(key(KeyCode::Char('p'))), WbAction::Dispatch(".profile book.xlsx --sheet Q1 --range F3:H5".into()));
 
     // A block whose rows the report does not carry is named as itself.
     let mut m = member("book.xlsx", MemberStatus::Fits);

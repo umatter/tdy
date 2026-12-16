@@ -612,6 +612,7 @@ fn context_title(ctx: &Context) -> String {
             .members
             .get(*member)
             .map(|m| match m.rows.or(m.window.map(|w| (w.start + 1, w.end))) {
+                _ if m.range.is_some() => format!("{} · {}", m.name(), m.range.as_deref().unwrap_or_default()),
                 // 1-based, inclusive, en dash — the rows the split gave the
                 // block (a sheet's own A1 rows for a sheet block), else the
                 // 0-based half-open window the spec carries, made 1-based:

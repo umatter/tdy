@@ -1455,6 +1455,11 @@ impl Workbench {
             .unwrap_or_default();
         let rows = m.rows.or(m.window.map(|w| (w.start + 1, w.end)));
         let line = match (rows, m.region) {
+            // A declared range need not span the sheet: its cells, not its
+            // rows alone.
+            _ if m.range.is_some() => {
+                format!(".profile {}{sheet} --range {}", quote_rel(&file), m.range.as_deref().unwrap_or_default())
+            }
             (Some((a, b)), _) => format!(".profile {}{sheet} --rows {a}-{b}", quote_rel(&file)),
             // A block whose rows the report does not carry (a workbook that
             // could not be reopened to count them): its own name, which its

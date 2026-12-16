@@ -127,6 +127,9 @@ pub struct Request {
     /// A block, as a region member's title counts it: 1-based, inclusive
     /// (`--rows 6-9`).
     pub rows: Option<(u64, u64)>,
+    /// The cells of one table on a sheet, as a target's `ranges` names them
+    /// (`--range C46:R61`).
+    pub range: Option<String>,
     pub head: Option<u64>,
     /// The record array of a JSON document to read (`/q2`), in place of
     /// the one the sidecar or the sniffer chose.
@@ -275,8 +278,8 @@ pub fn profile_member(
     let (mut frame, mut source) = match ref_region {
         Some(r) => {
             let name = MemberRef { path: file.display().to_string(), sheet: sheet.clone(), region: Some(r) }.name();
-            if req.rows.is_some() {
-                bail!("{name} already names its block; drop --rows");
+            if req.rows.is_some() || req.range.is_some() {
+                bail!("{name} already names its block; drop {}", if req.rows.is_some() { "--rows" } else { "--range" });
             }
             let loaded = crate::sidecar::load_member(file, sheet.as_deref(), Some(r));
             // No sidecar: a `plans = 'lock'` target's lock may hold the
@@ -306,7 +309,11 @@ pub fn profile_member(
                 }
             }
         }
-        None => frame_for(file, sheet.as_deref(), req.rows, limits)?,
+        None => match &req.range {
+            Some(_) if req.rows.is_some() => bail!("--range and --rows each name a block; give one"),
+            Some(a1) => range_frame(file, sheet.as_deref(), a1, limits)?,
+            None => frame_for(file, sheet.as_deref(), req.rows, limits)?,
+        },
     };
     let mut notes = Vec::new();
     let mut candidates = Vec::new();
@@ -511,6 +518,37 @@ fn sheet_block_frame(path: &Path, sheet: &str, (a, b): (u64, u64), limits: Limit
     let spec = crate::fit::region_frame(path, Some(&open), window, crate::sniff::SniffOpts { verify: false }.into(), limits)
         .map_err(|e| anyhow!("{e}"))?;
     Ok((spec, "sniffed (the block's own frame, as fit reads it; not saved)".into()))
+}
+
+/// `--range C46:R61` of a sheet (`--sheet`, or a workbook's only one): a
+/// fresh sidecar's frame when one reads exactly those cells, else the
+/// sniffer's over them alone.
+fn range_frame(path: &Path, sheet: Option<&str>, a1: &str, limits: Limits) -> Result<(ParseSpec, String)> {
+    if crate::sample::guess_format(path) != crate::sample::FormatGuess::Excel {
+        bail!("--range {a1:?} names cells of a workbook; {} is not one", path.display());
+    }
+    let a1 = crate::spec::a1_text(crate::spec::parse_a1_range(a1).context("--range")?);
+    let sheet = match sheet {
+        Some(s) => s.to_string(),
+        None => match sheet_names(path, limits).as_slice() {
+            [one] => one.clone(),
+            several => bail!("--range needs --sheet: {} has {} sheets", path.display(), several.len()),
+        },
+    };
+    let plain = std::iter::once(None);
+    for r in plain.chain(crate::sidecar::region_sidecars(path, None).into_iter().map(Some)) {
+        if let Ok(crate::sidecar::SidecarStatus::Fresh(sc)) = crate::sidecar::load_member(path, None, r) {
+            if let Extraction::Excel { range: Some(got), sheet_name: Some(s), .. } = &sc.spec.extraction {
+                if *got == a1 && *s == sheet {
+                    return Ok((sc.spec, "sidecar".into()));
+                }
+            }
+        }
+    }
+    let spec = crate::sniff::OpenSheet::open(path, &sheet, limits)?
+        .frame_block(a1.clone(), 1, limits)
+        .with_context(|| format!("framing range {a1} of sheet {sheet:?} of {}", path.display()))?;
+    Ok((spec, "sniffed (the range's own frame; not saved)".into()))
 }
 
 /// Physical lines in a text file, counted as `RowWindow` counts them,

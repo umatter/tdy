@@ -178,6 +178,7 @@ fn tool_list(allow_accept: bool) -> Value {
                 "path": path_arg("The data file, or a member reference (`book.xlsx#Q1`, `report.csv#2`)."),
                 "sheet": {"type": "string", "description": "One sheet of a workbook."},
                 "rows": {"type": "string", "description": "One block of rows, 1-based and inclusive: `6-9`."},
+                "range": {"type": "string", "description": "The cells of one table on a sheet: `C46:R61`."},
                 "head": {"type": "integer", "description": "Profile only the first N rows; the answer says complete: false."},
                 "pointer": {"type": "string", "description": "The record array of a JSON document to read (`/q2`), when it holds several."}
             }, "required": ["path"]},
@@ -407,6 +408,7 @@ impl McpServer {
         let req = crate::profile::Request {
             sheet: args["sheet"].as_str().map(String::from),
             rows,
+            range: args["range"].as_str().map(String::from),
             head: args["head"].as_u64(),
             pointer: args["pointer"].as_str().map(String::from),
         };

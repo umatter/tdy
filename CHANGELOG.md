@@ -35,8 +35,36 @@ as a target plus SQL and compared with the published CSV.
   below it. The split now keeps quote state (under the delimiter the start
   of the file uses most) and such a line is part of its cell.
 
+### Fixed
+
+- **The last rows of a table no longer pass as a header over nothing.** The
+  search for a wide table's header tried each leading row, and a row with no
+  record under it passed every check on the values, there being none. When
+  the real header failed (one value that does not type), such a row could
+  stand alone: the member was an empty table, waiting for `--accept` over
+  "3 of the 4 row(s) above the header on row 5 … are not read" where it
+  should have named the value. A header with nothing under it is now taken
+  only when no other row could be the header.
+
 ### Added
 
+- **The cells of each table on a sheet can be declared: `WITH (ranges =
+  'C46:R61, C80:R95')`.** Tables side by side, or among tables that are
+  something else, could only be read through a hand-written sidecar, and a
+  sidecar holds one range: the study's energy workbook, thirteen tables on
+  one sheet, needed thirteen copies of the file. Each range is now a member
+  (`book.xlsx#1`, `#2`, …) with its own plan; one range leaves the file a
+  plain member. The declaration takes the place of the split at blank rows,
+  and under `header_rows` the header is the first rows of the range. A range
+  does not grow with its table, so two or more filled cells directly beside
+  one put the member up for review, and the first member of a sheet names the
+  other rows that hold two or more cells. Refused: ranges that share a cell,
+  a range with nothing in it, and a workbook with several sheets where the
+  target names none. Enforced against every member's spec and part of the
+  lock's fingerprint; tdy's own plans are made again when it changes. With
+  `header_rows` and a key per row, the energy workbook is read with no
+  sidecar, and both published tables come out equal. `tdy profile` gains
+  `--range`.
 - **A header in several rows can be declared: `WITH (header_rows = 'N')`,
   and a key per row with `OPTIONS(from = 'header', row = 'k')`.** A table
   whose header is a year merged over its quarters needed a hand-written
