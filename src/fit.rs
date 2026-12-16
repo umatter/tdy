@@ -327,8 +327,8 @@ pub fn review_reasons(spec: &ParseSpec) -> Vec<String> {
         }
     }
     for t in &spec.transforms {
-        if let Transform::Unpivot { value_columns, variable_name, value_name, .. } = t {
-            out.push(unpivot_reason(value_columns.len(), variable_name, value_name));
+        if let Some(r) = unpivot_reason_of(t) {
+            out.push(r);
         }
         if let Transform::SectionLabels { column, into, .. } = t {
             out.push(sections_reason(column, into));
@@ -391,6 +391,41 @@ fn unpivot_reason(n: usize, variable: &str, value: &str) -> String {
          no column of the file is named `{value}`, so what those cells are is asserted by \
          whoever wrote the spec"
     )
+}
+
+/// [`unpivot_reason`] for a transform, `None` when it is no unpivot. The
+/// columns an unpivot with `levels` reads from the header are those levels.
+fn unpivot_reason_of(t: &Transform) -> Option<String> {
+    let Transform::Unpivot { value_columns, variable_name, value_name, levels, .. } = t else {
+        return None;
+    };
+    let into = if levels.is_empty() {
+        variable_name.clone()
+    } else {
+        levels.iter().map(|l| l.name.as_str()).collect::<Vec<_>>().join("`, `")
+    };
+    Some(unpivot_reason(value_columns.len(), &into, value_name))
+}
+
+/// Is `t` an unpivot of `spec` into the columns `wide` declares: its value
+/// column feeding the `from = 'cells'` column, and its key — the header
+/// cell, or one header row per declared `row` — the `from = 'header'` ones?
+fn unpivot_declared(spec: &ParseSpec, t: &Transform, wide: &crate::target::WideDecl<'_>) -> bool {
+    let Transform::Unpivot { variable_name, value_name, levels, .. } = t else { return false };
+    let col = |n: &str, tc: &crate::target::TargetColumn| {
+        spec.columns.iter().any(|c| c.name == tc.name && c.source_name() == n)
+    };
+    if !col(value_name, wide.value) {
+        return false;
+    }
+    if wide.by_row() {
+        levels.len() == wide.keys.len()
+            && wide.keys.iter().all(|k| {
+                levels.iter().any(|l| Some(l.row) == k.header_row && col(&l.name, k))
+            })
+    } else {
+        levels.is_empty() && col(variable_name, wide.key())
+    }
 }
 
 fn epoch_reason(column: &str, unit: EpochUnit) -> String {
@@ -512,6 +547,18 @@ pub(crate) fn text_reading(
 }
 
 pub fn review_reasons_for(spec: &ParseSpec, target: &Target) -> Vec<String> {
+    review_reasons_of(spec, target, false)
+}
+
+/// [`review_reasons_for`], told whether a person wrote the spec.
+///
+/// It matters for one reading. Which header cells an unpivot takes is held
+/// to the declaration by conformance when the key is the header cell
+/// itself; when the keys are rows of a header in several rows
+/// (`row = 'k'`), a column's name no longer shows its cells, and only a
+/// plan — which reads the file — checks them. tdy's own such plans are made
+/// again at every fit; a hand-written one keeps its review.
+pub fn review_reasons_of(spec: &ParseSpec, target: &Target, manual: bool) -> Vec<String> {
     let declared = |c: &ColumnSpec| target.columns.iter().find(|tc| tc.name == c.name);
     // An epoch the target column declares, unit for unit, is authorised the
     // same way: its reason is exactly the one `review_reasons` would give.
@@ -536,19 +583,15 @@ pub fn review_reasons_for(spec: &ParseSpec, target: &Target) -> Vec<String> {
         .collect();
     // An unpivot into exactly the two columns the target declares wide
     // (`from = 'header'` / `'cells'`) is the reading the declaration states.
+    let wide = target.wide();
     let unpivots: Vec<String> = spec
         .transforms
         .iter()
         .filter_map(|t| {
-            let Transform::Unpivot { value_columns, variable_name, value_name, .. } = t else {
-                return None;
-            };
-            let (key, value) = target.wide()?;
-            let col = |n: &str, tc: &crate::target::TargetColumn| {
-                spec.columns.iter().any(|c| c.name == tc.name && c.source_name() == n)
-            };
-            (col(variable_name, key) && col(value_name, value))
-                .then(|| unpivot_reason(value_columns.len(), variable_name, value_name))
+            let w = wide.as_ref()?;
+            (unpivot_declared(spec, t, w) && !(manual && w.by_row()))
+                .then(|| unpivot_reason_of(t))
+                .flatten()
         })
         .collect();
     // Section labels read into the column the target declares them for,
@@ -694,7 +737,7 @@ impl Proposal {
 /// between them is the judgement this tool does not make.
 pub fn propose(path: &Path, target: &Target, limits: Limits) -> Result<Vec<Proposal>, FitError> {
     let draft = sniff_draft(path, target, limits)?;
-    let Probe { header, origin, rows } =
+    let Probe { header, origin, rows, .. } =
         probe(path, &draft, limits).map_err(FitError::Unreadable)?;
 
     // Anything already spoken for is not a candidate for something else.
@@ -1388,6 +1431,13 @@ fn gate_regions(
         .zip(&framed.windows)
         .zip(over_data)
         .map(|((f, w), note)| {
+            // Under a declared header height a block is a table when the
+            // declared header is found in it: the sniffer's own frame
+            // promotes one row at most, whatever the block holds.
+            let f = match (target.header_rows, f) {
+                (Some(_), Some(f)) if !frame_is_declared(target, &f) => searched_frame(path, target, limits, &f),
+                (_, f) => f,
+            };
             let headed = f.filter(promotes_header);
             let plausible = headed.as_ref().map(header_is_plausible);
             let ok = headed.is_some_and(gates);
@@ -1942,7 +1992,7 @@ fn unbound(e: &FitError) -> usize {
 
 /// [`unbound`], not counting the declared wide pair.
 fn unbound_by_name(e: &FitError, target: &Target) -> usize {
-    let wide = |c: &str| target.wide().is_some_and(|(k, v)| k.name == c || v.name == c);
+    let wide = |c: &str| target.wide().is_some_and(|w| w.holds(c));
     match e {
         FitError::Gaps(g) => g
             .iter()
@@ -1980,15 +2030,31 @@ fn fit_framed(
     if !header_searchable(target, &draft) {
         return fit_with_frame(path, target, limits, draft, rigour);
     }
-    let first = match fit_with_frame(path, target, limits, draft.clone(), rigour) {
-        Err(e) if header_search_cures(&e) => e,
-        other => return other,
+    // Under a declared header height a frame that promotes another number
+    // of rows is not the declared reading, whatever it binds: the header is
+    // looked for. (The sniffer promotes one row; a model may promote more.)
+    let first = if frame_is_declared(target, &draft) {
+        match fit_with_frame(path, target, limits, draft.clone(), rigour) {
+            Err(e) if header_search_cures(&e) => Some(e),
+            other => return other,
+        }
+    } else {
+        None
     };
     let (mut passed, best) = header_search(path, target, limits, &draft, rigour);
+    let height = target.header_rows.unwrap_or(1) as usize;
     match passed.len() {
         1 => {
             let (at, _, mut fitted, above) = passed.pop().expect("one");
-            let note = if target.wide().is_none() {
+            let note = if height > 1 {
+                format!(
+                    "rows {}–{} are read as the header, as the target declares \
+                     (header_rows = '{height}'): the declared columns bind by name there, \
+                     and in no other leading rows",
+                    at + 1,
+                    at + height
+                )
+            } else if target.wide().is_none() {
                 format!(
                     "row {} is read as the header: the declared columns bind by name there, \
                      and in no other leading row (the sniffer had framed the table otherwise)",
@@ -2025,35 +2091,85 @@ fn fit_framed(
             }
             Ok(fitted)
         }
-        0 => match best {
+        0 => match (best, first) {
             // A candidate row got further only if it bound a name the
             // sniffer's frame did not; else the report is that frame's.
-            Some(e) if unbound_by_name(&e, target) < unbound_by_name(&first, target) => Err(e),
-            _ => Err(first),
+            (Some(e), Some(first)) if unbound_by_name(&e, target) >= unbound_by_name(&first, target) => {
+                Err(first)
+            }
+            (Some(e), _) => Err(e),
+            (None, Some(first)) => Err(first),
+            // A declared header height, and no rows that could be it.
+            (None, None) => Err(FitError::Declared(no_declared_header(path, &draft, target, limits))),
         },
         _ => {
             let rows: Vec<String> = passed.iter().map(|(at, ..)| (at + 1).to_string()).collect();
             let why = format!(
-                "rows {} each read as this table's header — the declared columns bind by \
+                "rows {} each read as {} — the declared columns bind by \
                  name and the plan passes under either — and tdy will not choose\n    \
                  Say which in a sidecar: `skip_rows` up to the header, then `promote_header`.",
-                rows.join(" and ")
+                rows.join(" and "),
+                if height > 1 {
+                    format!("the first of this table's {height} header rows")
+                } else {
+                    "this table's header".to_string()
+                }
             );
-            Err(FitError::Gaps(vec![match (target.wide(), target.sections()) {
-                (Some((key, _)), _) => Gap::Wide { column: key.name.clone(), why },
-                (None, Some(tc)) => Gap::Sections { column: tc.name.clone(), why },
-                (None, None) => unreachable!("searchable"),
-            }]))
+            match (target.wide(), target.sections()) {
+                (Some(w), _) => Err(FitError::Gaps(vec![Gap::Wide { column: w.key().name.clone(), why }])),
+                (None, Some(tc)) => Err(FitError::Gaps(vec![Gap::Sections { column: tc.name.clone(), why }])),
+                (None, None) => Err(FitError::Declared(why)),
+            }
         }
     }
 }
 
 /// Whether the header search applies to this target and frame at all.
 fn header_searchable(target: &Target, draft: &ParseSpec) -> bool {
-    (target.wide().is_some() || target.sections().is_some())
+    (target.wide().is_some() || target.sections().is_some() || target.header_rows.is_some())
         && target.names_a_column()
         && matches!(draft.extraction, Extraction::Delimited { .. } | Extraction::Excel { .. })
         && !draft.transforms.iter().any(|t| matches!(t, Transform::Transpose {}))
+}
+
+/// Whether `draft` promotes the header height the target declares (any
+/// frame, when it declares none).
+fn frame_is_declared(target: &Target, draft: &ParseSpec) -> bool {
+    match target.header_rows {
+        None => true,
+        Some(n) => draft
+            .transforms
+            .iter()
+            .any(|t| matches!(t, Transform::PromoteHeader { rows, .. } if *rows == n)),
+    }
+}
+
+/// Why no rows of the file could be the header the target declares, naming
+/// the rows that came nearest.
+fn no_declared_header(path: &Path, draft: &ParseSpec, target: &Target, limits: Limits) -> String {
+    let n = target.header_rows.unwrap_or(1);
+    let found = header_windows(path, draft, target, limits);
+    let nearest = match (found.one_row, found.nearest) {
+        // The commonest reason: this member's header is one row.
+        (Some(at), _) => format!(
+            "\n    Row {} alone spells them: this member's header is one row. It is not \
+             this dataset's layout; exclude it, or give it a target of its own.",
+            at + 1
+        ),
+        (None, Some((at, names, missing))) => format!(
+            "\n    The nearest are rows {}–{}, read as [{}], which do not spell: {}",
+            at + 1,
+            at + n as usize,
+            quoted(&names, 12),
+            missing.iter().map(|m| format!("`{m}`")).collect::<Vec<_>>().join(", ")
+        ),
+        (None, None) => String::new(),
+    };
+    format!(
+        "the target declares header_rows = '{n}', and no {n} consecutive rows among this \
+         file's first {HEADER_SEARCH_ROWS} read as that header: joined top to bottom, the \
+         cells of each column must spell the declared columns the file holds{nearest}"
+    )
 }
 
 /// A failure another header row could cure: nothing binds, or the wide
@@ -2088,7 +2204,10 @@ fn header_search(
             _ => None,
         })
         .unwrap_or(0);
-    let own = promotes_header(draft).then_some(skipped);
+    let height = target.header_rows.unwrap_or(1);
+    // The frame's own header row was tried already, when it is of the
+    // declared height.
+    let own = (promotes_header(draft) && frame_is_declared(target, draft)).then_some(skipped);
     let tail = draft
         .transforms
         .iter()
@@ -2121,7 +2240,7 @@ fn header_search(
         if at > 0 || tail > 0 {
             headed.transforms.push(Transform::SkipRows { head: at as u32, tail });
         }
-        headed.transforms.push(Transform::PromoteHeader { rows: 1, join: " ".into() });
+        headed.transforms.push(Transform::PromoteHeader { rows: height, join: " ".into() });
         headed.transforms.extend(body.iter().cloned());
         match fit_with_frame(path, target, limits, headed.clone(), rigour) {
             // A row promoted to a header satisfies the wide pair by itself
@@ -2147,9 +2266,11 @@ fn searched_frame(path: &Path, target: &Target, limits: Limits, draft: &ParseSpe
     if !header_searchable(target, draft) {
         return None;
     }
-    match fit_with_frame(path, target, limits, draft.clone(), Rigour::Gates) {
-        Err(e) if header_search_cures(&e) => {}
-        _ => return None,
+    if frame_is_declared(target, draft) {
+        match fit_with_frame(path, target, limits, draft.clone(), Rigour::Gates) {
+            Err(e) if header_search_cures(&e) => {}
+            _ => return None,
+        }
     }
     let (mut passed, _) = header_search(path, target, limits, draft, Rigour::Gates);
     (passed.len() == 1).then(|| passed.remove(0).1)
@@ -2164,35 +2285,123 @@ const HEADER_SEARCH_ROWS: usize = 64;
 /// it is a row that spells every column the file must hold. Indices count
 /// extracted rows, as `skip_rows` does.
 fn header_rows(path: &Path, draft: &ParseSpec, target: &Target, limits: Limits) -> Vec<(usize, usize)> {
-    let opts = ExtractOpts::capped(limits, HEADER_SEARCH_ROWS);
-    let Ok(table) = engine::extract(&draft.extraction, path, &opts) else { return Vec::new() };
+    header_windows(path, draft, target, limits).candidates
+}
+
+/// What a search for the header found among a file's leading rows.
+struct HeaderWindows {
+    /// Each candidate: its 0-based first row, and how many rows above it
+    /// hold two or more fields.
+    candidates: Vec<(usize, usize)>,
+    /// Under a declared height: the rows that spelt the most declared
+    /// columns, short of all of them.
+    nearest: Option<Nearest>,
+    /// Under a declared height: a row that spells every held column alone.
+    one_row: Option<usize>,
+}
+
+/// The rows a header search came nearest to: the 0-based first row, the
+/// column names read there, and the declared columns they do not spell.
+type Nearest = (usize, Vec<String>, Vec<String>);
+
+/// [`header_rows`] for the declared header height: each candidate is the
+/// first of `header_rows` rows, read as `promote_header` reads them — and,
+/// for a refusal, the rows that spelt the most declared columns.
+fn header_windows(
+    path: &Path,
+    draft: &ParseSpec,
+    target: &Target,
+    limits: Limits,
+) -> HeaderWindows {
+    let height = target.header_rows.unwrap_or(1) as usize;
+    let opts = ExtractOpts::capped(limits, HEADER_SEARCH_ROWS + height);
+    let Ok(table) = engine::extract(&draft.extraction, path, &opts) else {
+        return HeaderWindows { candidates: Vec::new(), nearest: None, one_row: None };
+    };
     let filled = |row: &Vec<String>| row.iter().filter(|c| !c.trim().is_empty()).count();
+    let wide = target.wide();
+    // The columns the file must hold by name: all but the wide reading's, the
+    // label column, a column read from the member's name and a declared
+    // null fill.
+    let held: Vec<&crate::target::TargetColumn> = target
+        .columns
+        .iter()
+        .filter(|tc| {
+            tc.sections.is_none()
+                && tc.source.is_none()
+                && !tc.if_missing_null
+                && !wide.as_ref().is_some_and(|w| w.holds(&tc.name))
+        })
+        .collect();
     let mut above = 0usize;
     let mut out = Vec::new();
+    let mut nearest: Option<(usize, Nearest)> = None;
+    let mut one_row: Option<usize> = None;
     for (i, row) in table.rows.iter().take(HEADER_SEARCH_ROWS).enumerate() {
-        let is_header = match target.wide() {
-            Some((key, value)) => {
-                let named = target.columns.iter().any(|tc| {
-                    tc.name != key.name && tc.name != value.name && !bind(tc, row, target.match_mode).is_empty()
-                });
-                let keys = row.iter().filter(|c| !c.trim().is_empty() && key_candidate(key, c, target)).count();
-                named && keys >= 2
+        if height > 1
+            && one_row.is_none()
+            && !held.is_empty()
+            && held.iter().all(|tc| !bind(tc, row, target.match_mode).is_empty())
+        {
+            one_row = Some(i);
+        }
+        // The header as it would be promoted from here: one row as it
+        // stands, several joined as `promote_header` joins them. A blank row
+        // is no row of a header.
+        let window = table.rows.get(i..i + height).filter(|w| w.iter().all(|r| filled(r) > 0));
+        let read = window.map(|w| {
+            if height == 1 {
+                (row.clone(), None)
+            } else {
+                let (_, origin, levels) = engine::promote_header_levels(w.to_vec(), " ");
+                (origin, Some(levels))
             }
-            // Under declared section labels alone, a header is a row that
-            // spells every column the file must hold: all but the label
-            // column, a column read from the member's name and a declared
-            // null fill. Two at least, or a title line spelling one would do.
-            None => {
-                let mut held = target
-                    .columns
-                    .iter()
-                    .filter(|tc| tc.sections.is_none() && tc.source.is_none() && !tc.if_missing_null)
-                    .peekable();
-                held.peek().is_some()
-                    && filled(row) >= 2
-                    && held.all(|tc| !bind(tc, row, target.match_mode).is_empty())
+        });
+        let is_header = read.is_some_and(|(names, levels)| {
+            let named = |tc: &crate::target::TargetColumn| !bind(tc, &names, target.match_mode).is_empty();
+            // How many columns hold something in the header: a title line
+            // spelling one declared column is no header.
+            let columns = match &levels {
+                Some(l) => (0..names.len()).filter(|at| l.column(*at).iter().any(|c| !c.is_empty())).count(),
+                None => filled(&names),
+            };
+            let all_held = !held.is_empty() && columns >= 2 && held.iter().all(|tc| named(tc));
+            if height > 1 {
+                let spelt = held.iter().filter(|tc| named(tc)).count();
+                if nearest.as_ref().is_none_or(|(best, _)| spelt > *best) && spelt > 0 {
+                    let missing = held.iter().filter(|tc| !named(tc)).map(|tc| tc.name.clone()).collect();
+                    nearest = Some((spelt, (i, names.clone(), missing)));
+                }
             }
-        };
+            match &wide {
+                Some(w) => {
+                    let keys = match (&levels, w.by_row()) {
+                        (Some(l), true) => (0..names.len())
+                            .filter(|at| {
+                                let cells = l.column(*at);
+                                !names[*at].trim().is_empty() && row_keys_accept(w, &cells, target)
+                            })
+                            .count(),
+                        _ => names
+                            .iter()
+                            .filter(|c| !c.trim().is_empty() && key_candidate(w.key(), c, target))
+                            .count(),
+                    };
+                    // Under a declared height every held column is spelt in
+                    // the header; else one is enough to say the row is one.
+                    let by_name = if height > 1 {
+                        all_held || held.is_empty()
+                    } else {
+                        target.columns.iter().any(|tc| !w.holds(&tc.name) && named(tc))
+                    };
+                    by_name && keys >= 2
+                }
+                // No wide reading: a header is a row that spells every
+                // column the file must hold. Two at least, or a title line
+                // spelling one would do.
+                None => all_held,
+            }
+        });
         if is_header {
             out.push((i, above));
         }
@@ -2200,15 +2409,32 @@ fn header_rows(path: &Path, draft: &ParseSpec, target: &Target, limits: Limits) 
             above += 1;
         }
     }
-    out
+    HeaderWindows { candidates: out, nearest: nearest.map(|(_, n)| n), one_row }
+}
+
+/// Under keys declared by header row (`row = 'k'`): do the rows that say
+/// which columns are keys — the typed ones and the ones that list their
+/// `keys` — all accept this column's header cells? `cells` is the column's
+/// cell in each header row, top first.
+fn row_keys_accept(wide: &crate::target::WideDecl<'_>, cells: &[&str], target: &Target) -> bool {
+    wide.keys.iter().filter(|k| key_decides(k)).all(|k| {
+        let cell = k.header_row.and_then(|r| cells.get(r as usize - 1)).copied().unwrap_or("");
+        !cell.trim().is_empty() && key_candidate(k, cell, target)
+    })
+}
+
+/// Whether a key column says which header cells are keys: a typed one does
+/// (a cell reads as a year or it does not), and so does one that lists them.
+/// Any cell reads as text.
+fn key_decides(key: &crate::target::TargetColumn) -> bool {
+    !matches!(key.dtype, ArrowType::Utf8) || !key.keys.is_empty()
 }
 
 /// Does a column other than the declared wide pair read a column of the file?
 fn binds_by_name(spec: &ParseSpec, target: &Target) -> bool {
-    let Some((key, value)) = target.wide() else { return true };
+    let Some(wide) = target.wide() else { return true };
     spec.columns.iter().any(|c| {
-        c.name != key.name
-            && c.name != value.name
+        !wide.holds(&c.name)
             && !spec.transforms.iter().any(|t| {
                 matches!(t, Transform::Constant { name, .. } | Transform::SourceName { name, .. } | Transform::SectionLabels { into: name, .. } if name == c.source_name())
             })
@@ -2300,22 +2526,32 @@ pub const ONE_CELL_ROWS_READ: &str = "one-cell rows at the end are read as data:
 /// column the plan reads as text or does not read at all (a cell that reads
 /// as a date or a number is a key with its values missing), and no row above
 /// the run holds one cell only (where the table itself has such rows, a
-/// label with nothing beside it is ordinary there). A plan that unpivots is
-/// not looked at: its columns are not the file's.
+/// label with nothing beside it is ordinary there). The rows a
+/// `section_labels` step takes are labels, not rows of the table, and are
+/// not counted as such rows. Under an `unpivot`, a cell in an unpivoted
+/// column is read as the value column reads it.
 fn note_rows_read_as_data(path: &Path, limits: Limits, fitted: &mut Fitted) {
     let spec = &fitted.spec;
-    if spec.transforms.iter().any(|t| matches!(t, Transform::Unpivot { .. })) {
-        return;
-    }
     let Some(run) = trailing_one_cell_rows(path, spec, limits) else { return };
     if run.interior > 0 {
         return;
     }
+    let unpivot = spec.transforms.iter().find_map(|t| match t {
+        Transform::Unpivot { value_columns, value_name, .. } => Some((value_columns, value_name)),
+        _ => None,
+    });
     let reads_as_text = |at: &usize| {
         let Some(name) = run.header.get(*at) else { return false };
+        // The plan's column that reads this cell: the unpivot's value
+        // column for a cell under an unpivoted header, else the one bound
+        // to the file's column.
+        let read_as = match unpivot {
+            Some((values, value)) if values.contains(name) => value,
+            _ => name,
+        };
         spec.columns
             .iter()
-            .filter(|c| c.source_name() == name)
+            .filter(|c| c.source_name() == read_as)
             .all(|c| matches!(c.dtype, DType::Utf8))
     };
     if !run.at.iter().all(reads_as_text) {
@@ -2325,7 +2561,8 @@ fn note_rows_read_as_data(path: &Path, limits: Limits, fitted: &mut Fitted) {
     let note = format!(
         "{ONE_CELL_ROWS_READ}the last {n} row(s) hold one cell each (the first: \"{}\") and each \
          is a record with NULL beside it — if they are footnotes, cut them with \
-         skip_rows (tail = {n}) in the member's sidecar",
+         skip_rows (tail = {n}) in the member's sidecar; declaring NOT NULL a number or \
+         date column they leave empty cuts them too",
         run.cells[0]
     );
     fitted.notes.push(note.clone());
@@ -2378,10 +2615,32 @@ fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Opt
         /// holding one cell. Which column it is in is not asked — erring
         /// towards saying nothing about rows the plan may read in full.
         keep_ws: bool,
+        /// The plan's `section_labels` step: its column and pattern. A row
+        /// it takes as a label is no row of the table.
+        label: Option<(String, Option<regex::Regex>)>,
+        label_at: Option<usize>,
     }
     impl Run {
+        fn headed(&mut self, header: &[String]) {
+            self.wide |= header.len() >= 2;
+            self.header = header.to_vec();
+            self.label_at = self.label.as_ref().and_then(|(c, _)| header.iter().position(|h| h == c));
+        }
         fn see(&mut self, row: &[String]) {
             self.wide |= row.len() >= 2;
+            let is_label = match (&self.label, self.label_at) {
+                (Some((_, re)), Some(at)) => engine::section_label(row, at, re.as_ref()).is_some(),
+                _ => false,
+            };
+            if is_label {
+                if self.above {
+                    self.interior += self.len;
+                }
+                self.above = true;
+                self.len = 0;
+                self.cells.clear();
+                return;
+            }
             let keep_ws = self.keep_ws;
             let mut filled = row
                 .iter()
@@ -2409,8 +2668,7 @@ fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Opt
     }
     impl crate::stream::FramedSink for Run {
         fn header(&mut self, header: &[String], _: &[String]) -> Result<()> {
-            self.wide |= header.len() >= 2;
-            self.header = header.to_vec();
+            self.headed(header);
             Ok(())
         }
         fn row(&mut self, row: &[String]) -> Result<bool> {
@@ -2426,6 +2684,13 @@ fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Opt
         interior: 0,
         header: Vec::new(),
         keep_ws: draft.columns.iter().any(|c| c.parse.keep_whitespace),
+        label: draft.transforms.iter().find_map(|t| match t {
+            Transform::SectionLabels { column, pattern, .. } => {
+                Some((column.clone(), pattern.as_deref().and_then(|p| regex::Regex::new(p).ok())))
+            }
+            _ => None,
+        }),
+        label_at: None,
     };
     let framing = crate::profile::framing_of(draft);
     if crate::stream::enabled() && crate::stream::can_stream(&framing) {
@@ -2435,11 +2700,11 @@ fn trailing_one_cell_rows(path: &Path, draft: &ParseSpec, limits: Limits) -> Opt
         // has, blank ones included, and a blank row ends the run.
         let mut table = engine::extract(&framing.extraction, path, &ExtractOpts::full(limits)).ok()?;
         engine::apply_transforms(&mut table, &framing.transforms).ok()?;
+        table.ensure_header().ok()?;
+        run.headed(&table.header.take().unwrap_or_default());
         for row in &table.rows {
             run.see(row);
         }
-        table.ensure_header().ok()?;
-        run.header = table.header.take().unwrap_or_default();
     }
     (run.wide && run.above && run.len > 0 && run.len <= NOTES_UNDER_MAX).then(|| {
         let (at, cells) = run.cells.into_iter().unzip();
@@ -2478,7 +2743,7 @@ fn fit_one_frame(
             }
         }
     }
-    let Probe { header, origin, rows } = first;
+    let Probe { header, origin, rows, levels } = first;
 
     // 3. Bind and type, collecting every gap rather than stopping at the
     //    first — a user fixing a twelve-file dataset wants the whole list.
@@ -2524,7 +2789,7 @@ fn fit_one_frame(
     // The declared wide reading, tried only for a member that has neither of
     // its two columns by name and whose frame found a header to read keys
     // from. One shape step, after the file as it stands left both unbound.
-    let table = Probe { header: header.clone(), origin: origin.clone(), rows };
+    let table = Probe { header: header.clone(), origin: origin.clone(), rows, levels };
     let Probe { rows, .. } = &table;
     let mut wide = if promotes_header(&draft) { plan_wide(target, &table) } else { None };
     // Header cells no declared column claims, for the undeclared-wide hint.
@@ -2557,9 +2822,15 @@ fn fit_one_frame(
         match (&mut wide, tc.from) {
             (Some(Ok(w)), Some(part)) => {
                 columns.push(match part {
-                    Wide::Header => w.key.clone(),
+                    Wide::Header => w
+                        .keys
+                        .iter()
+                        .find(|k| k.name == tc.name)
+                        .cloned()
+                        .expect("a key column of the plan per from = 'header' column"),
                     Wide::Cells => w.value.clone(),
                 });
+                // The reading's notes once, with its first key column.
                 if part == Wide::Header {
                     notes.append(&mut w.notes);
                 }
@@ -2753,7 +3024,8 @@ fn fit_one_frame(
         // Every bound column is carried through: unpivot's output is its id
         // columns, then the key, then the value, and nothing else.
         let mut id_columns: Vec<String> = Vec::new();
-        for c in columns.iter().filter(|c| c.name != w.key.name && c.name != w.value.name) {
+        let made = |c: &ColumnSpec| c.name == w.value.name || w.keys.iter().any(|k| k.name == c.name);
+        for c in columns.iter().filter(|c| !made(c)) {
             if let Some(s) = &c.source {
                 if !id_columns.contains(s) {
                     id_columns.push(s.clone());
@@ -2763,8 +3035,9 @@ fn fit_one_frame(
         transforms.push(Transform::Unpivot {
             id_columns,
             value_columns: w.value_columns.clone(),
-            variable_name: w.key.name.clone(),
+            variable_name: w.variable.clone(),
             value_name: w.value.name.clone(),
+            levels: w.levels.clone(),
         });
     }
     // After every structural transform, so the header the constants extend is
@@ -3140,15 +3413,13 @@ fn key_candidate(key: &crate::target::TargetColumn, cell: &str, target: &Target)
 /// question (no I/O), asked of a sidecar a person wrote or the target
 /// outlived.
 pub fn wide_contradiction(spec: &ParseSpec, target: &Target) -> Option<(String, String)> {
-    let (key, value) = target.wide()?;
-    let col = |n: &str, tc: &crate::target::TargetColumn| {
-        spec.columns.iter().any(|c| c.name == tc.name && c.source_name() == n)
-    };
+    let wide = target.wide()?;
+    let key = wide.key();
     spec.transforms.iter().find_map(|t| {
-        let Transform::Unpivot { value_columns, variable_name, value_name, .. } = t else {
-            return None;
-        };
-        if !(col(variable_name, key) && col(value_name, value)) {
+        let Transform::Unpivot { value_columns, .. } = t else { return None };
+        // Which cells a header row holds over a column is not in the
+        // column's name: under `row`, a plan checks them and this cannot.
+        if wide.by_row() || !unpivot_declared(spec, t, &wide) {
             return None;
         }
         let stray: Vec<String> =
@@ -3225,19 +3496,41 @@ pub const NOT_UNPIVOTED: &str = "not unpivoted, and in no declared column: ";
 
 /// A member read through the target's declared wide reading.
 struct WidePlan {
-    /// The key column, read from the unpivot's variable column.
-    key: ColumnSpec,
+    /// The key columns: one, read from the unpivot's variable column, or one
+    /// per declared header row, each read from a level of the unpivot.
+    keys: Vec<ColumnSpec>,
     /// The value column, read from the unpivot's value column.
     value: ColumnSpec,
     /// The unpivoted columns, by their addressable names.
     value_columns: Vec<String>,
+    /// The unpivot's variable column: the key itself, or — under keys by
+    /// header row — a column nothing reads.
+    variable: String,
+    /// The header rows made columns (`row = 'k'`).
+    levels: Vec<crate::spec::HeaderLevel>,
     notes: Vec<String>,
+}
+
+/// The header cells a wide reading takes as keys, and what it leaves.
+struct WideKeys {
+    /// `(position, the file's spelling)` of each column unpivoted.
+    picked: Vec<(usize, String)>,
+    /// The unclaimed columns left out, by the file's spelling.
+    left: Vec<String>,
+    keys: Vec<ColumnSpec>,
+    variable: String,
+    levels: Vec<crate::spec::HeaderLevel>,
+    notes: Vec<String>,
+    /// Why the left-out columns are no keys, for the note that lists them.
+    left_why: String,
+    /// How the reading is declared, for the note that says it was taken.
+    declared: String,
 }
 
 /// Plan the declared wide reading over one probe.
 ///
 /// `None` when it does not apply: the target declares none, or the member
-/// has one of the two columns by name (it is then read by name, and a column
+/// has one of its columns by name (it is then read by name, and a column
 /// still missing is the ordinary gap). Otherwise the plan, or why the member
 /// cannot be read wide.
 ///
@@ -3248,14 +3541,90 @@ struct WidePlan {
 /// nothing in the file could: that those cells are the value column's
 /// measure. The target's declaration says so, and is what authorises it.
 fn plan_wide(target: &Target, probe: &Probe) -> Option<Result<WidePlan, Vec<Gap>>> {
-    let (key, value) = target.wide()?;
+    let wide = target.wide()?;
     let mode = target.match_mode;
-    if !bind(key, &probe.origin, mode).is_empty()
-        || !bind(value, &probe.origin, mode).is_empty()
+    let value = wide.value;
+    if !bind(value, &probe.origin, mode).is_empty()
+        || wide.keys.iter().any(|k| !bind(k, &probe.origin, mode).is_empty())
     {
         return None;
     }
-    let refuse = |why: String| Some(Err(vec![Gap::Wide { column: key.name.clone(), why }]));
+    let found = if wide.by_row() { wide_keys_by_row(target, &wide, probe) } else { wide_keys(target, &wide, probe) };
+    let WideKeys { picked, left, keys, variable, levels, mut notes, left_why, declared } = match found {
+        Ok(k) => k,
+        Err(gaps) => return Some(Err(gaps)),
+    };
+
+    // The cells under them, typed together: one column, so one convention.
+    let column_cells = |at: usize| -> Vec<&str> {
+        probe.rows.iter().map(|r| r.get(at).map(String::as_str).unwrap_or("")).collect()
+    };
+    let want_value = |source: &'_ str, values: &[&str]| {
+        type_for(
+            &Want { column: &value.name, source, dtype: &value.dtype, nullable: value.nullable, round: value.round, year_pivot: value.year_pivot, epoch: None, na: &value.na_values, keep_ws: value.keep_whitespace, formats: &value.formats },
+            values,
+            target.date_order,
+            target.decimal_separator,
+        )
+    };
+    let all: Vec<&str> = picked.iter().flat_map(|(at, _)| column_cells(*at)).collect();
+    let (value_dtype, value_parse, value_note) = match want_value("the cells under the header", &all) {
+        Ok(t) => t,
+        Err(joint) => {
+            // Name the column the failure is in, when one alone fails: the
+            // joint check counts rows across every unpivoted column.
+            let own = picked.iter().find_map(|(at, h)| want_value(h, &column_cells(*at)).err());
+            return Some(Err(vec![own.unwrap_or(joint)]));
+        }
+    };
+
+    notes.extend(value_note);
+    notes.push(format!(
+        "{} and `{}`: read from a wide layout, as the target declares ({declared}) — {} \
+         column(s) unpivoted: {}",
+        keys.iter().map(|k| format!("`{}`", k.name)).collect::<Vec<_>>().join(", "),
+        value.name,
+        picked.len(),
+        quoted(&picked.iter().map(|(_, h)| h.clone()).collect::<Vec<_>>(), 12),
+    ));
+    if !left.is_empty() {
+        notes.push(format!("{NOT_UNPIVOTED}{} — {left_why}", quoted(&left, 12)));
+    }
+    Some(Ok(WidePlan {
+        keys,
+        value: ColumnSpec {
+            name: value.name.clone(),
+            source: Some(value.name.clone()),
+            dtype: value_dtype,
+            nullable: value.nullable,
+            parse: value_parse,
+            pointer: None,
+        },
+        value_columns: picked
+            .iter()
+            .map(|(at, h)| probe.header.get(*at).cloned().unwrap_or_else(|| h.clone()))
+            .collect(),
+        variable,
+        levels,
+        notes,
+    }))
+}
+
+/// Fewer than two key columns: a wide table has at least two.
+fn too_few_keys(found: usize, read: &str, unclaimed: &[(usize, String)]) -> String {
+    format!(
+        "{found} of the file's unclaimed header cell(s) {read}, and a wide table has at least \
+         two: [{}]\n    \
+         If the member has this column under another name, add that name to its \
+         `matches`; otherwise the member is not wide and needs a sidecar of its own.",
+        quoted(&unclaimed.iter().map(|(_, h)| h.clone()).collect::<Vec<_>>(), 12),
+    )
+}
+
+/// The keys of a wide reading whose key column is the header cell itself.
+fn wide_keys(target: &Target, wide: &crate::target::WideDecl<'_>, probe: &Probe) -> Result<WideKeys, Vec<Gap>> {
+    let key = wide.key();
+    let refuse = |why: String| Err(vec![Gap::Wide { column: key.name.clone(), why }]);
 
     let unclaimed = unclaimed_cells(target, &probe.origin);
     // A key column that lists its keys (`keys`) takes exactly those; one
@@ -3270,27 +3639,18 @@ fn plan_wide(target: &Target, probe: &Probe) -> Option<Result<WidePlan, Vec<Gap>
         } else {
             "are among the header cells its `keys` lists".to_string()
         };
-        return refuse(format!(
-            "{} of the file's unclaimed header cell(s) {read}, and a wide table has at least \
-             two: [{}]\n    \
-             If the member has this column under another name, add that name to its \
-             `matches`; otherwise the member is not wide and needs a sidecar of its own.",
-            keys.len(),
-            quoted(&unclaimed.iter().map(|(_, h)| h.clone()).collect::<Vec<_>>(), 12),
-        ));
+        return refuse(too_few_keys(keys.len(), &read, &unclaimed));
     }
 
     // The keys, typed together: one format for every header cell.
     let cells: Vec<&str> = keys.iter().map(|(_, h)| h.trim()).collect();
-    let (key_dtype, key_parse, key_note) = match type_for(
+    let (key_dtype, key_parse, key_note) = type_for(
         &Want { column: &key.name, source: "the header", dtype: &key.dtype, nullable: false, round: key.round, year_pivot: key.year_pivot, epoch: key.epoch, na: &[], keep_ws: false, formats: &key.formats },
         &cells,
         target.date_order,
         target.decimal_separator,
-    ) {
-        Ok(t) => t,
-        Err(g) => return Some(Err(vec![g])),
-    };
+    )
+    .map_err(|g| vec![g])?;
     let key_spec = ColumnSpec {
         name: key.name.clone(),
         source: Some(key.name.clone()),
@@ -3317,68 +3677,156 @@ fn plan_wide(target: &Target, probe: &Probe) -> Option<Result<WidePlan, Vec<Gap>
             }
         }
     }
+    Ok(WideKeys {
+        picked: keys.iter().map(|(at, h)| (*at, h.clone())).collect(),
+        left,
+        keys: vec![key_spec],
+        variable: key.name.clone(),
+        levels: Vec::new(),
+        notes: key_note.into_iter().collect(),
+        left_why: if key.keys.is_empty() {
+            format!("their header cells do not read as `{}` ({})", key.name, render(&key.dtype))
+        } else {
+            format!("`{}`'s `keys` does not list them (a key is matched as written)", key.name)
+        },
+        declared: "from = 'header' / 'cells'".to_string(),
+    })
+}
 
-    // The cells under them, typed together: one column, so one convention.
-    let column_cells = |at: usize| -> Vec<&str> {
-        probe.rows.iter().map(|r| r.get(at).map(String::as_str).unwrap_or("")).collect()
+/// The keys of a wide reading under a header in several rows, each key
+/// column one row of it (`row = 'k'`).
+///
+/// A column is unpivoted when every key that can say so accepts its cell: a
+/// typed key whose row's cell reads as its type, a listed one whose cell is
+/// listed. A TEXT key that lists nothing takes whatever its row holds over
+/// those columns — empty included, as NULL, where it is nullable.
+fn wide_keys_by_row(target: &Target, wide: &crate::target::WideDecl<'_>, probe: &Probe) -> Result<WideKeys, Vec<Gap>> {
+    let refuse = |why: String| Err(vec![Gap::Wide { column: wide.key().name.clone(), why }]);
+    let height = target.header_rows.unwrap_or(0) as usize;
+    let Some(read) = probe.levels.as_ref().filter(|l| l.depth() == height) else {
+        return refuse(format!(
+            "the target declares keys by header row (row = '…', header_rows = '{height}'), and \
+             this frame's header was not promoted from {height} rows"
+        ));
     };
-    let want_value = |source: &'_ str, values: &[&str]| {
-        type_for(
-            &Want { column: &value.name, source, dtype: &value.dtype, nullable: value.nullable, round: value.round, year_pivot: value.year_pivot, epoch: None, na: &value.na_values, keep_ws: value.keep_whitespace, formats: &value.formats },
-            values,
+    let row_of = |k: &crate::target::TargetColumn| k.header_row.unwrap_or(1) as usize - 1;
+    let unclaimed = unclaimed_cells(target, &probe.origin);
+    type Cells<'a> = Vec<&'a (usize, String)>;
+    let (picked, left_out): (Cells<'_>, Cells<'_>) =
+        unclaimed.iter().partition(|(at, _)| row_keys_accept(wide, &read.column(*at), target));
+    let left: Vec<String> = left_out.iter().map(|(_, h)| h.clone()).collect();
+    let deciding: Vec<String> = wide
+        .keys
+        .iter()
+        .filter(|k| key_decides(k))
+        .map(|k| {
+            if k.keys.is_empty() {
+                format!("row {} reads as `{}` ({})", row_of(k) + 1, k.name, render(&k.dtype))
+            } else {
+                format!("row {} is among `{}`'s `keys`", row_of(k) + 1, k.name)
+            }
+        })
+        .collect();
+    if picked.len() < 2 {
+        return refuse(too_few_keys(
+            picked.len(),
+            &format!("head a column whose header {}", deciding.join(" and ")),
+            &unclaimed,
+        ));
+    }
+
+    // Each key column, typed over its row's cells: one format per row.
+    let mut keys: Vec<ColumnSpec> = Vec::new();
+    let mut notes: Vec<String> = Vec::new();
+    let mut typed: Vec<Vec<String>> = vec![Vec::new(); picked.len()];
+    for k in &wide.keys {
+        let cells: Vec<&str> = picked.iter().map(|(at, _)| read.column(*at)[row_of(k)]).collect();
+        // A row that does not say which columns are keys may be empty over
+        // one of them: a NULL, where the column allows it.
+        if let Some(i) = cells.iter().position(|c| c.is_empty()) {
+            if !k.nullable {
+                return refuse(format!(
+                    "the column {:?} would be unpivoted and holds nothing in header row {}, \
+                     which `{}` reads, and `{}` is NOT NULL\n    \
+                     Declare `{}` nullable to read it as NULL there, or bind that column to \
+                     a declared column by name (`matches`) to leave it out of the reading.",
+                    picked[i].1,
+                    row_of(k) + 1,
+                    k.name,
+                    k.name,
+                    k.name
+                ));
+            }
+        }
+        let (dtype, parse, note) = type_for(
+            &Want { column: &k.name, source: &format!("header row {}", row_of(k) + 1), dtype: &k.dtype, nullable: k.nullable, round: k.round, year_pivot: k.year_pivot, epoch: k.epoch, na: &[], keep_ws: false, formats: &k.formats },
+            &cells,
             target.date_order,
             target.decimal_separator,
         )
-    };
-    let all: Vec<&str> = keys.iter().flat_map(|(at, _)| column_cells(*at)).collect();
-    let (value_dtype, value_parse, value_note) = match want_value("the cells under the header", &all) {
-        Ok(t) => t,
-        Err(joint) => {
-            // Name the column the failure is in, when one alone fails: the
-            // joint check counts rows across every unpivoted column.
-            let own = keys.iter().find_map(|(at, h)| want_value(h, &column_cells(*at)).err());
-            return Some(Err(vec![own.unwrap_or(joint)]));
-        }
-    };
-
-    let mut notes: Vec<String> = Vec::new();
-    notes.extend(key_note);
-    notes.extend(value_note);
-    notes.push(format!(
-        "`{}` and `{}`: read from a wide layout, as the target declares (from = 'header' / \
-         'cells') — {} column(s) unpivoted: {}",
-        key.name,
-        value.name,
-        keys.len(),
-        quoted(&keys.iter().map(|(_, h)| h.clone()).collect::<Vec<_>>(), 12),
-    ));
-    if !left.is_empty() {
-        notes.push(format!(
-            "{NOT_UNPIVOTED}{} — {}",
-            quoted(&left, 12),
-            if key.keys.is_empty() {
-                format!("their header cells do not read as `{}` ({})", key.name, render(&key.dtype))
-            } else {
-format!("`{}`'s `keys` does not list them (a key is matched as written)", key.name)
-            },
-        ));
-    }
-    Some(Ok(WidePlan {
-        key: key_spec,
-        value: ColumnSpec {
-            name: value.name.clone(),
-            source: Some(value.name.clone()),
-            dtype: value_dtype,
-            nullable: value.nullable,
-            parse: value_parse,
+        .map_err(|g| vec![g])?;
+        notes.extend(note);
+        let spec = ColumnSpec {
+            name: k.name.clone(),
+            source: Some(k.name.clone()),
+            dtype,
+            nullable: k.nullable,
+            parse,
             pointer: None,
-        },
-        value_columns: keys
+        };
+        if let Ok((_, array)) = engine::build_column_at(&spec, &cells, 0) {
+            for (i, cell) in cells.iter().enumerate() {
+                typed[i].push(
+                    datafusion::arrow::util::display::array_value_to_string(&array, i)
+                        .unwrap_or_else(|_| cell.to_string()),
+                );
+            }
+        }
+        keys.push(spec);
+    }
+    // Two columns with the same cells in every declared row are one key
+    // twice: two rows per key, and nothing says which holds the value.
+    let mut seen: std::collections::HashMap<&Vec<String>, &str> = std::collections::HashMap::new();
+    for (i, tuple) in typed.iter().enumerate() {
+        if let Some(first) = seen.insert(tuple, &picked[i].1) {
+            return refuse(format!(
+                "the columns {first:?} and {:?} hold the same header cells in the declared \
+                 row(s) ({}): unpivoted, each row would appear twice under one key, with \
+                 nothing to say which holds the value\n    \
+                 If another row of the header tells them apart, declare a column for it \
+                 (from = 'header', row = '…').",
+                picked[i].1,
+                tuple.join(" | ")
+            ));
+        }
+    }
+    // The unpivot's own variable column is read by nothing; it only needs a
+    // name no column has.
+    let mut variable = "_header".to_string();
+    while probe.header.contains(&variable) || target.columns.iter().any(|c| c.name == variable) {
+        variable.insert(0, '_');
+    }
+    Ok(WideKeys {
+        picked: picked.iter().map(|(at, h)| (*at, h.clone())).collect(),
+        left,
+        keys,
+        variable,
+        levels: wide
+            .keys
             .iter()
-            .map(|(at, h)| probe.header.get(*at).cloned().unwrap_or_else(|| h.clone()))
+            .map(|k| crate::spec::HeaderLevel { row: row_of(k) as u32 + 1, name: k.name.clone() })
             .collect(),
         notes,
-    }))
+        left_why: format!("a column is unpivoted when, in its header, {}", deciding.join(" and ")),
+        declared: format!(
+            "from = 'header', {}; 'cells'",
+            wide.keys
+                .iter()
+                .map(|k| format!("row = '{}'", row_of(k) + 1))
+                .collect::<Vec<_>>()
+                .join(" / ")
+        ),
+    })
 }
 
 /// A column's values as its declared `pointer` reads them, `None` when it
@@ -3415,7 +3863,7 @@ fn probe(path: &Path, draft: &ParseSpec, limits: Limits) -> Result<Probe> {
     table.ensure_header()?;
     let header = table.header.clone().unwrap_or_default();
     let origin = table.header_origin.clone().unwrap_or_else(|| header.clone());
-    Ok(Probe { header, origin, rows: table.rows })
+    Ok(Probe { header, origin, rows: table.rows, levels: table.header_levels })
 }
 
 /// The table the executor will see, plus the header as the file spelt it.
@@ -3425,6 +3873,8 @@ struct Probe {
     /// The file's own spelling, where a duplicate is still a duplicate.
     origin: Vec<String>,
     rows: Vec<Vec<String>>,
+    /// The rows the header was promoted from, when `promote_header` made it.
+    levels: Option<engine::HeaderLevels>,
 }
 
 /// Header cells that supply a declared column name.

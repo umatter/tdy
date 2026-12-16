@@ -423,6 +423,7 @@ fn fill_down_then_drop_rows_then_unpivot() {
                 value_columns: vec!["jan".into(), "feb".into()],
                 variable_name: "monat".into(),
                 value_name: "wert".into(),
+                levels: Vec::new(),
             },
         ],
         vec![

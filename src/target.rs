@@ -67,6 +67,7 @@ enum ColOpt {
     Epoch(crate::spec::EpochUnit),
     Pointer(String),
     From(Wide),
+    Row(u32),
     Source(crate::spec::SourcePart),
     Sections,
     Pattern(String),
@@ -136,6 +137,15 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
         // The header cells that are the key column's values, when the type
         // alone cannot say (every header cell reads as text).
         "keys" => Ok(ColOpt::Keys(split_list(&text)?)),
+        // Which row of a header declared in several rows (`header_rows`)
+        // holds this from = 'header' column's values, counted from the top.
+        "row" => match text.parse::<u32>() {
+            Ok(r) if r >= 1 && r.to_string() == text => Ok(ColOpt::Row(r)),
+            _ => Err(format!(
+                "row = {text:?} is not a header row; it is the row of the header, counted \
+                 from 1 at its top, that holds this column's values (row = '1')"
+            )),
+        },
         // What this source writes for "no value", beyond the vocabulary every
         // typed column already reads as NULL. `.....` and `x` are a statistics
         // office's conventions, not facts a value states, so the planner never
@@ -218,7 +228,8 @@ fn column_option(o: &SqlOption) -> std::result::Result<ColOpt, String> {
              from the member's name; 'section_labels', a column read from the rows that head \
              sections), pattern ('(\\d{{4}})', the part of that name or label that is the \
              value), keys ('a, b', the header cells a from = 'header' \
-             column takes), format ('%b %d, %Y', a strftime layout a DATE or TIMESTAMP column \
+             column takes), row ('1', the row of a header in several rows that a \
+             from = 'header' column takes), format ('%b %d, %Y', a strftime layout a DATE or TIMESTAMP column \
              is written in; repeat the option for several)."
         )),
     }
@@ -372,6 +383,12 @@ pub struct TargetColumn {
     /// column's name appears nowhere, so only the declaration says what the
     /// cells are. Part of `target_hash`.
     pub from: Option<Wide>,
+    /// `row = 'k'`, on a `from = 'header'` column under a header declared in
+    /// several rows (`header_rows = 'N'`): the column's values are the cells
+    /// of header row `k`, counted from 1 at the top. With it, several
+    /// columns may be `from = 'header'`, one per row: `2020` over `Q1` is a
+    /// year and a quarter. Part of `target_hash` when set.
+    pub header_row: Option<u32>,
     /// `na_values = '....., x'`: cells of this column that mean "no value"
     /// and are read as NULL, beyond the vocabulary every typed column already
     /// carries (and the only ones a TEXT column reads so). Matched after
@@ -630,14 +647,54 @@ pub struct Target {
     /// (`tweets.txt` holding one JSON record per line). Never inferred from
     /// content; enforced by `conform`; part of `target_hash` when set.
     pub format: Option<FileFormat>,
+    /// `header_rows = 'N'` (2 to 8): the header of every delimited or
+    /// workbook member is `N` rows, read as `promote_header` reads them —
+    /// the upper rows filled rightward (a merged `2020` over four quarters),
+    /// each column named by its filled cells joined with a space. Never
+    /// inferred: one row of names over a row of values and two rows of
+    /// header look the same. Says nothing about a JSON member. Enforced by
+    /// `conform`, and part of `target_hash` when set.
+    pub header_rows: Option<u32>,
+}
+
+/// A target's declared wide reading: the columns read from the header and
+/// the one read from the cells under it.
+#[derive(Debug, Clone)]
+pub struct WideDecl<'a> {
+    /// The `from = 'header'` columns: one, or one per declared header `row`,
+    /// in the order the target declares them.
+    pub keys: Vec<&'a TargetColumn>,
+    /// The `from = 'cells'` column.
+    pub value: &'a TargetColumn,
+}
+
+impl<'a> WideDecl<'a> {
+    /// The first (and, without `row`, the only) key column: the one a
+    /// refusal of the whole reading is reported on.
+    pub fn key(&self) -> &'a TargetColumn {
+        self.keys[0]
+    }
+
+    /// Is `name` one of the reading's columns, a key or the value?
+    pub fn holds(&self, name: &str) -> bool {
+        self.value.name == name || self.keys.iter().any(|k| k.name == name)
+    }
+
+    /// Whether the keys are rows of a header in several rows (`row = 'k'`),
+    /// and not the header cell as a whole.
+    pub fn by_row(&self) -> bool {
+        self.keys.iter().any(|k| k.header_row.is_some())
+    }
 }
 
 impl Target {
-    /// The declared wide reading: `(key, value)` — the `from = 'header'`
-    /// column and the `from = 'cells'` column — when the target declares one.
-    pub fn wide(&self) -> Option<(&TargetColumn, &TargetColumn)> {
-        let of = |w: Wide| self.columns.iter().find(|c| c.from == Some(w));
-        Some((of(Wide::Header)?, of(Wide::Cells)?))
+    /// The declared wide reading — the `from = 'header'` column(s) and the
+    /// `from = 'cells'` column — when the target declares one.
+    pub fn wide(&self) -> Option<WideDecl<'_>> {
+        let keys: Vec<&TargetColumn> =
+            self.columns.iter().filter(|c| c.from == Some(Wide::Header)).collect();
+        let value = self.columns.iter().find(|c| c.from == Some(Wide::Cells))?;
+        (!keys.is_empty()).then_some(WideDecl { keys, value })
     }
 
     /// The column declared `from = 'section_labels'`, if any (at most one).
@@ -738,6 +795,7 @@ impl Target {
             let mut epoch: Option<crate::spec::EpochUnit> = None;
             let mut pointer: Option<String> = None;
             let mut from: Option<Wide> = None;
+            let mut header_row: Option<u32> = None;
             let mut source: Option<crate::spec::SourcePart> = None;
             let mut sections = false;
             let mut pattern: Option<String> = None;
@@ -772,6 +830,11 @@ impl Target {
                                     }
                                 }
                                 Ok(ColOpt::Keys(k)) => keys.extend(k),
+                                Ok(ColOpt::Row(r)) => {
+                                    if header_row.replace(r).is_some() {
+                                        twice.push("row");
+                                    }
+                                }
                                 Ok(ColOpt::NaValues(n)) => na_values.extend(n),
                                 Ok(ColOpt::KeepWhitespace) => {
                                     if std::mem::replace(&mut keep_whitespace, true) {
@@ -855,6 +918,12 @@ impl Target {
                 errs.push(format!(
                     "column `{cname}`: keys lists the header cells a from = 'header' column \
                      reads, and this column is not one"
+                ));
+            }
+            if header_row.is_some() && from != Some(Wide::Header) {
+                errs.push(format!(
+                    "column `{cname}`: row says which row of the header a from = 'header' \
+                     column reads, and this column is not one"
                 ));
             }
             if pattern.is_some() && source.is_none() && !sections {
@@ -960,7 +1029,13 @@ impl Target {
                     // list would take every column no other declared column
                     // claims — a `Total` beside the quarters included — and
                     // nothing would have checked which are keys.
-                    if from == Some(Wide::Header) && matches!(dtype, ArrowType::Utf8) && keys.is_empty() {
+                    // (Under `row`, another row of the header may say which
+                    // columns are keys; that is checked once every column is read.)
+                    if from == Some(Wide::Header)
+                        && header_row.is_none()
+                        && matches!(dtype, ArrowType::Utf8)
+                        && keys.is_empty()
+                    {
                         errs.push(format!(
                             "column `{cname}`: from = 'header' on a TEXT column needs \
                              keys = '…' listing the header cells that are its values \
@@ -979,6 +1054,7 @@ impl Target {
                         epoch,
                         pointer,
                         from,
+                        header_row,
                         keys,
                         na_values,
                         keep_whitespace,
@@ -992,15 +1068,51 @@ impl Target {
         }
 
         // A wide reading is one key and one value: the header cells are one
-        // column's values and the cells under them another's.
+        // column's values and the cells under them another's. Under a header
+        // in several rows, each row may be a key of its own (`row = 'k'`).
         let wide = |w: Wide| columns.iter().filter(|c| c.from == Some(w)).count();
+        let by_row = columns.iter().any(|c| c.header_row.is_some());
         match (wide(Wide::Header), wide(Wide::Cells)) {
             (0, 0) | (1, 1) => {}
+            (h, 1) if h > 1 && by_row => {}
             (h, c) => errs.push(format!(
                 "from = 'header' is declared on {h} column(s) and from = 'cells' on {c}: a wide \
                  member is read through exactly one of each — the key its header cells hold, \
-                 and the value in the cells under them"
+                 and the value in the cells under them. (Under header_rows = 'N', several \
+                 columns may be from = 'header', each with the row = 'k' it reads.)"
             )),
+        }
+        if by_row {
+            let keys: Vec<&TargetColumn> =
+                columns.iter().filter(|c| c.from == Some(Wide::Header)).collect();
+            for k in keys.iter().filter(|k| k.header_row.is_none()) {
+                errs.push(format!(
+                    "column `{}`: another from = 'header' column declares its row, so this \
+                     one must too — add row = 'k', the header row that holds its values",
+                    k.name
+                ));
+            }
+            for (i, k) in keys.iter().enumerate() {
+                if let Some(first) = keys[..i].iter().find(|o| o.header_row.is_some() && o.header_row == k.header_row) {
+                    errs.push(format!(
+                        "columns `{}` and `{}` both read header row {}; one row of the header \
+                         is one column",
+                        first.name,
+                        k.name,
+                        k.header_row.unwrap_or(0)
+                    ));
+                }
+            }
+            // Every header cell reads as text. Some row has to say which
+            // columns are keys: a typed one (a year), or one that lists them.
+            if !keys.iter().any(|k| !matches!(k.dtype, ArrowType::Utf8) || !k.keys.is_empty()) {
+                errs.push(format!(
+                    "every from = 'header' column ({}) is TEXT with no keys = '…': any header \
+                     cell reads as text, so nothing says which columns are keys. List the \
+                     header cells of one of them, or declare a row that is typed (a year, a date)",
+                    keys.iter().map(|k| format!("`{}`", k.name)).collect::<Vec<_>>().join(", ")
+                ));
+            }
         }
 
         // One column takes the labels: two would be sections inside
@@ -1040,6 +1152,7 @@ impl Target {
             sheet: None,
             encoding: None,
             format: None,
+            header_rows: None,
         };
         // A target is hand-written and merge-conflict-prone. Two settings of
         // one option is a contradiction, and last-one-wins would resolve it
@@ -1089,6 +1202,23 @@ impl Target {
                     .to_string(),
             ),
             (None, false) => {}
+        }
+
+        // A row of the header is declared against the header's height.
+        for c in t.columns.iter().filter(|c| c.header_row.is_some()) {
+            let row = c.header_row.unwrap_or(0);
+            match t.header_rows {
+                None => errs.push(format!(
+                    "column `{}`: row = '{row}' names a row of a header in several rows, and \
+                     the target declares none — add WITH (header_rows = 'N')",
+                    c.name
+                )),
+                Some(n) if row > n => errs.push(format!(
+                    "column `{}`: row = '{row}' is past the declared header (header_rows = '{n}')",
+                    c.name
+                )),
+                Some(_) => {}
+            }
         }
 
         if !errs.is_empty() {
@@ -1197,6 +1327,22 @@ impl Target {
                 }
                 self.sheet = Some(text);
             }
+            "header_rows" => {
+                // One row is what every member is read with; more than a
+                // handful is a block of titles, not a header.
+                match text.parse::<u32>() {
+                    Ok(n) if (2..=8).contains(&n) && n.to_string() == text => {
+                        self.header_rows = Some(n)
+                    }
+                    _ => {
+                        return Err(format!(
+                            "header_rows = {text:?} is not a header height tdy reads; it is \
+                             the number of rows the header of every member spans, '2' to '8' \
+                             (a header in one row needs no declaration)"
+                        ))
+                    }
+                }
+            }
             "encoding" => {
                 use encoding_rs::{Encoding, REPLACEMENT, UTF_16BE, UTF_16LE, X_USER_DEFINED};
                 let Some(enc) = Encoding::for_label(text.as_bytes()) else {
@@ -1248,7 +1394,7 @@ impl Target {
                 return Err(format!(
                     "unknown WITH option `{other}`. Known options: files, exclude, match, \
                      date_order, verify, timezone, decimal_separator, provenance, plans, sheet, \
-                     encoding, format."
+                     encoding, format, header_rows."
                 ))
             }
         }

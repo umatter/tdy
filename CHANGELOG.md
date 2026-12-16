@@ -37,6 +37,37 @@ as a target plus SQL and compared with the published CSV.
 
 ### Added
 
+- **A header in several rows can be declared: `WITH (header_rows = 'N')`,
+  and a key per row with `OPTIONS(from = 'header', row = 'k')`.** A table
+  whose header is a year merged over its quarters needed a hand-written
+  sidecar: the planner promoted one header row, and a wide reading had one
+  key. `header_rows` (2 to 8) says how many rows the header of every
+  delimited or workbook member spans; `tdy fit` finds them among the file's
+  first 64 rows as the rows whose cells, joined top to bottom, spell the
+  declared columns, and names each column by that joined text (`2021 Q1`).
+  Under it, several columns may be `from = 'header'`, each reading one row of
+  the header, and the planner's `unpivot` reads each key from that row's own
+  cell (the new `levels` field of the sidecar's `unpivot`), never by
+  splitting the joined name. A typed or listed row says which columns are
+  unpivoted; a `TEXT` row beside it takes what its cells hold, NULL for an
+  empty one where the column allows it. Refused: a member with another
+  header height (the refusal names the nearest rows, or says the header is
+  one row), two columns that are the same key in every declared row, and an
+  empty header cell under a `NOT NULL` key. `header_rows` is enforced against
+  every member's spec, and both options are part of the lock's fingerprint;
+  tdy's own plans are made again when one changes. A hand-written `unpivot` by
+  header row waits for `--accept` even under the declaration. Two tables
+  stacked in one file, each under the declared header, are two members.
+  With `from = 'section_labels'` beside it, the study's BLS workbooks
+  (a three-row header over six sections) are read with no sidecar. A sidecar
+  with `levels` is not read by tdy 0.5.0 or earlier.
+- **A plan that reads trailing one-cell rows as records says so under an
+  `unpivot` and under section labels too.** The note ("one-cell rows at the
+  end are read as data") was held back for any plan that unpivots, and the
+  label rows of a sectioned table counted against it; a source line under
+  such a table was read as a record with no word. The note now also names the
+  declaration that cuts such rows (`NOT NULL` on a number or date column they
+  leave empty).
 - **A table printed in sections can be declared: `OPTIONS(from =
   'section_labels')`.** Official statistics print one table once per group,
   each under a row that holds only the group's name (`Men`, then the

@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1221 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1246 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -465,7 +465,7 @@ except an item with a leading `"`. Whoever writes a list uses `target::list_item
 header into two wrong spellings before, and an apostrophe broke its SQL — `--propose`'s
 pasteable line, and the workbench's `add_match`, which still refuses a quote or a newline
 because it finds the option's string by its quotes. `target_hash` hashes items one by one, so
-nothing there changed. `tests/list_options.rs`. Next from the study's list: a cell range / multi-row header in a target.
+nothing there changed. `tests/list_options.rs`. Next from the study's list: a cell range in a target (the multi-row header is in, below).
 
 **A target column can be the file's section labels (2026-12-14).** `OPTIONS(from =
 'section_labels'[, pattern = '…'])` — `TargetColumn::sections` (`target::FromLabels`), one column
@@ -478,7 +478,7 @@ column, a one-column table, two labels with no record between them (nested secti
 the inner one would lose the outer in silence), and, unless the table is truncated, a label
 with nothing under it at the end and a table with no label. `validate()`: once per spec, after
 the last framing transform, before `unpivot`/`source_name`/a valued `constant`. Not streamed.
-It is a schema change, so `PROMPT_VERSION` is `infer-v8`. The planner half is in
+It is a schema change, so `PROMPT_VERSION` became `infer-v8`. The planner half is in
 `fit_one_frame`, before anything is bound: when the target declares such a column, the file's
 header does not bind it and the draft has no step, `fit::sectioned` reads the framed table once,
 whole, and returns the draft with the step inserted **directly after the framing** (the column
@@ -521,8 +521,74 @@ The pile is `testdata/section_labels/` (`22_section_labels.py`): four members fi
 long, one a sheet), three are refused, and `tests/section_labels.rs` asserts 25 rows and 435 —
 a reader that kept the label rows would count 34. Checked on the study's `bls-2020.xlsx` with
 the step added to its hand-written sidecar (three-row header, six sections): 209 rows and the
-same sum per section as a Python pass. Not built: nested sections (census `h03a`), and a
-declaration for the multi-row header that the BLS case still needs a sidecar for.
+same sum per section as a Python pass. Not built: nested sections (census `h03a`). The
+multi-row header that case needed its sidecar for is the next paragraph.
+
+**A target can declare a header in several rows, and a key per row (2026-12-15).**
+`WITH (header_rows = 'N')` (2 to 8) — `Target::header_rows`, hashed only when set — says the
+header of every delimited or workbook member spans `N` rows, read as `promote_header` reads
+them (upper rows filled rightward, each column named by its filled cells joined with a space;
+that joined name is what `matches` spells). Under it `OPTIONS(from = 'header', row = 'k')` —
+`TargetColumn::header_row` — may be declared on several columns, one per header row, so
+`Target::wide()` now returns a `WideDecl { keys, value }` and not a pair. The executor half is
+one field: `Transform::Unpivot.levels: Vec<HeaderLevel { row, name }>`, one more output column
+per entry holding that header row's cell over each value column. The cells come from
+`RawTable::header_levels`, which `promote_header` records (`engine::promote_header_levels`,
+looked up by column name, so no other transform has to maintain it) — **never by splitting the
+joined name**: skipping empties is what `promote_header` does, so an empty cell leaves no trace
+and a level would shift up in silence. `validate()`: a level's row within the spec's
+`promote_header` rows, each row and name once, no name the output has. Not streamed
+(`stream::can_stream`). A schema change, so `PROMPT_VERSION` is `infer-v9`. Rules that are
+load-bearing:
+
+- **The height is a statement about every member, not a fallback** — unlike the wide reading
+  and the section labels. A fallback was weighed and rejected: a one-row frame that happens to
+  pass under a target that declares two rows reads the second header row as a record (`CHF`
+  under `Amount`, a TEXT column) with nothing said. So `fit_framed` does not try a frame that
+  promotes another number of rows at all (`frame_is_declared`; the sniffer promotes one, a
+  model may promote more) and goes to the header search, whose candidates are now windows of
+  `N` rows (`header_windows`: no blank row in the window, the joined names spell every column
+  the file must hold, and under a wide reading two or more key columns). Exactly one passing
+  stands; none is `FitError::Declared` naming the nearest rows and what they do not spell, or
+  that one row alone spells the columns (`no_declared_header`); a candidate that failed keeps
+  its own gaps. `conform` reports `Mismatch::HeaderRows` for a delimited or Excel spec that
+  promotes another number of rows or none — which also re-plans tdy's sidecars when the height
+  changes; retraction is `fit_pile` re-planning a tool-written plan that promotes more than one
+  row under a target that declares none (the sniffer never does). A pile mixing heights needs a
+  target per height; a list (`'1, 2'`) would be the compatible extension and is not built.
+- **Which columns are keys is said by a row that can say it**: a typed key (its cell reads as
+  the type) or one that lists `keys` (`fit::key_decides`, `row_keys_accept`). A TEXT key with
+  no list takes what its row holds over those columns — an empty cell NULL where nullable, a
+  `Gap::Wide` naming the column where NOT NULL — and a target whose keys are all such is
+  refused at parse. Two columns alike in every declared row are refused, as two header cells
+  that are one key are, compared as typed values per row.
+- **A hand-written by-row unpivot keeps its review** (`fit::review_reasons_of(spec, target,
+  manual)`; `review_reasons_for` is the `false` case). Under the one-key reading conformance
+  checks which header cells a sidecar unpivots (`wide_contradiction`), because the column's
+  name is the cell; under `row` the name is a join, so only a plan — which reads the file —
+  checks them. tdy's own unpivot plans are made again at every fit, so the exemption holds for
+  those; the reuse path and the console's `.accept` pass the plan's method.
+- **A block is a candidate table when the declared header is found in it** (`gate_regions`
+  reframes each block through `searched_frame` under a declared height): the block sniffer
+  promotes one row at most, and without this two stacked tables were read as the lower one plus
+  a review about the rows above.
+
+`fit::note_rows_read_as_data` changed with it: it now looks at plans that unpivot (a cell under
+an unpivoted header is read as the value column reads it) and does not count the rows a
+`section_labels` step takes as one-cell rows of the table. Found on the BLS pile, where the
+`NOTE:` line under the last section was twelve records with NULL counts and nothing said; with
+`employ_n BIGINT NOT NULL` it is cut as notes under the table. Level columns are left out of the
+magnitude check (`report::magnitude_profile`).
+
+The pile is `testdata/header_rows/` (`23_header_rows.py`): three members fit (one a sheet with
+merged cells and two years side by side), two are refused, and `tests/header_rows.rs` asserts
+32 rows and 528 — a planner that also unpivoted `Total` would report 1056. Checked on the
+study's six BLS workbooks with **no sidecar**: `header_rows = '3'`, `year`/`major`/`minor` by
+row, `from = 'section_labels'` with a pattern — every year-by-section count and sum equal to an
+openpyxl pass (36 groups; 228 rows each). Not built: a cell range in a target (the energy case:
+thirteen tables on one sheet, which also needs several ranges to become several members), a
+pile mixing header heights, and a header repeated above each stacked table with no blank row
+(census `h03a`, `h08`).
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

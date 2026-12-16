@@ -801,6 +801,7 @@ tdy keeps its work does not.
 | `sheet` | a sheet name, as the workbook spells it | none | in a workbook, the one sheet that holds the table; a workbook without it is refused | yes |
 | `encoding` | an encoding label (`'windows-1252'`, `'shift_jis'`, `'utf-8'`) | none | what a text member that does not state its own encoding is read as — see below | yes |
 | `format` | `'delimited'`, `'json'` | none | what a member that is not a workbook is read as, whatever its file name ends in — see below | yes |
+| `header_rows` | `'2'` to `'8'` | none | how many rows the header of every delimited or workbook member spans — see below | yes |
 | `verify` | `'full'`, `'head'` | `'full'` | how much of a member is read to prove its values | yes |
 | `provenance` | `'true'`, `'false'` | `'false'` | add `_member` and `_row` to what `dataset()` returns | yes |
 | `plans` | `'sidecars'`, `'lock'` | `'sidecars'` | where each member's plan is kept — see below | **no** |
@@ -1166,8 +1167,114 @@ Also refused, when the target is read: the option on two columns, and
 every member's spec, is part of the lock's fingerprint, and when it is changed
 or removed tdy's own plans are made again. `tdy draft` never writes it. A
 member planned this way is read whole into memory, as a workbook is. A header
-in several rows over such a table is still a sidecar written by hand (the
-`section_labels` step below works there too).
+in several rows over such a table is declared too (`header_rows`, next).
+
+### A header in several rows: `header_rows`
+
+A statistics office prints the year once, in a cell merged over that year's
+quarters, and the quarters in the row under it. Read with one header row,
+either the year row is a title that is skipped, and two years side by side
+are two columns both called `Q1`, or the quarter row is a record. Nothing in a
+file says how many of its leading rows are header: one row of names over a row
+of values and two rows of header look the same. So the target says it.
+
+```sh
+cat > sales-2021-22.csv <<'CSV'
+Sales by region and quarter (thousands);;;;;;
+;2021;;;2022;;
+Region;Q1;Q2;Total;Q1;Q2;Total
+Bern;18;19;37;20;21;41
+Vaud;28;29;57;30;31;61
+CSV
+cat > sales.tdy.sql <<'SQL'
+CREATE TABLE sales (
+  region  TEXT   NOT NULL OPTIONS(matches = 'Region'),
+  year    BIGINT NOT NULL OPTIONS(from = 'header', row = '1'),
+  quarter TEXT   NOT NULL OPTIONS(from = 'header', row = '2', keys = 'Q1, Q2, Q3, Q4'),
+  amount  BIGINT NOT NULL OPTIONS(from = 'cells')
+) WITH (files = 'sales-*.csv', header_rows = '2');
+SQL
+tdy fit sales.tdy.sql
+tdy query "SELECT region, year, quarter, amount FROM dataset('sales.tdy.sql') WHERE region = 'Bern'"
+```
+
+```
+sales: 1 file(s) match, 4 declared column(s)
+
+  sales-2021-22.csv        fits      region<-"Region"  year<-header row 1 of 4 columns  quarter<-header row 2 of 4 columns  amount<-the cells of 4 columns
+      note: skipped 1 leading row(s) before the header
+      note: not unpivoted, and in no declared column: "2021 Total", "2022 Total" — a column is unpivoted when, in its header, row 1 reads as `year` (BIGINT) and row 2 is among `quarter`'s `keys`
+
+1 of 1 file(s) fit `sales`.
+wrote sales.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('sales.tdy.sql')"
++--------+------+---------+--------+
+| region | year | quarter | amount |
++--------+------+---------+--------+
+| Bern   | 2021 | Q1      | 18     |
+| Bern   | 2021 | Q2      | 19     |
+| Bern   | 2022 | Q1      | 20     |
+| Bern   | 2022 | Q2      | 21     |
++--------+------+---------+--------+
+```
+
+`header_rows = 'N'` says the header of every delimited or workbook member is
+`N` rows (2 to 8). They are read as a sidecar's `promote_header` reads them:
+in every row but the last, an empty cell takes the cell to its left (the
+merged `2021`), and each column is named by its filled cells joined with a
+space. That name is what `matches` spells: `Region`, `2021 Q1`,
+`Revenue net`. The rows are looked for among the file's first 64, as the rows
+whose joined names spell the declared columns the file holds, so a title block
+above them needs no word. Exactly one such place stands; two are refused,
+naming them.
+
+It is a statement about every member, not a fallback. A member with one header
+row is refused, and the refusal says so:
+
+```
+  sales-2023.csv           ERROR
+        the target declares header_rows = '2', and no 2 consecutive rows among this file's first 64 read as that header: joined top to bottom, the cells of each column must spell the declared columns the file holds
+          Row 1 alone spells them: this member's header is one row. It is not this dataset's layout; exclude it, or give it a target of its own.
+```
+
+A JSON member has no header rows, and the option says nothing about it.
+
+**A key per header row.** Under `header_rows`, several columns may be
+`from = 'header'`, each with the `row` it reads, counted from 1 at the top.
+The planner writes an `unpivot` that reads each key from its own row of the
+header. It never splits the joined name: an empty cell leaves no trace in a
+joined name, and a space may be part of a cell.
+
+- **Which columns are unpivoted**: those no declared column claims, where
+  every row that can say so agrees. A typed row says so (its cell reads as a
+  year, or it does not), and so does one that lists its `keys`. A `TEXT` row
+  that lists nothing takes whatever its cells hold over those columns, so at
+  least one row has to be typed or listed, or the target is refused.
+- **An empty cell** in such a `TEXT` row is a NULL where the column is
+  nullable — a total merged down two rows has no cell in the lower one — and
+  refuses the member, naming the column, where it is `NOT NULL`.
+- **No key twice**: two columns with the same cells in every declared row are
+  refused. `2021 | Q1` and `2022 | Q1` are two keys; under a target that
+  declares only the quarter's row they are one, and the refusal names the
+  option that tells them apart.
+- A row nobody declares is not a column. `from = 'header'` without `row` is
+  still the whole cell: the joined name, `2021 Q1`.
+
+A column left out is listed in a note, as above. `Total` sits under a year
+too; it is no quarter, so it is not a row of the result.
+
+`header_rows` is enforced against every member's spec (a sidecar that promotes
+another number of rows is refused). Both options are part of the lock's
+fingerprint, and when one is changed or removed tdy's own plans are made
+again. A sidecar a
+person writes with an `unpivot` by header row waits for `--accept` even under
+the declaration: which header cells it takes is not in its column names, and
+only a plan, which reads the file, checks them. `tdy draft` writes neither
+option. A member planned with a key per row is read whole into memory. Not
+read: a pile whose members differ in header height (declare one target per
+height), and a header repeated above each of several tables with no blank row
+between them.
 
 ### Where plans live: `plans = 'lock'`
 
@@ -1700,8 +1807,9 @@ it for those two columns waits for `--accept`. Under the declaration the header
 is also looked for where it is: a row of years below a title block, or cut off
 from its table by a blank row, is found when it spells one of your other
 columns (`Kanton`) and is the only row that does. The planner takes one shape
-step and only this one. A header in two rows (`2024` over `Q1`), a transposed
-report and a long file under a wide target are still a sidecar written by hand.
+step and only this one. A header in two rows (`2024` over `Q1`) is declared
+with `header_rows` and a key per row (above); a transposed report and a long
+file under a wide target are still a sidecar written by hand.
 
 If any member cannot be fitted, **no lock is written at all**. A dataset that
 silently omits the months that did not fit is exactly the failure this is
@@ -2039,6 +2147,18 @@ Details worth knowing:
   for `--accept`, unless the target declares the column with `OPTIONS(from =
   'section_labels', pattern = '…')` — the same pattern — and `tdy fit` then
   writes it.
+- **`unpivot` can read the rows of a header (`levels`).** Under
+  `promote_header` with `rows = 2` the columns are called `2021 Q1`,
+  `2021 Q2`, …, and a plain `unpivot` puts that joined name in its variable
+  column. `levels = [{ row = 1, name = "year" }, { row = 2, name = "quarter" }]`
+  adds one column per entry, holding that header row's own cell over each
+  unpivoted column: the upper rows filled rightward as `promote_header` fills
+  them, an empty cell an empty value. The cells are read from the header rows
+  themselves, never split out of the joined name. Refused: a row past the
+  header's height, a row or a name used twice, a name the output already
+  has, and a value column that was not under the promoted header. A spec with
+  `levels` is not streamed. A target declares it with `header_rows` and
+  `OPTIONS(from = 'header', row = '…')`, and `tdy fit` then writes it.
 - **`WITH (provenance = 'true')`** on a target adds `_member` (the lock-relative
   path) and `_row` (1-based within that member) to what `dataset()` returns.
   Opt-in, because a dataset's schema is what the declaration says it is; and

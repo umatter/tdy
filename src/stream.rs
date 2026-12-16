@@ -116,6 +116,9 @@ pub fn can_stream(spec: &ParseSpec) -> bool {
             Transform::DropRowsMatching { .. }
             | Transform::FillDown { .. }
             | Transform::RemoveEmpty {} => Stage::RowLocal,
+            // A level is read from the rows the header was promoted from,
+            // which the materialising executor keeps and this one does not.
+            Transform::Unpivot { levels, .. } if !levels.is_empty() => return false,
             Transform::Unpivot { .. } => Stage::Done,
             // Streamable in principle (it is row-local), but rare enough that
             // the fallback executor is the simpler home for it.
@@ -2017,6 +2020,7 @@ impl Plan {
                     value_columns,
                     variable_name,
                     value_name,
+                    levels: _,
                 } => {
                     p.unpivot = Some(UnpivotPlan {
                         id_columns: id_columns.clone(),

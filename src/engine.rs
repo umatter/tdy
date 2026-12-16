@@ -329,6 +329,10 @@ pub struct RawTable {
     /// columns by that name and does not say which is meant. Keeping the
     /// original spelling is what lets the collision still be seen.
     pub header_origin: Option<Vec<String>>,
+    /// The rows `promote_header` made the header from, cell by cell: what an
+    /// `unpivot` with `levels` reads. `None` for a header that came from
+    /// anywhere else.
+    pub header_levels: Option<HeaderLevels>,
     /// True when extraction stopped at `max_rows` before the end of the file.
     /// Anything that reasons about the *end* of the data (a trailing total
     /// row) must not trust a truncated table.
@@ -438,6 +442,7 @@ impl RawTable {
         RawTable {
             header: None,
             header_origin: None,
+            header_levels: None,
             rows,
             ragged,
             truncated,
@@ -451,6 +456,7 @@ impl RawTable {
         RawTable {
             header_origin: Some(header.clone()),
             header: Some(header),
+            header_levels: None,
             rows,
             ragged: RaggedPolicy::PadNulls,
             truncated,
@@ -1253,6 +1259,47 @@ pub(crate) fn promote_header_recording(
     header_rows: Vec<Vec<String>>,
     join: &str,
 ) -> (Vec<String>, Vec<String>) {
+    let (header, origin, _) = promote_header_levels(header_rows, join);
+    (header, origin)
+}
+
+/// The cells a header was promoted from, by the column they head.
+///
+/// `promote_header` joins a header's rows into one name per column, and a
+/// joined name does not say where one row's cell ends and the next begins
+/// (an empty cell leaves no trace at all). An `unpivot` that makes a column
+/// of one header row reads it here.
+#[derive(Debug, Clone, Default)]
+pub struct HeaderLevels {
+    /// The addressable name of each column, as `promote_header` left it.
+    names: Vec<String>,
+    /// The header rows, top first: trimmed, the upper ones filled rightward.
+    rows: Vec<Vec<String>>,
+}
+
+impl HeaderLevels {
+    /// How many rows the header was promoted from.
+    pub fn depth(&self) -> usize {
+        self.rows.len()
+    }
+
+    /// The cell of header row `row` (from 1) over the column `name`.
+    pub fn cell(&self, name: &str, row: u32) -> Option<&str> {
+        let at = self.names.iter().position(|n| n == name)?;
+        self.rows.get((row as usize).checked_sub(1)?)?.get(at).map(String::as_str)
+    }
+
+    /// Every header row's cell over the column at position `at`.
+    pub fn column(&self, at: usize) -> Vec<&str> {
+        self.rows.iter().map(|r| r.get(at).map(String::as_str).unwrap_or("")).collect()
+    }
+}
+
+/// [`promote_header_recording`], with the cells the header was made from.
+pub(crate) fn promote_header_levels(
+    header_rows: Vec<Vec<String>>,
+    join: &str,
+) -> (Vec<String>, Vec<String>, HeaderLevels) {
     let width = header_rows.iter().map(|r| r.len()).max().unwrap_or(0);
     let last = header_rows.len().saturating_sub(1);
     let filled: Vec<Vec<String>> = header_rows
@@ -1290,7 +1337,12 @@ pub(crate) fn promote_header_recording(
         .collect();
     let origin = header.clone();
     dedupe_names(&mut header);
-    (header, origin)
+    let rows = filled
+        .into_iter()
+        .map(|r| r.into_iter().map(|c| c.trim().to_string()).collect())
+        .collect();
+    let levels = HeaderLevels { names: header.clone(), rows };
+    (header, origin, levels)
 }
 
 /// A row whose every cell is empty or whitespace.
@@ -1369,8 +1421,9 @@ pub fn apply_transforms(table: &mut RawTable, transforms: &[Transform]) -> Resul
                     );
                 }
                 let header_rows: Vec<Vec<String>> = table.rows.drain(..n).collect();
-                let (header, origin) = promote_header_recording(header_rows, join);
+                let (header, origin, levels) = promote_header_levels(header_rows, join);
                 table.header_origin = Some(origin);
+                table.header_levels = Some(levels);
                 table.header = Some(header);
             }
             Transform::DropRowsMatching { pattern, column } => {
@@ -1634,6 +1687,7 @@ pub fn apply_transforms(table: &mut RawTable, transforms: &[Transform]) -> Resul
                 value_columns,
                 variable_name,
                 value_name,
+                levels,
             } => {
                 table.ensure_header()?;
                 let index = table.header_index()?;
@@ -1643,23 +1697,57 @@ pub fn apply_transforms(table: &mut RawTable, transforms: &[Transform]) -> Resul
                 let id_idx: Vec<usize> = id_columns.iter().map(lookup).collect::<Result<_>>()?;
                 let val_idx: Vec<usize> =
                     value_columns.iter().map(lookup).collect::<Result<_>>()?;
+                // Each value column's header cells, one per level: read from
+                // the rows the header was promoted from, never out of the
+                // joined name.
+                let mut level_cells: Vec<Vec<String>> = Vec::with_capacity(value_columns.len());
+                if !levels.is_empty() {
+                    let Some(read) = table.header_levels.as_ref() else {
+                        bail!(
+                            "unpivot: `levels` reads the rows a header was promoted from, and \
+                             this table's header was not made by promote_header"
+                        );
+                    };
+                    for name in value_columns {
+                        let mut cells = Vec::with_capacity(levels.len());
+                        for l in levels {
+                            let Some(cell) = read.cell(name, l.row) else {
+                                bail!(
+                                    "unpivot: level `{}` reads header row {} over `{name}`, and \
+                                     the header promoted for this table has {} row(s) and no \
+                                     such column",
+                                    l.name,
+                                    l.row,
+                                    read.depth()
+                                );
+                            };
+                            cells.push(cell.to_string());
+                        }
+                        level_cells.push(cells);
+                    }
+                }
                 let out_rows = table.rows.len().saturating_mul(val_idx.len());
                 let mut new_rows = Vec::with_capacity(out_rows);
                 for row in &table.rows {
-                    for (vi, vname) in val_idx.iter().zip(value_columns.iter()) {
+                    for (k, (vi, vname)) in val_idx.iter().zip(value_columns.iter()).enumerate() {
                         let mut nr: Vec<String> = id_idx
                             .iter()
                             .map(|i| row.get(*i).cloned().unwrap_or_default())
                             .collect();
                         nr.push(vname.clone());
                         nr.push(row.get(*vi).cloned().unwrap_or_default());
+                        if let Some(cells) = level_cells.get(k) {
+                            nr.extend(cells.iter().cloned());
+                        }
                         new_rows.push(nr);
                     }
                 }
                 let mut header = id_columns.clone();
                 header.push(variable_name.clone());
                 header.push(value_name.clone());
+                header.extend(levels.iter().map(|l| l.name.clone()));
                 dedupe_names(&mut header);
+                table.header_levels = None;
                 table.header = Some(header);
                 table.rows = new_rows;
                 table.ragged = RaggedPolicy::PadNulls;

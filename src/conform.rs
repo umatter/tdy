@@ -60,6 +60,9 @@ pub enum Mismatch {
     /// The target declares which sheet of a workbook holds the table
     /// (`sheet`) and the spec reads another, or names none.
     Sheet { declared: String, got: Option<String> },
+    /// The target declares how many rows a member's header spans
+    /// (`header_rows`) and the spec promotes another number, or none.
+    HeaderRows { declared: u32, got: Option<u32> },
     /// The target declares what a text member is read as (`encoding`) and the
     /// spec reads its text as something else that no file states for itself,
     /// or leaves the encoding to a guess.
@@ -190,6 +193,15 @@ impl Mismatch {
                     None => "a sheet it does not name".to_string(),
                 }
             ),
+            Mismatch::HeaderRows { declared, got } => format!(
+                "the target declares header_rows = '{declared}', the spec {}. A declared \
+                 reading is enforced, not advised: read the header from {declared} rows \
+                 (promote_header rows = {declared}), or change the declaration",
+                match got {
+                    Some(g) => format!("promotes a header of {g} row(s)"),
+                    None => "promotes no header".to_string(),
+                }
+            ),
             Mismatch::Pointer { column, declared, got } => format!(
                 "`{column}`: the target declares pointer = '{declared}', the spec reads {}. \
                  A declared pointer is enforced, not advised: read the column with pointer = \
@@ -273,6 +285,21 @@ fn readings(spec: &ParseSpec, target: &Target) -> Vec<Mismatch> {
     if let (Some(declared), crate::spec::Extraction::Excel { sheet_name, .. }) = (&target.sheet, &spec.extraction) {
         if sheet_name.as_ref() != Some(declared) {
             out.push(Mismatch::Sheet { declared: declared.clone(), got: sheet_name.clone() });
+        }
+    }
+    // How many rows are header is which rows are records. A JSON member, a
+    // log or a fixed-width report has no header rows to count.
+    if let (
+        Some(declared),
+        crate::spec::Extraction::Delimited { .. } | crate::spec::Extraction::Excel { .. },
+    ) = (target.header_rows, &spec.extraction)
+    {
+        let got = spec.transforms.iter().find_map(|t| match t {
+            crate::spec::Transform::PromoteHeader { rows, .. } => Some(*rows),
+            _ => None,
+        });
+        if got != Some(declared) {
+            out.push(Mismatch::HeaderRows { declared, got });
         }
     }
     if let (
