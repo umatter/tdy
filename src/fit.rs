@@ -736,7 +736,24 @@ impl Proposal {
 /// parses as `DECIMAL(14,2)` exactly as well as a `Betrag` does, and choosing
 /// between them is the judgement this tool does not make.
 pub fn propose(path: &Path, target: &Target, limits: Limits) -> Result<Vec<Proposal>, FitError> {
-    let draft = sniff_draft(path, target, limits)?;
+    let one = match declared_ranges(path, target, limits) {
+        Some(DeclaredRanges::Read(rs)) => rs.into_iter().next(),
+        _ => None,
+    };
+    propose_in(path, one.as_ref(), target, limits)
+}
+
+/// [`propose`] over one declared range of a workbook, or the whole file.
+pub fn propose_in(
+    path: &Path,
+    range: Option<&DeclaredRange>,
+    target: &Target,
+    limits: Limits,
+) -> Result<Vec<Proposal>, FitError> {
+    let draft = match range {
+        Some(r) => range_frame(path, r, target, limits)?,
+        None => sniff_draft(path, target, limits)?,
+    };
     let Probe { header, origin, rows, .. } =
         probe(path, &draft, limits).map_err(FitError::Unreadable)?;
 
@@ -808,6 +825,32 @@ pub fn propose(path: &Path, target: &Target, limits: Limits) -> Result<Vec<Propo
 
 /// Plan a spec for `path` that lands on `target`.
 pub fn fit(path: &Path, target: &Target, limits: Limits) -> Result<Fitted, FitError> {
+    match declared_ranges(path, target, limits) {
+        Some(DeclaredRanges::Read(ranges)) => {
+            let [one] = ranges.as_slice() else {
+                return Err(FitError::Declared(format!(
+                    "the target declares {} ranges, each a table and a member of its own, and \
+                     fitting one file reads one table. Fit the pile instead: `tdy fit TARGET` \
+                     with no file makes {} the members `{}#1` to `{}#{}`",
+                    ranges.len(),
+                    if ranges.len() == 2 { "both" } else { "them" },
+                    short_name(path),
+                    short_name(path),
+                    ranges.len()
+                )));
+            };
+            let around = range_surroundings(path, one, &ranges, limits)?;
+            let mut f = fit_range(path, one, target, limits)?;
+            f.spec.notes.extend(around.notes);
+            f.review = match (f.review.take(), around.review) {
+                (Some(a), Some(b)) => Some(format!("{a}; {b}")),
+                (a, b) => a.or(b),
+            };
+            return Ok(f);
+        }
+        Some(DeclaredRanges::Refused(e)) => return Err(e),
+        None => {}
+    }
     let mut fitted = match declared_sheet(path, target, limits) {
         Some(DeclaredSheet::Read(s)) => {
             let mut f = fit_sheet(path, &s, target, limits)?;
@@ -851,6 +894,235 @@ pub fn declared_sheet(path: &Path, target: &Target, limits: Limits) -> Option<De
             shapes.iter().map(|sh| format!("{:?}", sh.name)).collect::<Vec<_>>().join(", ")
         )))
     })
+}
+
+/// One table a target's `ranges` names in one workbook.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeclaredRange {
+    pub sheet: String,
+    /// In the one spelling [`crate::spec::a1_text`] gives.
+    pub a1: String,
+    /// Its 1-based place in the declared list: the member's `#N`.
+    pub ordinal: u32,
+}
+
+/// What a target's `ranges` option says about one file.
+pub enum DeclaredRanges {
+    Read(Vec<DeclaredRange>),
+    /// The workbook cannot hold them: no such sheet, or several and the
+    /// target does not say which.
+    Refused(FitError),
+}
+
+/// What the note on a member read from a declared range begins with.
+pub const RANGE_READ: &str = "declared range ";
+/// What the note about filled cells touching a declared range begins with.
+pub const RANGE_EDGE: &str = "beside declared range ";
+/// What the note about the rest of the sheet begins with.
+pub const RANGE_OUTSIDE: &str = "outside the declared ranges, ";
+
+/// The declared ranges as they apply to `path`: `None` when the target
+/// declares none or the file is not a workbook, which the option does not
+/// speak about (as `sheet` does not).
+pub fn declared_ranges(path: &Path, target: &Target, limits: Limits) -> Option<DeclaredRanges> {
+    if target.ranges.is_empty() || file_format(path, target) != crate::sample::FormatGuess::Excel {
+        return None;
+    }
+    let sheet = match declared_sheet(path, target, limits) {
+        Some(DeclaredSheet::Read(s)) => s,
+        Some(DeclaredSheet::Absent(e)) => return Some(DeclaredRanges::Refused(e)),
+        None => {
+            let shapes = crate::engine::excel_sheet_shapes(path, limits).ok()?;
+            match shapes.as_slice() {
+                [one] => one.name.clone(),
+                several => {
+                    return Some(DeclaredRanges::Refused(FitError::Declared(format!(
+                        "the target declares ranges, and {} has {} sheets: {}. A range is cells \
+                         of one sheet; say which in the target: WITH (…, sheet = '<name>')",
+                        short_name(path),
+                        several.len(),
+                        several.iter().map(|sh| format!("{:?}", sh.name)).collect::<Vec<_>>().join(", ")
+                    ))))
+                }
+            }
+        }
+    };
+    Some(DeclaredRanges::Read(
+        target
+            .ranges
+            .iter()
+            .enumerate()
+            .map(|(i, a1)| DeclaredRange { sheet: sheet.clone(), a1: a1.clone(), ordinal: i as u32 + 1 })
+            .collect(),
+    ))
+}
+
+/// The frame a declared range is read with: its cells framed as a sheet of
+/// their own, and under a declared header height its first rows, always —
+/// the range says where the table begins, so no header is looked for.
+fn range_frame(path: &Path, r: &DeclaredRange, target: &Target, limits: Limits) -> Result<ParseSpec, FitError> {
+    let open = sniff::OpenSheet::open(path, &r.sheet, limits).map_err(FitError::Unreadable)?;
+    let nothing = |why: String| {
+        FitError::Declared(format!(
+            "the target declares range {}, and {why} on sheet {:?} of {}. Correct the range, or \
+             exclude the file",
+            r.a1,
+            r.sheet,
+            short_name(path)
+        ))
+    };
+    let (Some(((r0, c0), (r1, c1))), Some((u0, v0)), Some((u1, v1))) =
+        (crate::spec::parse_a1_range(&r.a1).ok(), open.range.start(), open.range.end())
+    else {
+        return Err(nothing("there are no cells".into()));
+    };
+    let used = crate::spec::a1_text(((u0, v0), (u1, v1)));
+    if r0 > u1 || c0 > v1 || r1 < u0 || c1 < v0 {
+        return Err(nothing(format!("the sheet's cells are {used}: none are in it")));
+    }
+    if filled_in(&open, (r0..=r1.min(u1), c0..=c1.min(v1))) == 0 {
+        return Err(nothing("every cell in it is empty".into()));
+    }
+    let mut draft = open
+        .frame_block(r.a1.clone(), r.ordinal, limits)
+        .with_context(|| format!("framing range {} of sheet {:?} of {}", r.a1, r.sheet, path.display()))
+        .map_err(FitError::Unreadable)?;
+    if let Some(height) = target.header_rows {
+        let tail = draft
+            .transforms
+            .iter()
+            .find_map(|t| match t {
+                Transform::SkipRows { tail, .. } => Some(*tail),
+                _ => None,
+            })
+            .unwrap_or(0);
+        draft.notes.retain(|n| !sniff::is_skipped_leading_note(n));
+        draft.transforms.retain(|t| !matches!(t, Transform::SkipRows { .. } | Transform::PromoteHeader { .. }));
+        draft.transforms.insert(0, Transform::PromoteHeader { rows: height, join: " ".into() });
+        if tail > 0 {
+            draft.transforms.insert(0, Transform::SkipRows { head: 0, tail });
+        }
+    }
+    Ok(draft)
+}
+
+/// Filled cells in an inclusive rectangle of sheet-absolute cells.
+fn filled_in(
+    open: &sniff::OpenSheet,
+    (rows, cols): (std::ops::RangeInclusive<u32>, std::ops::RangeInclusive<u32>),
+) -> usize {
+    rows.map(|r| cols.clone().filter(|c| is_filled(open, r, *c)).count()).sum()
+}
+
+fn is_filled(open: &sniff::OpenSheet, row: u32, col: u32) -> bool {
+    open.range
+        .get_value((row, col))
+        .is_some_and(|v| !crate::sample::render_cell(v).trim().is_empty())
+}
+
+/// Fit one declared range of a workbook, fully.
+pub fn fit_range(path: &Path, r: &DeclaredRange, target: &Target, limits: Limits) -> Result<Fitted, FitError> {
+    let draft = range_frame(path, r, target, limits)?;
+    if target.header_rows.is_some() {
+        return fit_with_frame(path, target, limits, draft, Rigour::Full);
+    }
+    fit_framed(path, target, limits, draft, Rigour::Full)
+}
+
+/// What lies around one declared range, for the member read from it.
+#[derive(Debug, Clone, Default)]
+pub struct Surroundings {
+    pub notes: Vec<String>,
+    pub review: Option<String>,
+}
+
+/// A range is written for the file as it was. Next year's edition has a row
+/// more, and the range then ends inside the table: the rows past it would be
+/// lost with nothing said. So the row directly above and below the range and
+/// the column directly beside it are looked at, over the range's own width
+/// and height. Two filled cells or more there ask a person, as a discarded
+/// run of rows does; one is a title or a footnote and is noted. Cells of
+/// another declared range are read, and do not count.
+///
+/// The first member also says which other rows of the sheet hold two cells
+/// or more: a fourteenth table added under thirteen declared ones is a
+/// table nobody reads.
+pub fn range_surroundings(
+    path: &Path,
+    r: &DeclaredRange,
+    all: &[DeclaredRange],
+    limits: Limits,
+) -> Result<Surroundings, FitError> {
+    let open = sniff::OpenSheet::open(path, &r.sheet, limits).map_err(FitError::Unreadable)?;
+    let (Some((u0, v0)), Some((u1, v1))) = (open.range.start(), open.range.end()) else {
+        return Ok(Surroundings::default());
+    };
+    let rects: Vec<((u32, u32), (u32, u32))> =
+        all.iter().filter_map(|d| crate::spec::parse_a1_range(&d.a1).ok()).collect();
+    let Ok(((r0, c0), (r1, c1))) = crate::spec::parse_a1_range(&r.a1) else {
+        return Ok(Surroundings::default());
+    };
+    let unread = |row: u32, col: u32| {
+        is_filled(&open, row, col)
+            && !rects.iter().any(|((a, b), (c, d))| (*a..=*c).contains(&row) && (*b..=*d).contains(&col))
+    };
+    let in_row = |row: u32| (c0..=c1.min(v1)).filter(|c| unread(row, *c)).count();
+    let in_col = |col: u32| (r0..=r1.min(u1)).filter(|r| unread(*r, col)).count();
+    let letter = crate::spec::col_letter;
+    let mut sides: Vec<(String, usize)> = Vec::new();
+    if r0 > 0 {
+        sides.push((format!("row {}, directly above,", r0), in_row(r0 - 1)));
+    }
+    sides.push((format!("row {}, directly below,", r1 + 2), in_row(r1 + 1)));
+    if c0 > 0 {
+        sides.push((format!("column {}, directly to the left,", letter(c0 - 1)), in_col(c0 - 1)));
+    }
+    sides.push((format!("column {}, directly to the right,", letter(c1 + 1)), in_col(c1 + 1)));
+    let said = |(at, n): &(String, usize)| {
+        format!("{RANGE_EDGE}{}: {at} holds {n} filled cell(s) that are not read", r.a1)
+    };
+    let mut out = Surroundings::default();
+    out.notes.extend(sides.iter().filter(|(_, n)| *n > 0).map(said));
+    let asks: Vec<String> = sides.iter().filter(|(_, n)| *n >= 2).map(said).collect();
+    if !asks.is_empty() {
+        out.review = Some(format!(
+            "{} — accept only if they are not part of this table (one that has grown needs a \
+             longer range)",
+            asks.join("; ")
+        ));
+    }
+    if r.ordinal == 1 {
+        let mut runs: Vec<(u32, u32)> = Vec::new();
+        for row in u0..=u1 {
+            if (v0..=v1).filter(|c| unread(row, *c)).take(2).count() < 2 {
+                continue;
+            }
+            match runs.last_mut() {
+                Some((_, end)) if *end + 1 == row => *end = row,
+                _ => runs.push((row, row)),
+            }
+        }
+        if !runs.is_empty() {
+            const SHOWN: usize = 8;
+            let listed: Vec<String> = runs
+                .iter()
+                .take(SHOWN)
+                .map(|(a, b)| if a == b { format!("{}", a + 1) } else { format!("{}–{}", a + 1, b + 1) })
+                .collect();
+            out.notes.push(format!(
+                "{RANGE_OUTSIDE}these rows of sheet {:?} hold two or more cells and are not read: \
+                 {}{}",
+                r.sheet,
+                listed.join(", "),
+                if runs.len() > SHOWN { format!(", and {} more run(s)", runs.len() - SHOWN) } else { String::new() }
+            ));
+        }
+    }
+    out.notes.push(format!(
+        "{RANGE_READ}{} of sheet {:?} is read, as the target declares (ranges)",
+        r.a1, r.sheet
+    ));
+    Ok(out)
 }
 
 /// The review reason a document read as one record carries when it holds an
@@ -1541,8 +1813,8 @@ fn promotes_header(frame: &ParseSpec) -> bool {
 /// frame a block is fitted with and the check that a reused sidecar still
 /// reads that block cannot disagree about which cells it is.
 pub(crate) fn block_a1(used_start: (u32, u32), used_width: usize, window: crate::spec::RowWindow) -> String {
-    let first_col = col_letter(used_start.1);
-    let last_col = col_letter(used_start.1 + used_width.saturating_sub(1) as u32);
+    let first_col = crate::spec::col_letter(used_start.1);
+    let last_col = crate::spec::col_letter(used_start.1 + used_width.saturating_sub(1) as u32);
     format!(
         "{first_col}{}:{last_col}{}",
         used_start.0 + window.start as u32 + 1,
@@ -1555,19 +1827,6 @@ pub(crate) fn region_a1(path: &Path, sheet: &str, window: crate::spec::RowWindow
     let mut wb = engine::open_workbook(path, &limits)?;
     let r = engine::checked_worksheet_range(&mut wb, sheet, &limits)?;
     Ok(block_a1(r.start().unwrap_or((0, 0)), r.width(), window))
-}
-
-/// A 0-based column index as A1 letters ("A", "Z", "AA", ...).
-fn col_letter(mut idx: u32) -> String {
-    let mut s = Vec::new();
-    loop {
-        s.push((b'A' + (idx % 26) as u8) as char);
-        if idx < 26 {
-            break;
-        }
-        idx = idx / 26 - 1;
-    }
-    s.iter().rev().collect()
 }
 
 /// The sentence a single-file refusal needs when the file it was asked
@@ -1609,6 +1868,10 @@ fn short_name(path: &Path) -> String {
 /// several sheets whose member is not tied to one of them, so nothing here
 /// can say which is meant and no region discovery should run at all.
 pub(crate) fn region_read_hint(path: &Path, sheet: Option<&str>, target: &Target, limits: Limits) -> Option<Option<String>> {
+    // Declared ranges are the members (`report::expand_units`).
+    if declared_ranges(path, target, limits).is_some() {
+        return None;
+    }
     // A target that declares section labels says its members are one table
     // written in sections. Blank rows part the sections, and a section has
     // no header of its own: split, only the first would pass the gates and
@@ -1705,7 +1968,12 @@ pub async fn plan(
     let heuristic = InferenceMethod::Heuristic;
     match fit(path, target, cfg.limits) {
         Ok(fitted) => Ok(Planned { fitted, method: heuristic, model: None }),
-        Err(e) if cfg.backend != crate::config::Backend::None && frame_could_help(&e) => {
+        // A declared range is the frame: a model's would not conform.
+        Err(e)
+            if cfg.backend != crate::config::Backend::None
+                && frame_could_help(&e)
+                && declared_ranges(path, target, cfg.limits).is_none() =>
+        {
             match fit_with_model(path, target, cfg, progress).await {
                 Ok(planned) => Ok(planned),
                 // The deterministic failure is the representative one: it
@@ -2157,11 +2425,18 @@ fn no_declared_header(path: &Path, draft: &ParseSpec, target: &Target, limits: L
             at + 1
         ),
         (None, Some((at, names, missing))) => format!(
-            "\n    The nearest are rows {}–{}, read as [{}], which do not spell: {}",
+            "\n    The nearest are rows {}–{}, read as [{}], which {}",
             at + 1,
             at + n as usize,
             quoted(&names, 12),
-            missing.iter().map(|m| format!("`{m}`")).collect::<Vec<_>>().join(", ")
+            if missing.is_empty() {
+                "spell them, but hold fewer than two key columns or have no record under them".to_string()
+            } else {
+                format!(
+                    "do not spell: {}",
+                    missing.iter().map(|m| format!("`{m}`")).collect::<Vec<_>>().join(", ")
+                )
+            }
         ),
         (None, None) => String::new(),
     };
@@ -2224,6 +2499,10 @@ fn header_search(
         .collect();
 
     let mut passed: Vec<Headed> = Vec::new();
+    // Candidates with no record under them: every check on a value passes
+    // where there is no value, so the last rows of a table "fit" as the
+    // header of nothing.
+    let mut empty: Vec<Headed> = Vec::new();
     let mut best: Option<FitError> = None;
     for (at, above) in header_rows(path, draft, target, limits) {
         if own == Some(at) {
@@ -2246,7 +2525,10 @@ fn header_search(
             // A row promoted to a header satisfies the wide pair by itself
             // (its cells become the keys); what says the row *is* a header is
             // a declared column bound there by name.
-            Ok(fitted) if binds_by_name(&fitted.spec, target) => passed.push((at, headed, fitted, above)),
+            Ok(fitted) if binds_by_name(&fitted.spec, target) => {
+                let none = engine::preview(&fitted.spec, path, limits, 200).is_ok_and(|b| b.num_rows() == 0);
+                if none { &mut empty } else { &mut passed }.push((at, headed, fitted, above))
+            }
             Ok(_) => {}
             Err(e) => {
                 let better = |b: &FitError| unbound_by_name(&e, target) < unbound_by_name(b, target);
@@ -2255,6 +2537,11 @@ fn header_search(
                 }
             }
         }
+    }
+    // A file that is only a header is one such candidate, alone, with no
+    // row above it that looks like data.
+    if passed.is_empty() && best.is_none() && empty.len() == 1 && empty[0].3 == 0 {
+        passed = empty;
     }
     (passed, best)
 }
@@ -4761,7 +5048,7 @@ mod tests {
             (701, "ZZ"),
             (702, "AAA"),
         ] {
-            assert_eq!(col_letter(idx), want, "column index {idx}");
+            assert_eq!(crate::spec::col_letter(idx), want, "column index {idx}");
         }
     }
 

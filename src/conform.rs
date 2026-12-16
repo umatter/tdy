@@ -60,6 +60,10 @@ pub enum Mismatch {
     /// The target declares which sheet of a workbook holds the table
     /// (`sheet`) and the spec reads another, or names none.
     Sheet { declared: String, got: Option<String> },
+    /// The target declares which cells of a workbook hold its tables
+    /// (`ranges`) and the spec reads others, or another table's: `declared`
+    /// is what this member's spec has to read.
+    Range { declared: String, got: Option<String> },
     /// The target declares how many rows a member's header spans
     /// (`header_rows`) and the spec promotes another number, or none.
     HeaderRows { declared: u32, got: Option<u32> },
@@ -193,6 +197,15 @@ impl Mismatch {
                     None => "a sheet it does not name".to_string(),
                 }
             ),
+            Mismatch::Range { declared, got } => format!(
+                "the target declares ranges, of which this member is {declared}; the spec reads \
+                 {}. A declared reading is enforced, not advised: read the declared cells \
+                 (range, and region_ordinal for its place in the list), or change the declaration",
+                match got {
+                    Some(g) => g.clone(),
+                    None => "the whole sheet".to_string(),
+                }
+            ),
             Mismatch::HeaderRows { declared, got } => format!(
                 "the target declares header_rows = '{declared}', the spec {}. A declared \
                  reading is enforced, not advised: read the header from {declared} rows \
@@ -285,6 +298,33 @@ fn readings(spec: &ParseSpec, target: &Target) -> Vec<Mismatch> {
     if let (Some(declared), crate::spec::Extraction::Excel { sheet_name, .. }) = (&target.sheet, &spec.extraction) {
         if sheet_name.as_ref() != Some(declared) {
             out.push(Mismatch::Sheet { declared: declared.clone(), got: sheet_name.clone() });
+        }
+    }
+    // Which cells, and which of the declared tables they are: the ordinal is
+    // the member's place in the list, so a spec holding another member's
+    // range under its own ordinal is one table read twice.
+    if let (false, crate::spec::Extraction::Excel { range, region_ordinal, .. }) =
+        (target.ranges.is_empty(), &spec.extraction)
+    {
+        let at = match region_ordinal {
+            Some(o) => Some(*o as usize),
+            None => (target.ranges.len() == 1).then_some(1),
+        };
+        let want = at.and_then(|o| target.ranges.get(o.checked_sub(1)?));
+        let read = range.as_deref().map(|r| {
+            crate::spec::parse_a1_range(r).map(crate::spec::a1_text).unwrap_or_else(|_| r.to_string())
+        });
+        if want.is_none() || want != read.as_ref() {
+            out.push(Mismatch::Range {
+                declared: match (want, at) {
+                    (Some(w), Some(o)) => format!("number {o}, {w}"),
+                    _ => format!("one of {}", target.ranges.join(", ")),
+                },
+                got: read.map(|r| match region_ordinal {
+                    Some(o) => format!("{r} as number {o}"),
+                    None => r,
+                }),
+            });
         }
     }
     // How many rows are header is which rows are records. A JSON member, a

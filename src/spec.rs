@@ -937,6 +937,25 @@ pub fn parse_a1_range(s: &str) -> Result<((u32, u32), (u32, u32))> {
     Ok((start, end))
 }
 
+/// A 0-based column index as A1 letters ("A", "Z", "AA", ...).
+pub fn col_letter(mut idx: u32) -> String {
+    let mut s = Vec::new();
+    loop {
+        s.push((b'A' + (idx % 26) as u8) as char);
+        if idx < 26 {
+            break;
+        }
+        idx = idx / 26 - 1;
+    }
+    s.iter().rev().collect()
+}
+
+/// The one spelling of an A1 range (`C46:R61`): what [`parse_a1_range`]
+/// read, written back.
+pub fn a1_text(((r0, c0), (r1, c1)): ((u32, u32), (u32, u32))) -> String {
+    format!("{}{}:{}{}", col_letter(c0), r0 + 1, col_letter(c1), r1 + 1)
+}
+
 pub fn parse_a1_cell(s: &str) -> Result<(u32, u32)> {
     let s = s.trim().to_ascii_uppercase();
     let letters: String = s.chars().take_while(|c| c.is_ascii_alphabetic()).collect();

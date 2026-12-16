@@ -13,7 +13,7 @@ what you need to change the code.
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests     # 1246 tests (skips doc-tests; see note below)
+cargo test --workspace --lib --tests     # 1260 tests (skips doc-tests; see note below)
 cargo test --test regression            # one suite
 cargo test german_decimal_comma         # one test by name
 cargo test --test adversarial           # ~120s: sweeps every fixture for panics/hangs
@@ -465,7 +465,7 @@ except an item with a leading `"`. Whoever writes a list uses `target::list_item
 header into two wrong spellings before, and an apostrophe broke its SQL — `--propose`'s
 pasteable line, and the workbench's `add_match`, which still refuses a quote or a newline
 because it finds the option's string by its quotes. `target_hash` hashes items one by one, so
-nothing there changed. `tests/list_options.rs`. Next from the study's list: a cell range in a target (the multi-row header is in, below).
+nothing there changed. `tests/list_options.rs`. Next from the study's list: a cell range in a target (in, below, with the multi-row header).
 
 **A target column can be the file's section labels (2026-12-14).** `OPTIONS(from =
 'section_labels'[, pattern = '…'])` — `TargetColumn::sections` (`target::FromLabels`), one column
@@ -585,10 +585,47 @@ merged cells and two years side by side), two are refused, and `tests/header_row
 32 rows and 528 — a planner that also unpivoted `Total` would report 1056. Checked on the
 study's six BLS workbooks with **no sidecar**: `header_rows = '3'`, `year`/`major`/`minor` by
 row, `from = 'section_labels'` with a pattern — every year-by-section count and sum equal to an
-openpyxl pass (36 groups; 228 rows each). Not built: a cell range in a target (the energy case:
-thirteen tables on one sheet, which also needs several ranges to become several members), a
-pile mixing header heights, and a header repeated above each stacked table with no blank row
-(census `h03a`, `h08`).
+openpyxl pass (36 groups; 228 rows each). Not built: a pile mixing header heights, and a
+header repeated above each stacked table with no blank row (census `h03a`, `h08`).
+
+**A target can declare where the tables are on a sheet (2026-12-16).**
+`WITH (ranges = 'C46:R61, C80:R95')` — `Target::ranges`, stored in one spelling
+(`spec::a1_text`), hashed only when set, refused at parse when two share a cell, one is a single
+row, or `header_rows` makes all of one header. It speaks about workbooks only, as `sheet` does.
+`fit::declared_ranges` is the one answer for a file: `None`, `Read(Vec<DeclaredRange>)`, or
+`Refused` (the declared sheet is absent, or there are several sheets and no `sheet`).
+`report::expand_units` asks it **first** and makes each range a `Unit` with `declared` set and
+`window` unset — so no discovery, no split, no dropped-run reviews — named by the existing region
+ordinal, its place in the list (`book.xlsx#3`); one range leaves a plain member. `fit_range`
+frames the cells as a sheet of their own (`OpenSheet::frame_block`); under `header_rows` the
+header is the range's first rows, always, never searched for. `fit()` on one file refuses several
+ranges, naming the pile. A model is never asked for a frame. No schema change. Load-bearing:
+
+- **A range does not grow with its table.** `fit::range_surroundings` looks at the row directly
+  above and below and the column on either side, over the range's own span, not counting cells of
+  another declared range: two filled cells or more are a review (the `table_shaped` rule), one is
+  a note. It runs in `expand_units`, not in the plan, so a reused plan is asked the same and the
+  acceptance carries. The sheet's first member notes every other row holding two cells or more
+  (`RANGE_OUTSIDE`) — a fourteenth table under thirteen ranges is otherwise read by nobody.
+- **The spec always carries the ordinal** (`region_ordinal`, 1 for a lone range), so blank rows
+  are treated alike, and `conform` (`Mismatch::Range`) holds range *and* ordinal to the list: a
+  spec with another member's range is one table counted twice. A hand-written sidecar for a lone
+  range may leave the ordinal out. Conformance is also what re-plans tdy's sidecars on a change;
+  retraction is `fit_pile` re-planning a tool-written plan whose note begins `fit::RANGE_READ`.
+- `MemberReport.range` is what the workbench titles the member with and what `p` dispatches
+  (`.profile … --range F3:H5`): a range need not span the sheet, and `--rows` does.
+
+Found on the way, and older than this slice: `header_search` took a candidate with **no record
+under it** as passing, since every check on a value passes where there is none. Such a candidate
+is now set aside and stands only when no other exists and nothing above it looks like data (a
+file that is only a header).
+
+The pile is `testdata/ranges/` (`24_ranges.py`): five members, 20 rows, 282 (a reader that took
+the percentages too would report 482), one that has outgrown its range, two refused;
+`tests/ranges.rs`. Checked on the study's energy workbook with no sidecar: thirteen ranges,
+`header_rows = '2'`, `country`/`year` by row — 1,554 cells equal to an openpyxl pass, and both
+published tables equal through the study's own SQL and compare scripts. Not built: ranges that
+differ between workbooks of one pile, an open-ended range, and locating a table by its title.
 
 `Gap` is at clippy's `result_large_err` limit (128 bytes): the hint is a `Box`, and `long_form`
 became `Box<str>` to pay for it. A new field there needs the same treatment. `tdy draft` notes a

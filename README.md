@@ -799,6 +799,7 @@ tdy keeps its work does not.
 | `decimal_separator` | `'.'`, `','` | none | which character is the decimal point in these files | yes |
 | `timezone` | a fixed offset (`'+02:00'`, `'UTC'`) | none | the offset every `TIMESTAMP WITH TIME ZONE` column carries | yes |
 | `sheet` | a sheet name, as the workbook spells it | none | in a workbook, the one sheet that holds the table; a workbook without it is refused | yes |
+| `ranges` | comma-separated cell ranges (`'C46:R61, C80:R95'`) | none | in a workbook, the cells of each table on the sheet; each range is a member — see below | yes |
 | `encoding` | an encoding label (`'windows-1252'`, `'shift_jis'`, `'utf-8'`) | none | what a text member that does not state its own encoding is read as — see below | yes |
 | `format` | `'delimited'`, `'json'` | none | what a member that is not a workbook is read as, whatever its file name ends in — see below | yes |
 | `header_rows` | `'2'` to `'8'` | none | how many rows the header of every delimited or workbook member spans — see below | yes |
@@ -1275,6 +1276,88 @@ option. A member planned with a key per row is read whole into memory. Not
 read: a pile whose members differ in header height (declare one target per
 height), and a header repeated above each of several tables with no blank row
 between them.
+
+### Several tables on one sheet: `ranges`
+
+Tables stacked in a file are told apart at the blank rows between them. Two
+tables side by side share their rows, and a table of percentages under the
+same header looks like more of the same. Where the tables are is something you
+see when you open the sheet, so the target says it. The example workbook has
+sales by office at `B3:D5` and again at `F3:H5`, above percentages at `B8:D10`
+(run this from the cloned repo):
+
+```sh
+mkdir -p ~/offices && cp testdata/ranges/offices-2022.xlsx ~/offices && cd ~/offices
+cat > offices.tdy.sql <<'SQL'
+CREATE TABLE offices (
+  region TEXT   NOT NULL OPTIONS(matches = 'Region'),
+  year   BIGINT NOT NULL OPTIONS(from = 'header'),
+  amount BIGINT NOT NULL OPTIONS(from = 'cells')
+) WITH (files = 'offices-*.xlsx', ranges = 'B3:D5, F3:H5');
+SQL
+tdy fit offices.tdy.sql
+tdy query "SELECT * FROM dataset('offices.tdy.sql') WHERE year = 2022"
+```
+
+```
+offices: 2 member(s) match, 3 declared column(s)
+
+  offices-2022.xlsx#1      fits      region<-"Region"  year<-the header of 2 columns  amount<-the cells of 2 columns
+      note: outside the declared ranges, these rows of sheet "Data" hold two or more cells and are not read: 8–10
+      note: declared range B3:D5 of sheet "Data" is read, as the target declares (ranges)
+      note: unit not checked: `amount` has 4 values here; comparing its unit with the pile's takes 5
+      note: unit not checked: `year` has 4 values here; comparing its unit with the pile's takes 5
+  offices-2022.xlsx#2      fits      region<-"Region"  year<-the header of 2 columns  amount<-the cells of 2 columns
+      note: declared range F3:H5 of sheet "Data" is read, as the target declares (ranges)
+      note: unit not checked: `amount` has 4 values here; comparing its unit with the pile's takes 5
+      note: unit not checked: `year` has 4 values here; comparing its unit with the pile's takes 5
+
+2 of 2 member(s) fit `offices`.
+wrote offices.tdy.lock
+
+Query it:  tdy query "SELECT * FROM dataset('offices.tdy.sql')"
++--------+------+--------+
+| region | year | amount |
++--------+------+--------+
+| Bern   | 2022 | 2      |
+| Vaud   | 2022 | 4      |
+| Genf   | 2022 | 6      |
+| Jura   | 2022 | 8      |
++--------+------+--------+
+```
+
+Each range is a table of its own: its header and the rows under it, a member
+named by its place in the list (`offices-2022.xlsx#2`), with its own plan. One
+range leaves the file a plain member. Nothing outside the ranges is read, no
+split at blank rows runs, and no review is asked for the choice of cells. The
+same ranges are read in every workbook the target matches; a workbook with
+several sheets needs `sheet` beside them. A member that is not a workbook is
+read as if the option were not there.
+
+Under `header_rows` the header is the first rows of the range. A column with
+no cell over it is `col_1`, `col_2`, … counted from the range's first column,
+and `matches = 'col_1'` binds it.
+
+**A table grows and a range does not.** Next year's file has one row more, and
+the range now ends inside the table. So the row directly above and below a
+range and the column on either side are looked at. Two filled cells or more
+there and the member waits for `--accept`:
+
+```
+  grown-2025.xlsx#1        REVIEW    region<-"Region"  year<-the header of 2 columns  amount<-the cells of 2 columns
+      REVIEW: beside declared range B3:D5: row 6, directly below, holds 3 filled cell(s) that are not read — accept only if they are not part of this table (one that has grown needs a longer range)
+```
+
+One filled cell, a title or a footnote, is a note. The first member of each
+sheet also lists the other rows that hold two or more cells, so a further
+table added to the sheet is named, though not read.
+
+Refused when the target is read: two ranges that share a cell, a range of one
+row, and one whose rows are all header. Refused when a workbook is fitted: a
+range with nothing in it. The option is enforced against every member's spec
+(a sidecar that reads other cells, or another member's, is refused), is part
+of the lock's fingerprint, and when it is changed or removed tdy's own plans
+are made again. `tdy draft` never writes it.
 
 ### Where plans live: `plans = 'lock'`
 
@@ -1875,7 +1958,8 @@ shapes:
 `--column` gives one column's five most frequent values and every shape with
 an example (`--column '#4'` names one by position when two share a name);
 `--sheet` and `--rows 6-9` profile one sheet or one stacked table (a sheet's rows
-are its own row numbers, as Excel shows them), and `--pointer /q2` one record array
+are its own row numbers, as Excel shows them), `--range F3:H5` the cells of one
+table on a sheet, and `--pointer /q2` one record array
 of a JSON document that holds several. Past 10,000
 distinct values a column reports a floor and no top five, because an
 approximate count is not one anyone could check. Text is read in one streamed

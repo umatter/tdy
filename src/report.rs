@@ -31,6 +31,10 @@ use crate::target::{PlanStore, Target};
 /// they are counted in when the member's name does not carry it. `None`
 /// for a member the split did not make.
 fn unit_rows(u: &Unit) -> (Option<(u64, u64)>, Option<String>) {
+    if let Some(r) = &u.declared {
+        let rows = crate::spec::parse_a1_range(&r.a1).ok().map(|((a, _), (b, _))| (u64::from(a) + 1, u64::from(b) + 1));
+        return (rows, Some(r.sheet.clone()));
+    }
     let Some(w) = u.window else { return (None, None) };
     match (&u.region_sheet, u.used_start_row) {
         (None, _) => (Some((w.start + 1, w.end)), None),
@@ -147,6 +151,10 @@ pub struct MemberReport {
     /// sheet its name does not carry (the one sheet of a workbook, split).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rows_sheet: Option<String>,
+    /// The cells this member is, when the target declares them (`ranges`):
+    /// `rows` then counts their rows, and they need not span the sheet.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub range: Option<String>,
     pub status: MemberStatus,
     /// Where the plan came from: heuristic | llm | manual | existing.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -369,8 +377,13 @@ fn problems_of_error(e: &FitError) -> Vec<Problem> {
     }
 }
 
-fn proposals_for(path: &Path, target: &Target, limits: crate::config::Limits) -> Vec<ProposalReport> {
-    let Ok(proposals) = crate::fit::propose(path, target, limits) else {
+fn proposals_for(
+    path: &Path,
+    range: Option<&crate::fit::DeclaredRange>,
+    target: &Target,
+    limits: crate::config::Limits,
+) -> Vec<ProposalReport> {
+    let Ok(proposals) = crate::fit::propose_in(path, range, target, limits) else {
         return Vec::new();
     };
     proposals
@@ -421,6 +434,9 @@ pub struct Unit {
     /// The 0-based sheet row `region_sheet`'s used range starts at, from
     /// the split itself: what turns a window into the sheet's own A1 rows.
     pub used_start_row: Option<u64>,
+    /// The declared range this member is (`ranges` in the target): no split
+    /// ran, and `window` is unset.
+    pub declared: Option<crate::fit::DeclaredRange>,
 }
 
 impl Unit {
@@ -481,8 +497,25 @@ pub fn expand_units(
 ) -> Result<Vec<Unit>> {
     // (member, notes, the sheet a plain member's split should read)
     let mut sheet_units: Vec<(MemberRef, Vec<String>, SheetHint)> = Vec::new();
+    let mut ranged: Vec<(usize, Vec<Unit>)> = Vec::new();
     for rel in rels {
         let p = dir.join(rel);
+        // Declared ranges are the members of a workbook: one each, in the
+        // order listed, or the plain file when there is one. No discovery
+        // and no split; a workbook that cannot hold them is refused by
+        // `fit`, by name.
+        match crate::fit::declared_ranges(&p, target, limits) {
+            Some(crate::fit::DeclaredRanges::Read(rs)) => {
+                let units = rs.iter().map(|r| range_unit(rel, &p, r, &rs, limits)).collect();
+                ranged.push((sheet_units.len(), units));
+                continue;
+            }
+            Some(crate::fit::DeclaredRanges::Refused(_)) => {
+                sheet_units.push((MemberRef::file(rel.clone()), Vec::new(), SheetHint::NoSplit));
+                continue;
+            }
+            None => {}
+        }
         // A declared sheet is the only one read: no discovery, no expansion.
         // A workbook that lacks it is split nowhere — its own sheet, split,
         // could fit as a block and stand in for the one declared — and
@@ -553,7 +586,17 @@ pub fn expand_units(
     // member itself stays plain (`book.xlsx#2`, never `book.xlsx#Data#2` —
     // only a sheet that was itself expanded into a member gets `#Sheet#N`).
     let mut units: Vec<Unit> = Vec::new();
-    for (member, notes, fitting_sheet) in sheet_units {
+    // Members stay in the order the files were matched in, whichever way
+    // each file became members.
+    let mut ranged = ranged.into_iter().peekable();
+    let mut take_ranged = |before: usize, units: &mut Vec<Unit>| {
+        while let Some((_, us)) = ranged.next_if(|(at, _)| *at <= before) {
+            units.extend(us);
+        }
+    };
+    let last = sheet_units.len();
+    for (at, (member, notes, fitting_sheet)) in sheet_units.into_iter().enumerate() {
+        take_ranged(at, &mut units);
         let p = dir.join(&member.path);
         let hint = match fitting_sheet {
             // Declared section labels: one table, never split (see
@@ -630,6 +673,7 @@ pub fn expand_units(
                 shaped: Vec::new(),
                 region_sheet: region_sheet.clone(),
                 used_start_row,
+                declared: None,
             }),
             1 => {
                 let w = regions.windows[0];
@@ -649,6 +693,7 @@ pub fn expand_units(
                     shaped: shaped.clone(),
                     region_sheet: region_sheet.clone(),
                     used_start_row,
+                    declared: None,
                 });
             }
             _ => {
@@ -678,11 +723,14 @@ pub fn expand_units(
                         shaped: shaped.clone(),
                         region_sheet: region_sheet.clone(),
                         used_start_row,
+                        declared: None,
                     });
                 }
             }
         }
     }
+
+    take_ranged(last, &mut units);
 
     // `exclude` also takes exact member references, applied after expansion.
     // An entry that removes nothing is a typo — the member it named is still
@@ -746,6 +794,40 @@ pub fn expand_units(
         );
     }
     Ok(units)
+}
+
+/// The member one declared range is. What lies around the range is asked
+/// here, so a reused plan is asked it as a new one is.
+fn range_unit(
+    rel: &str,
+    p: &Path,
+    r: &crate::fit::DeclaredRange,
+    all: &[crate::fit::DeclaredRange],
+    limits: crate::config::Limits,
+) -> Unit {
+    let mut member = MemberRef::file(rel.to_string());
+    if all.len() > 1 {
+        member.region = Some(r.ordinal);
+    }
+    // A sheet that cannot be read is refused where the member is planned.
+    let around = crate::fit::range_surroundings(p, r, all, limits).unwrap_or_default();
+    Unit {
+        member,
+        notes: around.notes,
+        window: None,
+        review: around.review,
+        dropped: Vec::new(),
+        shaped: Vec::new(),
+        region_sheet: Some(r.sheet.clone()),
+        used_start_row: None,
+        declared: Some(r.clone()),
+    }
+}
+
+/// Does this note say what a declared range reads, or what lies around it?
+fn is_range_note(n: &str) -> bool {
+    use crate::fit::{RANGE_EDGE, RANGE_OUTSIDE, RANGE_READ};
+    n.starts_with(RANGE_READ) || n.starts_with(RANGE_EDGE) || n.starts_with(RANGE_OUTSIDE)
 }
 
 /// The question a whole-file member is asked when the split found headed
@@ -844,6 +926,7 @@ fn shown_notes(m: &MemberReport) -> impl Iterator<Item = &String> {
                 || is_refusal_note(n)
                 || n.starts_with(LIKE_DATA_PREFIX)
                 || n.starts_with(ONLY_SHEET)
+                || is_range_note(n)
                 || n.starts_with(SEVERAL_SHEETS)
                 || n.starts_with(crate::fit::NOT_UNPIVOTED)
                 || n.starts_with(crate::fit::NOTES_UNDER)
@@ -1085,6 +1168,7 @@ pub async fn fit_pile(
         let name = unit.name();
         let p = dir.join(rel);
         let (rows, rows_sheet) = unit_rows(u);
+        let range = u.declared.as_ref().map(|r| r.a1.clone());
         let previous_entry = plans.entry(unit);
         crate::progress::emit(
             opts.progress.as_ref(),
@@ -1276,6 +1360,17 @@ pub async fn fit_pile(
         }) {
             fresh = None;
         }
+        // And a declared range: a plan of tdy's own that read one, under a
+        // target that declares none, is planned again. (A changed one is
+        // caught by conformance.)
+        if target.ranges.is_empty()
+            && fresh.as_ref().is_some_and(|plan| {
+                plan.method != InferenceMethod::Manual
+                    && plan.notes().iter().any(|n| n.starts_with(crate::fit::RANGE_READ))
+            })
+        {
+            fresh = None;
+        }
         // And section labels, in both directions: a step the target no
         // longer declares, and a plan with no step under a target that does.
         if fresh.as_ref().is_some_and(|plan| {
@@ -1321,6 +1416,7 @@ pub async fn fit_pile(
                 notes.retain(|n| !is_dropped_note(n));
                 notes.retain(|n| !n.starts_with(LIKE_DATA_PREFIX));
                 notes.retain(|n| !is_read_anyway_note(n));
+                notes.retain(|n| !is_range_note(n));
                 // The split's notes and its review reason are true of a spec
                 // that reads one block. A plain member may legitimately reuse
                 // a hand-written whole-file spec instead — and then those
@@ -1358,6 +1454,7 @@ pub async fn fit_pile(
                         window: spec_window(&spec),
                         rows,
                         rows_sheet: rows_sheet.clone(),
+                        range: range.clone(),
                         status: MemberStatus::Contradicts,
                         via: Some(via.into()),
                         sources: Vec::new(),
@@ -1395,6 +1492,7 @@ pub async fn fit_pile(
                         window: spec_window(&spec),
                         rows,
                         rows_sheet: rows_sheet.clone(),
+                        range: range.clone(),
                         status: MemberStatus::Contradicts,
                         via: Some(via.into()),
                         sources: Vec::new(),
@@ -1439,6 +1537,7 @@ pub async fn fit_pile(
                         window: spec_window(&spec),
                         rows,
                         rows_sheet: rows_sheet.clone(),
+                        range: range.clone(),
                         status: MemberStatus::Error,
                         via: Some(via.into()),
                         sources: Vec::new(),
@@ -1521,6 +1620,7 @@ pub async fn fit_pile(
                     window: spec_window(&spec),
                     rows,
                     rows_sheet: rows_sheet.clone(),
+                    range: range.clone(),
                     status,
                     via: Some(via.into()),
                     sources: bindings(&spec),
@@ -1620,6 +1720,7 @@ pub async fn fit_pile(
                     window: spec_window(&spec),
                     rows,
                     rows_sheet: rows_sheet.clone(),
+                    range: range.clone(),
                     status,
                     via: Some(
                         match method {
@@ -1685,7 +1786,7 @@ pub async fn fit_pile(
                     _ => MemberStatus::Error,
                 };
                 let proposals = if opts.propose && status == MemberStatus::Gaps {
-                    proposals_for(&p, &target, limits)
+                    proposals_for(&p, u.declared.as_ref(), &target, limits)
                 } else {
                     Vec::new()
                 };
@@ -1696,6 +1797,7 @@ pub async fn fit_pile(
                     window: None,
                     rows,
                     rows_sheet: rows_sheet.clone(),
+                    range: range.clone(),
                     status,
                     via: None,
                     sources: Vec::new(),
@@ -2082,6 +2184,9 @@ async fn plan_member(
     progress: Option<&crate::progress::Sink>,
 ) -> Result<crate::fit::Planned, FitError> {
     let heuristic = |fitted| crate::fit::Planned { fitted, method: InferenceMethod::Heuristic, model: None };
+    if let Some(r) = &u.declared {
+        return crate::fit::fit_range(p, r, target, cfg.limits).map(heuristic);
+    }
     match (&u.window, u.member.sheet.as_deref()) {
         (Some(w), _) => crate::fit::fit_region(p, u.region_sheet.as_deref(), *w, target, cfg.limits).map(heuristic),
         (None, Some(s)) => crate::fit::fit_sheet(p, s, target, cfg.limits).map(heuristic),

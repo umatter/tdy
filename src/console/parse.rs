@@ -31,6 +31,7 @@ pub enum Command {
         /// A block, 1-based and inclusive, as a region member's title
         /// counts it.
         rows: Option<(u64, u64)>,
+        range: Option<String>,
         column: Option<String>,
         head: Option<u64>,
         /// The record array of a JSON document (`/q2`).
@@ -278,7 +279,7 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
             Command::Show { file: a.positional[0].clone(), sheet: a.value("--sheet") }
         }
         "profile" => {
-            let a = Args::collect("profile", args, &[], &["--sheet", "--rows", "--column", "--head", "--pointer"])?;
+            let a = Args::collect("profile", args, &[], &["--sheet", "--rows", "--range", "--column", "--head", "--pointer"])?;
             a.exactly(&["FILE"])?;
             let bad = |flag: &str, value: String, want: &'static str| ParseError::BadValue {
                 command: "profile",
@@ -301,6 +302,7 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
                 file: a.positional[0].clone(),
                 sheet: a.value("--sheet"),
                 rows,
+                range: a.value("--range"),
                 column: a.value("--column"),
                 head,
                 pointer: a.value("--pointer"),
@@ -462,6 +464,7 @@ mod tests {
                 file: "book.xlsx".into(),
                 sheet: Some("Q1".into()),
                 rows: Some((6, 9)),
+                range: None,
                 column: Some("Betrag CHF".into()),
                 head: Some(10),
                 pointer: None,
@@ -469,7 +472,7 @@ mod tests {
         );
         assert_eq!(
             p(".profile a.csv"),
-            Command::Profile { file: "a.csv".into(), sheet: None, rows: None, column: None, head: None, pointer: None }
+            Command::Profile { file: "a.csv".into(), sheet: None, rows: None, range: None, column: None, head: None, pointer: None }
         );
         assert_eq!(
             p(".profile doc.json --pointer /q2"),
@@ -477,6 +480,7 @@ mod tests {
                 file: "doc.json".into(),
                 sheet: None,
                 rows: None,
+                range: None,
                 column: None,
                 head: None,
                 pointer: Some("/q2".into()),

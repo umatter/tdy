@@ -634,6 +634,14 @@ pub struct Target {
     /// that is not a workbook is unaffected. Enforced by `conform`, and part
     /// of `target_hash` when set.
     pub sheet: Option<String>,
+    /// `ranges = 'C46:R61, C80:R95'`: in a workbook, the cells that hold the
+    /// table — several tables on one sheet, each its own range and its own
+    /// member, in the order listed. Stored in one spelling (`C46:R61`). It
+    /// takes the place of the split at blank rows: nothing is searched for,
+    /// and nothing outside the ranges is read. A member that is not a
+    /// workbook is unaffected, as for `sheet`. Enforced by `conform`, and
+    /// part of `target_hash` when set.
+    pub ranges: Vec<String>,
     /// `encoding = 'windows-1252'`: what a text member that does not state
     /// its own encoding is read as, in place of a statistical guess. Stored
     /// as encoding_rs names it, lowercased. A member that is valid UTF-8
@@ -685,6 +693,42 @@ impl<'a> WideDecl<'a> {
     pub fn by_row(&self) -> bool {
         self.keys.iter().any(|k| k.header_row.is_some())
     }
+}
+
+/// `ranges = '…'`: A1 ranges, in one spelling, none overlapping another — a
+/// cell read by two members is counted twice by every total.
+fn parse_ranges(text: &str) -> std::result::Result<Vec<String>, String> {
+    type Rect = ((u32, u32), (u32, u32));
+    let mut rects: Vec<Rect> = Vec::new();
+    for item in split_list(text)? {
+        let rect @ ((r0, c0), (r1, c1)) = crate::spec::parse_a1_range(&item).map_err(|e| {
+            format!("ranges: {e:#}. A range is written as the spreadsheet addresses it: 'C46:R61'")
+        })?;
+        // Excel's own grid. Past it no cell exists, so the range is a typo.
+        if r1 >= 1_048_576 || c1 >= 16_384 {
+            return Err(format!("ranges: {item:?} reaches past the last cell a sheet can hold (XFD1048576)"));
+        }
+        if r1 == r0 {
+            return Err(format!(
+                "ranges: {item:?} is one row; a table is a header and at least one row under it"
+            ));
+        }
+        if let Some(other) = rects.iter().find(|((a0, b0), (a1, b1))| r0 <= *a1 && *a0 <= r1 && c0 <= *b1 && *b0 <= c1) {
+            return Err(format!(
+                "ranges: {} and {} share cells; each range is a table of its own, and a cell in \
+                 two of them would be counted twice",
+                crate::spec::a1_text(*other),
+                crate::spec::a1_text(rect)
+            ));
+        }
+        rects.push(rect);
+    }
+    if rects.is_empty() {
+        return Err("ranges = '' names no cells; write the range of each table ('C46:R61, \
+                    C80:R95'), or remove the option"
+            .to_string());
+    }
+    Ok(rects.into_iter().map(crate::spec::a1_text).collect())
 }
 
 impl Target {
@@ -1150,6 +1194,7 @@ impl Target {
             provenance: false,
             plans: PlanStore::default(),
             sheet: None,
+            ranges: Vec::new(),
             encoding: None,
             format: None,
             header_rows: None,
@@ -1327,6 +1372,7 @@ impl Target {
                 }
                 self.sheet = Some(text);
             }
+            "ranges" => self.ranges = parse_ranges(&text)?,
             "header_rows" => {
                 // One row is what every member is read with; more than a
                 // handful is a block of titles, not a header.
@@ -1394,7 +1440,7 @@ impl Target {
                 return Err(format!(
                     "unknown WITH option `{other}`. Known options: files, exclude, match, \
                      date_order, verify, timezone, decimal_separator, provenance, plans, sheet, \
-                     encoding, format, header_rows."
+                     ranges, encoding, format, header_rows."
                 ))
             }
         }
@@ -1414,6 +1460,17 @@ impl Target {
         }
         if self.columns.is_empty() {
             errs.push("a target must declare at least one column".to_string());
+        }
+        if let Some(h) = self.header_rows {
+            for r in &self.ranges {
+                let rows = crate::spec::parse_a1_range(r).map_or(0, |((a, _), (b, _))| b - a + 1);
+                if rows <= h {
+                    errs.push(format!(
+                        "ranges: {r} holds {rows} row(s), and header_rows = '{h}' makes all of \
+                         them header; a range is a table's header and the rows under it"
+                    ));
+                }
+            }
         }
 
         let mut seen = HashSet::new();
