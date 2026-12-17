@@ -193,7 +193,8 @@ fn an_unknown_column_is_refused_by_name() {
 
 /// Memory: one streamed pass, O(columns x caps), not O(file). Ignored by
 /// default (it writes ~50 MB); run by hand under `/usr/bin/time` as the
-/// regions test is, and record the peak in CLAUDE.md:
+/// regions test is, and record the peak in
+/// `.claude/rules/profiling.md`:
 ///
 /// ```text
 /// cargo test --release --test profile --no-run

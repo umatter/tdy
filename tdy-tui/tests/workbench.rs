@@ -756,7 +756,7 @@ fn a_review_only_member_floors_to_exclude_file() {
 }
 
 /// The menu is **ranked by `--propose`**, not listed in file order (design
-/// §7, and CLAUDE.md's "ranked by `--propose` … rather than listed in file
+/// §7, and console-and-workbench.md's "ranked by `--propose` … rather than listed in file
 /// order"). The member's `Problem` names the file's whole header —
 /// `Datum` first, `Kanton` second — but `--propose` found that only
 /// `Kanton` can actually produce a TEXT `region`; a date cannot. So the
