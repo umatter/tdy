@@ -288,10 +288,21 @@ tdy> CREATE TABLE sales (   -- ↑ recalls the whole statement; Enter re-runs it
 rewrote sales.tdy.sql (3 column(s)) — `.fit sales.tdy.sql` plans the pile onto it
 ```
 
-Fit again, and query the dataset as one table:
+Fit again. All nine fit now, so tdy writes the lock, `sales.tdy.lock`:
 
 ```
-tdy> .fit sales.tdy.sql            # 9 of 9 fit; writes sales.tdy.lock
+tdy> .fit sales.tdy.sql
+```
+
+```
+sales: 9 file(s) match, 3 declared column(s)
+  ...
+9 of 9 file(s) fit `sales`.
+```
+
+And the nine files are one table:
+
+```
 tdy> SELECT region, sum(amount) AS total FROM dataset('sales.tdy.sql') GROUP BY region ORDER BY region;
 ```
 
@@ -1014,7 +1025,7 @@ changed or removed tdy's own plans are made again. `tdy draft` writes neither.
 What an export covers is very often only in its name. A column can be
 declared as the member's name, or the part of it a `pattern` takes:
 
-```bash
+```sh
 mkdir -p exports
 printf 'region;amount\nBern;10.50\nZug;4.00\n' > exports/sales_2023.csv
 printf 'region;amount\nBern;11.00\nUri;2.25\n' > exports/sales_2024.csv
@@ -1085,7 +1096,7 @@ that holds nothing but the group's name. Read as it stands, that row is a
 record with no values, and the rows under it do not say whose they are. A
 column can be declared as those rows:
 
-```bash
+```sh
 cat > jobs-2020.csv <<'CSV'
 Employed persons by industry (thousands);;
 
@@ -1206,7 +1217,7 @@ CREATE TABLE sales (
 ) WITH (files = 'sales-*.csv', header_rows = '2');
 SQL
 tdy fit sales.tdy.sql
-tdy query "SELECT region, year, quarter, amount FROM dataset('sales.tdy.sql') WHERE region = 'Bern'"
+tdy query "SELECT region, year, quarter, amount FROM dataset('sales.tdy.sql') WHERE region = 'Bern' ORDER BY year, quarter"
 ```
 
 ```
@@ -1306,7 +1317,7 @@ CREATE TABLE offices (
 ) WITH (files = 'offices-*.xlsx', ranges = 'B3:D5, F3:H5');
 SQL
 tdy fit offices.tdy.sql
-tdy query "SELECT * FROM dataset('offices.tdy.sql') WHERE year = 2022"
+tdy query "SELECT * FROM dataset('offices.tdy.sql') WHERE year = 2022 ORDER BY amount"
 ```
 
 ```
@@ -1912,7 +1923,9 @@ silently omits the months that did not fit is exactly the failure this is
 built to prevent.
 
 Members are read in lock order in a single partition, so row order is
-deterministic and `--frozen` keeps meaning "same files, same answer". Because
+deterministic and `--frozen` keeps meaning "same files, same answer". That is
+the order of the scan: a query that filters is spread over several threads, and
+its rows come back in no fixed order unless it says `ORDER BY`. Because
 conformance already proved every member has an identical schema, the union is
 a concatenation — there is nothing to coerce, and no chance of the silent
 Int64-plus-Utf8-becomes-Utf8 widening an ordinary `UNION ALL` would do.

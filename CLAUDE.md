@@ -213,6 +213,10 @@ The suites of the later slices are described with their feature in `.claude/rule
   committed reports with the character offsets generator 04 documents), plus the batch-boundary cases a chunked
   pipeline gets wrong (a `fill_down` carry crossing 65,536 rows, a `skip_rows` tail the
   reader has not reached yet, `unpivot` making output rows outnumber input ones)
+- `tests/readme.rs` — runs the README's examples. A block fenced ```` ```sh ```` is run and the
+  plain block under it must be lines tdy prints, in order; ```` ```bash ```` is shown only. The
+  quick start's `tdy> ` blocks are replayed in the console. A query whose output is shown needs
+  `ORDER BY` unless it is a plain scan: a filter over several members returns rows in no fixed order
 - `tests/adversarial.rs` (~120 s alone, more under a parallel run) — sweeps every fixture in `testdata/`: never panic, never hang, and
   anything sniffable must be queryable and reproducible under `--frozen`. It picks up new
   fixtures automatically. Note it runs the binary with output to *files*, not pipes: a
