@@ -38,7 +38,9 @@ cargo install tdy-tui   # the workbench that bare `tdy` and `tdy ui` open (optio
 
 From a source checkout (e.g. to run the quick start on the repo's example
 data), `cargo install --path .` and `cargo install --path tdy-tui` do the
-same.
+same. This page describes the `main` branch. What the published release does
+not have yet is listed under *Unreleased* in [CHANGELOG.md](CHANGELOG.md); to
+use it, install from a checkout.
 
 `tdy` with no arguments opens the console (batteries included, no second
 install) on a real terminal without `tdy-tui`; with it installed, bare `tdy`
@@ -215,7 +217,8 @@ wrote sales.tdy.sql (3 column(s)) — `.fit sales.tdy.sql` plans the pile onto i
 ```
 
 You write this once, review it in git like code, and never touch the
-files. `.fit` plans every file the glob matches onto it:
+files. `.fit` plans every file the glob matches onto it (the `note:` lines
+under the members are left out here):
 
 ```
 tdy> .fit sales.tdy.sql
@@ -420,7 +423,8 @@ endings and any encoding; JSON and NDJSON including a nested records array,
 and a JSON document that is one object (read as one record);
 nginx/apache, syslog and ISO-timestamped logs; clean fixed-width reports; and
 single-row Excel headers. What it does *not* do alone is invent structure —
-a two-row merged header that needs unpivoting, a currency prefix that needs a
+a two-row merged header that needs unpivoting (a target can
+[declare that one](#a-header-in-several-rows-header_rows)), a currency prefix that needs a
 `strip` regex, a report with a decorated title block. For those it reports a
 confidence below the threshold, says in `notes` what it could not read, and
 either escalates to the model or waits for you to write the extraction by
@@ -520,6 +524,7 @@ tdy check sales.tdy.sql --against exports/*.csv     # do these sidecars still pr
                                                     # the schema I declared?
 tdy schema                                         # the JSON Schema (the grammar)
 tdy config init                                    # sample config + location
+tdy console                                        # the plain console, always
 tdy ui sales.tdy.sql                               # the review loop, on one screen
 tdy mcp --root exports/                            # serve the tools over MCP
                                                     # for AI agents (stdio)
@@ -531,8 +536,8 @@ names that were tried, the file's own header, and the remedy, so a script or
 an agent can act on it instead of re-parsing prose.
 
 Config: `~/.config/tdy/config.toml`, overridable via `TDY_BACKEND`,
-`TDY_MODEL`, `TDY_BASE_URL`, `TDY_MAX_RETRIES`, or
-`--backend/--model/--base-url`. Execution has two more:
+`TDY_MODEL`, `TDY_BASE_URL`, `TDY_MAX_RETRIES`, `TDY_API_KEY_ENV` (the *name*
+of the variable that holds the key), or `--backend/--model/--base-url`. Execution has two more:
 `TDY_NO_STREAM=1` forces the materialising executor, and
 `TDY_LAZY_ABOVE_BYTES` sets the size above which a file is scanned lazily
 rather than parsed into memory once.
@@ -543,12 +548,11 @@ extraction survives the next run.
 
 ## Declaring the dataset you want
 
-*In progress — the first piece is here, the rest is designed in
-`docs/design/2026-08-30-target-schema.md`.*
-
-Everything above describes a **source**: the shape of a file you have. The
-direction this is going is the opposite — you declare the shape of the data you
-*want*, in SQL, and point tdy at a pile of messy files:
+A sidecar describes a **source**: the shape of a file you have. A **target** is
+the opposite — you declare the shape of the data you *want*, in SQL, and point
+tdy at a pile of messy files. The quick start does it once; this section is the
+detail, and the reasoning behind it is in
+[`docs/design/2026-08-30-target-schema.md`](docs/design/2026-08-30-target-schema.md).
 
 ```sql
 -- exports/sales.tdy.sql
@@ -560,11 +564,14 @@ CREATE TABLE sales (
 WITH (files = '2025-*.csv, 2025-*.xlsx', date_order = 'dmy');
 ```
 
-It is real SQL, parsed by the same parser DataFusion uses. What a target may say
-is exactly what reaches the Arrow schema — a name, a type, a nullability — and
-nothing else. In particular **no date format**, because that is a property of a
-file: twelve monthly exports with twelve different formats all land on one
-`DATE` column, which is the whole point.
+It is real SQL, parsed by the same parser DataFusion uses. A column is what
+reaches the Arrow schema: a name, a type, a nullability. It needs **no date
+format**, because that is a property of a file: twelve monthly exports with
+twelve different formats all land on one `DATE` column, which is the whole
+point. Where the files leave something open that only you know — which header
+cells mean this column, what the source writes for "no value", a date layout
+tdy does not try — an option says it: `OPTIONS(…)` on the column, or `WITH (…)`
+on the target ([Target options](#target-options)).
 
 Anything a target declares that tdy would not actually enforce is refused
 rather than quietly widened, and the error names the spelling that works:
@@ -582,6 +589,9 @@ $ tdy fit sales.tdy.sql 2025-09.xlsx
   month            <- "Datum"                  DATE  (%d.%m.%Y)
   region           <- "Region"                 TEXT
   amount           <- "Betrag CHF"             DECIMAL(14,2)
+  note: skipped 2 leading row(s) before the header
+
+wrote 2025-09.xlsx.tdy.toml
 ```
 
 That workbook has a title row and a merged band above the real header, its
@@ -1468,6 +1478,9 @@ What stays the same:
   $ tdy validate 2025-01.csv
   2025-01.csv: ok
     note: no sidecar — its plan is held in the lock of sales_ok.tdy.sql (spec b3:58337d0edfc9…)
+    note: `month` <- "Datum"
+    note: `region` <- "Region"
+    note: `amount` <- "Betrag"
   ```
 
 `tdy draft` writes `plans = 'lock'` for a pile of 200 files or more, and `tdy
@@ -2039,8 +2052,8 @@ cargo install --path tdy-tui   # from a source checkout, beside `cargo install -
 tdy mcp --root ./exports          # stdio MCP server, confined to ./exports
 ```
 
-The same surface — `sniff`, `draft`, `fit`, `check`, `query`, `validate` — as
-MCP tools with structured results, for agents that do data work. The pitch is
+The same surface — `sniff`, `profile`, `draft`, `fit`, `check`, `query`,
+`validate` — as MCP tools with structured results, for agents that do data work. The pitch is
 the one this whole tool makes, sharpened: an agent gets parsing where a wrong
 value is structurally prevented, and failure comes back as an object it can
 act on rather than prose to re-parse.
@@ -2075,9 +2088,10 @@ format = "excel"            # delimited | excel | fixed_width | lines | json
 sheet_name = "Umsatz"
 
 [[spec.transforms]]         # applied in order, on raw strings
-op = "skip_rows"            # skip_rows | promote_header | drop_rows_matching
-head = 3                    # | fill_down | remove_empty | unpivot
-tail = 1
+op = "skip_rows"            # skip_rows | transpose | promote_header
+head = 3                    # | drop_rows_matching | remove_empty | fill_down
+tail = 1                    # | split_column | section_labels | unpivot
+                            # | source_name | constant
 
 [[spec.transforms]]
 op = "promote_header"
@@ -2357,7 +2371,9 @@ Details worth knowing:
   has to be discovered by a pass over the file first, since a key that appears
   only in the last record still has to become a column. Excel and a JSON
   *array* do not stream: each is one document, and no record exists until it
-  has been parsed whole. Neither does an unusual transform order — those fall back to
+  has been parsed whole. Neither does a spec with `transpose`, `split_column`,
+  `section_labels`, `source_name`, `constant`, an `unpivot` with `levels` or an
+  upward `fill_down`, nor one with an unusual transform order — those fall back to
   the materialising path, so no spec is ever *refused* for being unusual. The
   two executors are held to producing identical batches over every text
   fixture in the tree, and `TDY_NO_STREAM=1` forces the old path if you want
@@ -2410,19 +2426,23 @@ costs ~122 bytes and a delimited one ~46 — so 50M is a ceiling of roughly
 
 ```bash
 cargo build --release
-cargo test --workspace --lib --tests    # 1,088 tests; plain `cargo test` also runs doc-tests
-python3 gen_fixtures.py                 # regenerate every fixture (needs openpyxl + xlwt)
+cargo test --workspace --lib --tests    # what CI runs: over 1,200 tests
+python3 gen_fixtures.py                 # regenerate every fixture (needs openpyxl, xlwt and lxml)
 ```
 
-The suite is in five parts: unit tests beside the code; `tests/e2e.rs` (the
+The suite is unit tests beside the code and one file per subject in `tests/`
+and `tdy-tui/tests/`. The ones to know first: `tests/e2e.rs` (the
 canonical messy-Excel fixture and SQL end to end); `tests/formats.rs` (what
 each extraction and transform *means*, pinned with hand-written specs);
 `tests/regression.rs` (one test per defect ever found, each written against
 the correct behaviour rather than the observed one); `tests/fixtures.rs`
 (exact values — sums, encodings, row counts — read from the committed hard
-fixtures); and `tests/adversarial.rs`, which sweeps every generated fixture
-and asserts that tdy never panics, never hangs, and that anything it can
-sniff it can also query and reproduce under `--frozen`.
+fixtures); `tests/streaming.rs` (both executors give the same batches over
+every text fixture); and `tests/adversarial.rs`, which sweeps every generated
+fixture and asserts that tdy never panics, never hangs, and that anything it
+can sniff it can also query and reproduce under `--frozen`. The rest pin one
+feature each, many of them one target option (`tests/ranges.rs`,
+`tests/header_rows.rs`, `tests/na_values.rs`, …).
 
 Everything above runs with `backend = none`; no test needs a network or a
 model. The inference tier has its own suite, skipped unless you ask for it
