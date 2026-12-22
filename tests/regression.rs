@@ -2399,3 +2399,63 @@ fn first_cell_only_rows_are_not_titles_unless_a_header_follows() {
     let b = tdy::engine::execute(&spec, &f, Limits::default()).unwrap();
     assert_eq!(b.num_rows(), 4, "the `id` row is kept");
 }
+
+/// The work above a scan must not depend on which thread finished first.
+///
+/// DataFusion's default session repartitions above a single-partition scan,
+/// one partition per core, and merges them as they finish. A filter's rows
+/// then came back in arrival order, a filtered `LIMIT` kept different rows,
+/// and a `sum` over floats added its partial sums in arrival order, so its
+/// last digits differed from run to run: `1499961.3012959994` and
+/// `…997` for one column of a 3M-row file, and 15 distinct outputs in 15 runs
+/// of a grouped sum with `ORDER BY`. The session runs in one partition.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_work_above_a_scan_gives_the_same_rows_and_sums_on_every_run() {
+    use datafusion::arrow::array::Float64Array;
+    use datafusion::arrow::datatypes::DataType;
+
+    let dir = TempDir::new().unwrap();
+    // More than one batch, or there is nothing to arrive out of order.
+    let mut body = String::from("id,g,x\n");
+    for i in 0..200_000u64 {
+        body.push_str(&format!("{i},{},{}.{:06}\n", i % 7, i % 13, (i * 7919) % 1_000_000));
+    }
+    let p = write(&dir, "floats.csv", &body);
+    let file = p.display().to_string();
+    // Sniffs and writes the sidecar; the session below reads the file once.
+    query(&format!("SELECT count(*) FROM messy('{file}')")).await;
+    let ctx = provider::session(&cfg(), false);
+    let run = |sql: String| {
+        let ctx = ctx.clone();
+        async move { ctx.sql(&sql).await.unwrap().collect().await.unwrap() }
+    };
+
+    let rows = format!("SELECT id FROM messy('{file}') WHERE g <> 3");
+    let sums = format!("SELECT g, sum(x) AS s FROM messy('{file}') WHERE id >= 0 GROUP BY g ORDER BY g");
+    let mut first_sums: Option<Vec<u64>> = None;
+    for i in 0..6 {
+        let ids: Vec<i64> = run(rows.clone()).await.iter().flat_map(|b| col_i64(b, 0)).flatten().collect();
+        assert_eq!(ids.len(), 171_429, "g <> 3 drops 28,571 of 200,000");
+        assert!(ids.windows(2).all(|w| w[0] < w[1]), "run {i}: the filter returned rows out of file order");
+
+        let b = run(sums.clone()).await;
+        assert_eq!(b[0].schema().field(1).data_type(), &DataType::Float64, "the sum this test is about is a float's");
+        let bits: Vec<u64> = b
+            .iter()
+            .flat_map(|b| {
+                let a = b.column(1).as_any().downcast_ref::<Float64Array>().unwrap();
+                (0..a.len()).map(|i| a.value(i).to_bits()).collect::<Vec<_>>()
+            })
+            .collect();
+        match &first_sums {
+            None => first_sums = Some(bits),
+            Some(first) => assert_eq!(first, &bits, "run {i}: a float sum differs from the first run's"),
+        }
+    }
+
+    for sql in [&rows, &sums] {
+        let plan = run(format!("EXPLAIN {sql}")).await;
+        let plan = datafusion::arrow::util::pretty::pretty_format_batches(&plan).unwrap().to_string();
+        assert!(!plan.contains("RepartitionExec"), "spread over partitions:\n{plan}");
+    }
+}

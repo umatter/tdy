@@ -119,3 +119,47 @@ columns went from 21 s to 0.86 s, with identical rows and counts in the message.
 The `count(*)` figure is the streaming executor; `TDY_NO_STREAM=1` on the same file is
 3.13 s / 1,676 MB, which is what the materialising path still costs for the formats that
 cannot stream.
+
+## One partition for the session (2026-12-22)
+
+Why `provider::session_confined` sets `target_partitions = 1`. Release build, 12 cores, three
+settings of the same binary: DataFusion's default (one partition per core), the round-robin
+repartition switched off, and one partition. The number is how many **distinct outputs** the
+same query gave over the runs; 1 is the only acceptable value.
+
+| query | runs | default | round-robin off | one partition |
+|---|---|---|---|---|
+| `WHERE` over a `dataset()` of two members | 15 | 2 | 1 | 1 |
+| `WHERE` over a 400k-row CSV | 15 | 15 | 1 | 1 |
+| the same with `LIMIT 20` | 15 | 6 | 1 | 1 |
+| `GROUP BY`, no `ORDER BY` | 15 | 4 | 2 | 1 |
+| `sum`, `avg` of a float column, 3M rows | 15 | 3 | 1 | 1 |
+| grouped float `sum` with `WHERE` and `ORDER BY`, 3M rows | 15 | 15 | 1 | 1 |
+| float `sum` over a self-join, 3M rows | 10 | 2 | 2 | 1 |
+| grouped float `sum` over a self-join with `ORDER BY`, 400k rows | 20 | 20 | 7 | 1 |
+| float `sum` over a `UNION ALL` of three scans | 20 | 2 | 2 | 2 |
+| `LIMIT 5` over that `UNION ALL` | 20 | 3 | 3 | 3 |
+
+The float sums differ in their last digits (`1499961.3012959994`, `…997`); integer and decimal
+sums gave one output under every setting. The last two rows are what one partition does not
+fix: `UnionExec` has a partition per branch whatever the session says.
+
+Wall time on a 108 MB / 3M-row CSV (the streaming path), seconds, median of five runs (of three
+for the last four rows):
+
+| query | default | round-robin off | one partition |
+|---|---|---|---|
+| `WHERE amount > 9990` | 4.86 | 4.44 | 4.44 |
+| three predicates (`LIKE`, arithmetic, `upper`) | 4.60 | 4.55 | 4.64 |
+| `GROUP BY region` (6 groups), `sum`, `avg` | 4.77 | 5.04 | 4.53 |
+| `WHERE` + `GROUP BY label` (5,000 groups) | 4.69 | 4.70 | 4.19 |
+| `ORDER BY ratio DESC LIMIT 10` | 4.27 | 4.21 | 4.72 |
+| self-join on a unique key, `count(*)` | 8.93 | 8.97 | 7.68 |
+| self-join on `label`, 120M joined rows, `count(*)` | 9.58 | 8.98 | 11.43 |
+| `regexp_replace` + `count(DISTINCT …)` + `stddev` | 4.72 | 4.75 | 4.44 |
+| `GROUP BY id % 100000` | 4.32 | 4.19 | 4.03 |
+| `row_number() OVER (PARTITION BY label ORDER BY ratio)` | 4.71 | 4.15 | 5.08 |
+
+The parse is one partition and about 4.4 s of each row, which is why most rows do not move.
+One partition costs 19% on the join that fans out and 8% on the window function. Not measured:
+a query over several large files at once, where the default could gain more.

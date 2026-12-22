@@ -37,6 +37,19 @@ as a target plus SQL and compared with the published CSV.
 
 ### Fixed
 
+- **A query gives the same rows and the same sums on every run.** Queries ran
+  in one partition per core. Above a scan that is a repartition whose
+  branches are merged as they finish, so a `WHERE` over a `dataset()` of
+  several members, or over a file longer than one batch, returned its rows in
+  a different order from run to run, and a filtered `LIMIT` kept different
+  rows. A `sum` or `avg` over a float column added its partial sums in that
+  order too and differed in its last digits (`1499961.3012959994` and
+  `…997` for one column of a 3M-row file); sums of integers and decimals
+  were exact and unaffected. Queries now run in a single partition. Parsing
+  was never parallel and is most of a query, so the cost is small: none
+  measured on filters and aggregates, 19% on a join producing 120M rows. Not
+  covered: a `UNION ALL` of several scans, whose branches still arrive in no
+  fixed order.
 - **The last rows of a table no longer pass as a header over nothing.** The
   search for a wide table's header tried each leading row, and a row with no
   record under it passed every check on the values, there being none. When

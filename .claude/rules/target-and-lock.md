@@ -49,5 +49,8 @@ relative names and asks for their acceptances again.
 The union is one partition read in lock order: conformance already proved every member has an
 identical schema, so it is a concatenation with nothing to coerce (an ordinary `UNION ALL`
 would let DataFusion widen Int64+Utf8 to Utf8 in silence), and a single partition keeps row
-order deterministic for `--frozen`. A member's sidecar is re-proved against the target on
+order deterministic for `--frozen`. The scan alone did not: until 2026-12-22 the session ran
+with one partition per core, a `WHERE` above the scan was repartitioned round-robin, and two
+members' rows came back in either order (`tests/dataset.rs::a_filtered_dataset_keeps_lock_order`).
+The session is one partition now; see `provider::session_confined`. A member's sidecar is re-proved against the target on
 every query, because a sidecar is hand-editable and that check costs no I/O.
