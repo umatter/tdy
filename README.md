@@ -1922,10 +1922,12 @@ If any member cannot be fitted, **no lock is written at all**. A dataset that
 silently omits the months that did not fit is exactly the failure this is
 built to prevent.
 
-Members are read in lock order in a single partition, so row order is
-deterministic and `--frozen` keeps meaning "same files, same answer". That is
-the order of the scan: a query that filters is spread over several threads, and
-its rows come back in no fixed order unless it says `ORDER BY`. Because
+Members are read in lock order in a single partition, and the query above
+them runs in one partition too, so row order is deterministic and `--frozen`
+keeps meaning "same files, same answer": a `WHERE` keeps the order of the
+scan, and a sum over floats adds its values in the same order on every run.
+The exception is a `UNION ALL` you write yourself, whose branches are read
+side by side and arrive in no fixed order. Because
 conformance already proved every member has an identical schema, the union is
 a concatenation — there is nothing to coerce, and no chance of the silent
 Int64-plus-Utf8-becomes-Utf8 widening an ordinary `UNION ALL` would do.
@@ -2334,7 +2336,13 @@ Details worth knowing:
   binary. Dumber and fully auditable.
 - **Bounded work**: sampling reads the head and tail of a file, not the file;
   previews and dry runs cap the extraction itself; output is produced in
-  64k-row batches spread across partitions so queries use more than one core.
+  64k-row batches.
+- **One partition**: a query runs in a single partition, in file order.
+  Spreading it over the cores returned a filter's rows in the order the
+  threads finished and changed the last digits of a float sum from run to
+  run. Parsing is most of a query and was never parallel, so this costs
+  little: nothing measurable on filters and aggregates over a 108 MB file,
+  about a fifth on a join that produces 120 million rows.
 - **Text files stream.** The obvious way to run a spec — read the file into
   `Vec<Vec<String>>`, transform it, then type it — costs about eight bytes of
   memory per byte of source, because a five-character field carries a 24-byte

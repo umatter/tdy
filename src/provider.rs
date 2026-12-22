@@ -28,7 +28,7 @@ use datafusion::execution::TaskContext;
 use datafusion::physical_plan::stream::RecordBatchStreamAdapter;
 use datafusion::physical_plan::SendableRecordBatchStream;
 use datafusion::error::{DataFusionError, Result as DfResult};
-use datafusion::prelude::{Expr, SessionContext};
+use datafusion::prelude::{Expr, SessionConfig, SessionContext};
 
 use crate::config::{Backend, Config, Limits};
 use crate::engine;
@@ -270,9 +270,8 @@ impl TableFunctionImpl for MessyFunc {
 /// cores, but a multi-partition MemTable emits partitions in whatever order
 /// they finish: `SELECT *` over a file bigger than one batch then returned
 /// its rows in a different order on every run, and `--frozen` stopped meaning
-/// "same file, same answer". DataFusion still repartitions above the scan for
-/// work that benefits (aggregation, joins), so the parallelism is kept where
-/// it does not cost determinism.
+/// "same file, same answer". Repartitioning above the scan cost the same
+/// thing and is off too: see [`session_confined`].
 fn partition(batches: Vec<RecordBatch>) -> Vec<Vec<RecordBatch>> {
     vec![batches]
 }
@@ -536,8 +535,27 @@ pub fn session_rooted(cfg: &Config, frozen: bool, root: Option<PathBuf>) -> Sess
 /// [`session_rooted`], with a working directory of its own: a relative
 /// `messy('x.csv')` joins onto `confine.base` instead of onto the root. See
 /// [`Confinement`].
+///
+/// # One partition
+///
+/// The session runs every query in a single partition. DataFusion's default is
+/// one per core, and above a single-partition scan that is a round-robin
+/// repartition whose branches are merged as they finish: a `WHERE` returned
+/// its rows in arrival order, a filtered `LIMIT` kept different rows, and a
+/// `sum` over floats added its partial sums in arrival order, so its last
+/// digits changed from run to run. Each is "same file, another answer".
+/// Turning off the round-robin repartition alone still left a float sum over
+/// a join varying, which is why this is the partition count and not that
+/// switch. It costs little because the scan was already one partition and
+/// parsing is most of a query: no difference on filters and aggregates over a
+/// 108 MB file, +19% on a join producing 120M rows
+/// (`docs/design/2026-12-17-measurements.md`).
+///
+/// Not covered: a `UNION ALL` of several scans is one partition per branch
+/// whatever the session says, merged as they finish. `dataset()` is the union
+/// that keeps its order.
 pub fn session_confined(cfg: &Config, frozen: bool, confine: Option<Confinement>) -> SessionContext {
-    let ctx = SessionContext::new();
+    let ctx = SessionContext::new_with_config(SessionConfig::new().with_target_partitions(1));
     let messy = match confine.clone() {
         Some(c) => MessyFunc::confined(frozen, cfg.limits, c),
         None => MessyFunc::new(frozen, cfg.limits),

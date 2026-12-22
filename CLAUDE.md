@@ -178,6 +178,11 @@ Things that only become clear from reading several modules:
   unexecutable or mis-mapped spec" structural rather than aspirational — the old code guessed
   from the raw header, and two columns named `Betrag` silently both read the first one.
   Don't reintroduce a second notion of what the columns are called.
+- **The session is one partition** (`provider::session_confined`, the only place a
+  `SessionContext` is made). DataFusion's default of one per core repartitions above the
+  single-partition scan and merges the branches as they finish: a filter's rows came back in
+  arrival order and a float `sum` changed its last digits from run to run. Do not raise it for
+  speed; a `UNION ALL` of several scans is the one shape it does not cover.
 - **Sync/async split is load-bearing.** `TableFunctionImpl::call` runs inside SQL planning, so
   inference lives in `prepare_specs`, which finds `messy('path'[,'hint'])` with `sqlscan`
   (a small SQL tokenizer — comments and string literals are not file references) before
@@ -215,8 +220,8 @@ The suites of the later slices are described with their feature in `.claude/rule
   reader has not reached yet, `unpivot` making output rows outnumber input ones)
 - `tests/readme.rs` — runs the README's examples. A block fenced ```` ```sh ```` is run and the
   plain block under it must be lines tdy prints, in order; ```` ```bash ```` is shown only. The
-  quick start's `tdy> ` blocks are replayed in the console. A query whose output is shown needs
-  `ORDER BY` unless it is a plain scan: a filter over several members returns rows in no fixed order
+  quick start's `tdy> ` blocks are replayed in the console. Rows come back in scan order (the
+  session is one partition); only a `UNION ALL` of several scans needs `ORDER BY` to be shown
 - `tests/adversarial.rs` (~120 s alone, more under a parallel run) — sweeps every fixture in `testdata/`: never panic, never hang, and
   anything sniffable must be queryable and reproducible under `--frozen`. It picks up new
   fixtures automatically. Note it runs the binary with output to *files*, not pipes: a

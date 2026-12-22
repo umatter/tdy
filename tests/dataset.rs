@@ -98,6 +98,34 @@ fn the_row_order_of_a_dataset_is_deterministic() {
     assert!(body[0].contains("2025-01-31"), "not in member order:\n{text}");
 }
 
+/// A filter must not shuffle the members. DataFusion's default session spread
+/// the work above the scan over one partition per core and merged them as they
+/// finished, so `WHERE` over two members returned their rows in either order
+/// (10 of 40 runs of the README's `ranges` example). The session runs in one
+/// partition, and the plan says so.
+#[test]
+fn a_filtered_dataset_keeps_lock_order() {
+    let dir = staged();
+    fit_all(&dir);
+    let scan = query(&dir, "SELECT month, region, amount FROM dataset('@')");
+    assert!(scan.status.success(), "{}", String::from_utf8_lossy(&scan.stderr));
+    // True of every row, so the answer is the scan's, in the scan's order.
+    let filtered = "SELECT month, region, amount FROM dataset('@') WHERE amount > -1";
+    for i in 0..8 {
+        let out = query(&dir, filtered);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(
+            String::from_utf8_lossy(&scan.stdout),
+            String::from_utf8_lossy(&out.stdout),
+            "run {i}: the filter changed the order of the rows"
+        );
+    }
+    let plan = query(&dir, &format!("EXPLAIN {filtered}"));
+    let plan = String::from_utf8_lossy(&plan.stdout);
+    assert!(plan.contains("FilterExec"), "not the plan this test is about:\n{plan}");
+    assert!(!plan.contains("RepartitionExec"), "the filter is spread over partitions:\n{plan}");
+}
+
 /// A dataset is queryable under `--frozen`: nothing is planned, nothing is
 /// written, and the lock is the membership.
 #[test]
