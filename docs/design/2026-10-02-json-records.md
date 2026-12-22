@@ -3,7 +3,7 @@
 *Design, 2026-10-02. Status: implemented 2026-10-02 on `json-records` (taxonomy
 D6, and the largest group of files the corpus survey calls "unsure" or
 "declined"); swept against villagerdb's 483 villagers and 7,443 items — the
-numbers are in CLAUDE.md.*
+numbers are in `2026-12-17-measurements.md`.*
 
 ## 1. Why
 
@@ -164,7 +164,7 @@ sell_price BIGINT OPTIONS(matches = 'games', pointer = '/nh/sellPrice/value')
 ## 7. What a pile of one-row members costs, and what is deferred
 
 Measured on 5,000 one-row members after the magnitude floor (0.3.1): see
-CLAUDE.md. One sidecar per member is kept: a spec shared across members would
+`2026-12-17-measurements.md`. One sidecar per member is kept: a spec shared across members would
 touch the sidecar, the lock, drift, `dataset()`, the console and the workbench,
 and is its own slice. Known and accepted for now: thousands of sidecar files
 beside the data; `--accept` is per member; one malformed document blocks the

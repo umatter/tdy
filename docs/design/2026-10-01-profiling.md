@@ -135,4 +135,5 @@ the shapes (the sniffer's own type verification already reads the whole file).
   typed `.profile` does; the table and the detail draw the pinned numbers;
 - `tests/mcp.rs`: the tool answers and refuses a path outside the root;
 - memory: an `#[ignore]`d large-file test in the regions style, run by hand under
-  `/usr/bin/time`, with the measured peak recorded in CLAUDE.md.
+  `/usr/bin/time`, with the measured peak recorded in
+  `.claude/rules/profiling.md`.
