@@ -986,8 +986,8 @@ pub fn parse_a1_cell(s: &str) -> Result<(u32, u32)> {
 
 impl ParseSpec {
     /// JSON Schema handed to llama.cpp / vLLM as the decoding grammar
-    /// (`response_format: json_schema`) and to the Anthropic backend as a
-    /// forced tool's `input_schema`.
+    /// (`response_format: json_schema`) and to the Anthropic backend as its
+    /// tool's `input_schema`.
     pub fn json_schema() -> serde_json::Value {
         let schema = schemars::schema_for!(ParseSpec);
         serde_json::to_value(schema).expect("schema serializes")

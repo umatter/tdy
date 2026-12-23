@@ -7,7 +7,9 @@
 //! - OpenAI-compatible servers (llama.cpp, vLLM, Ollama): `response_format:
 //!   json_schema` with the schema derived from the ParseSpec structs, then a
 //!   ladder of weaker fallbacks for servers that reject it.
-//! - Anthropic: a forced tool call whose `input_schema` is the same schema.
+//! - Anthropic: a tool whose `input_schema` is the same schema, which the
+//!   prompt tells the model to call. The call is not forced (`tool_choice` is
+//!   `auto`): current models reject a forced one.
 //!
 //! Verification loop (per attempt): deserialize (deny_unknown_fields) ->
 //! spec.validate() -> engine::dry_run on the actual file. Any failure's
@@ -30,7 +32,7 @@ use crate::sample::FileSample;
 use crate::sniff::SniffResult;
 use crate::spec::ParseSpec;
 
-pub const PROMPT_VERSION: &str = "infer-v9";
+pub const PROMPT_VERSION: &str = "infer-v10";
 
 /// Feedback text sent back to the model is capped: parse errors quote the
 /// offending value, and those come from the whole probed head of the file
@@ -468,6 +470,107 @@ struct Anthropic {
     client: reqwest::Client,
 }
 
+/// The one tool the Anthropic request defines.
+const ANTHROPIC_TOOL: &str = "emit_parse_spec";
+
+/// Added to the system prompt for this backend only. The request no longer
+/// forces the tool, so calling it is something the model has to be told.
+const ANTHROPIC_TOOL_INSTRUCTION: &str = "\n\nHow to answer: call the `emit_parse_spec` tool \
+exactly once, with the spec object as its input. That call is your whole answer: write no \
+text beside it, and do not put the spec in a text reply.";
+
+/// The body of the Messages request.
+///
+/// `tool_choice` is `auto`. It used to name the tool, which Opus 5.5, Sonnet
+/// 5.5 and the Fable models answer with a 400 (`type "tool" and "any" are not
+/// supported for this model`), so no file could be inferred with a current
+/// model; `auto` is accepted by all of them and by the older ones. Nothing
+/// rests on the tool being called: the schema is advisory there as it is in
+/// `response_format`, and what the model sends goes through the same
+/// deserialize, validate and dry run either way.
+///
+/// Nothing else a current model rejects is sent either: no `thinking` block
+/// (a budget or `disabled` is a 400 on some of them, and thinking is on by
+/// default where it exists) and no sampling parameters.
+fn anthropic_request(
+    model: &str,
+    system: &str,
+    user: &str,
+    schema: &serde_json::Value,
+) -> serde_json::Value {
+    serde_json::json!({
+        "model": model,
+        // A parsing spec for a wide sheet is a few thousand tokens; 4096
+        // used to truncate them into an unparseable tool input.
+        "max_tokens": 16000,
+        "system": format!("{system}{ANTHROPIC_TOOL_INSTRUCTION}"),
+        "messages": [{"role": "user", "content": user}],
+        "tools": [{
+            "name": ANTHROPIC_TOOL,
+            "description": "Emit the parsing spec for the sampled file.",
+            "input_schema": schema
+        }],
+        "tool_choice": {"type": "auto"}
+    })
+}
+
+/// The spec text in a Messages response: the tool call's input, or failing
+/// that the text the model wrote.
+///
+/// A model that is not forced may answer in text. That is the answer the
+/// OpenAI-compatible backend always gets, and the loop treats it the same
+/// way: a spec written as text is used, anything else comes back to the model
+/// as "your JSON did not deserialize".
+fn anthropic_answer(value: &serde_json::Value) -> Result<String> {
+    // A response can succeed at the HTTP level and still not contain an
+    // answer. Checking why beats reporting "no tool_use block".
+    match value.pointer("/stop_reason").and_then(|v| v.as_str()) {
+        // The limit covers the model's reasoning as well as the spec.
+        Some("max_tokens") => bail!(
+            "the model hit its output limit before finishing the spec; the file's \
+             layout may be too wide to describe in one response"
+        ),
+        Some("refusal") => {
+            let category = value
+                .pointer("/stop_details/category")
+                .and_then(|v| v.as_str())
+                .unwrap_or("unspecified");
+            bail!("the model declined this request (category: {category})")
+        }
+        _ => {}
+    }
+
+    let content = value
+        .pointer("/content")
+        .and_then(|c| c.as_array())
+        .ok_or_else(|| anyhow!("no content array in response"))?;
+    fn kind(block: &serde_json::Value) -> Option<&str> {
+        block.pointer("/type").and_then(|t| t.as_str())
+    }
+    // The tool call wins over any text beside it.
+    for block in content {
+        if kind(block) == Some("tool_use") {
+            if let Some(input) = block.pointer("/input") {
+                return Ok(input.to_string());
+            }
+        }
+    }
+    let text: String = content
+        .iter()
+        .filter(|b| kind(b) == Some("text"))
+        .filter_map(|b| b.pointer("/text").and_then(|t| t.as_str()))
+        .collect::<Vec<_>>()
+        .join("\n");
+    if !text.trim().is_empty() {
+        return Ok(text);
+    }
+    bail!(
+        "the model's response held neither a call to `{ANTHROPIC_TOOL}` nor any text \
+         (stop_reason: {})",
+        value.pointer("/stop_reason").and_then(|v| v.as_str()).unwrap_or("none")
+    )
+}
+
 #[async_trait]
 impl SpecInferencer for Anthropic {
     async fn complete(
@@ -476,20 +579,7 @@ impl SpecInferencer for Anthropic {
         user: &str,
         schema: &serde_json::Value,
     ) -> Result<String> {
-        let body = serde_json::json!({
-            "model": self.model,
-            // A parsing spec for a wide sheet is a few thousand tokens; 4096
-            // used to truncate them into an unparseable tool input.
-            "max_tokens": 16000,
-            "system": system,
-            "messages": [{"role": "user", "content": user}],
-            "tools": [{
-                "name": "emit_parse_spec",
-                "description": "Emit the parsing spec for the sampled file.",
-                "input_schema": schema
-            }],
-            "tool_choice": {"type": "tool", "name": "emit_parse_spec"}
-        });
+        let body = anthropic_request(&self.model, system, user, schema);
         let resp = self
             .client
             .post("https://api.anthropic.com/v1/messages")
@@ -506,36 +596,7 @@ impl SpecInferencer for Anthropic {
         }
         let value: serde_json::Value = serde_json::from_str(&text)
             .with_context(|| format!("non-JSON response: {}", truncate(&text, 300)))?;
-
-        // A response can succeed at the HTTP level and still not contain an
-        // answer. Checking why beats reporting "no tool_use block".
-        match value.pointer("/stop_reason").and_then(|v| v.as_str()) {
-            Some("max_tokens") => bail!(
-                "the model hit its output limit before finishing the spec; the file's \
-                 layout may be too wide to describe in one response"
-            ),
-            Some("refusal") => {
-                let category = value
-                    .pointer("/stop_details/category")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("unspecified");
-                bail!("the model declined this request (category: {category})")
-            }
-            _ => {}
-        }
-
-        let content = value
-            .pointer("/content")
-            .and_then(|c| c.as_array())
-            .ok_or_else(|| anyhow!("no content array in response"))?;
-        for block in content {
-            if block.pointer("/type").and_then(|t| t.as_str()) == Some("tool_use") {
-                if let Some(input) = block.pointer("/input") {
-                    return Ok(input.to_string());
-                }
-            }
-        }
-        bail!("model response contained no tool_use block")
+        anthropic_answer(&value)
     }
 
     fn model_name(&self) -> String {
@@ -603,5 +664,100 @@ mod tests {
         // most providers do not enforce the latter.
         assert!(p.contains("promote_header"), "the schema itself must be in the prompt");
         assert!(p.contains("MUST validate"));
+    }
+
+    // -- the Anthropic request and what is read out of its response ----------
+
+    fn anthropic_body() -> serde_json::Value {
+        anthropic_request("claude-opus-5-5", SYSTEM_PROMPT, "the user prompt", &ParseSpec::json_schema())
+    }
+
+    /// Opus 5.5, Sonnet 5.5 and the Fable models answer a forced tool call
+    /// (`tool_choice` of type `tool` or `any`) with a 400, so no file could be
+    /// inferred with a current model. `auto` is accepted by every model.
+    #[test]
+    fn the_anthropic_request_leaves_the_tool_choice_to_the_model() {
+        let body = anthropic_body();
+        assert_eq!(body.pointer("/tool_choice/type").and_then(|v| v.as_str()), Some("auto"));
+        assert!(body.pointer("/tool_choice/name").is_none());
+        assert_eq!(body.pointer("/tools/0/name").and_then(|v| v.as_str()), Some("emit_parse_spec"));
+        assert_eq!(body.pointer("/tools").and_then(|v| v.as_array()).map(Vec::len), Some(1));
+    }
+
+    /// With the choice left to the model, calling the tool is something it
+    /// has to be told.
+    #[test]
+    fn the_anthropic_system_prompt_says_to_call_the_tool() {
+        let body = anthropic_body();
+        let system = body.pointer("/system").and_then(|v| v.as_str()).unwrap();
+        assert!(system.starts_with(SYSTEM_PROMPT), "the shared prompt must stay whole");
+        assert!(system.contains("`emit_parse_spec`"), "{system}");
+        assert!(body.pointer("/messages/0/content").and_then(|v| v.as_str()) == Some("the user prompt"));
+    }
+
+    /// Requests that newer models refuse outright: a thinking budget, a
+    /// disabled thinking block, sampling parameters.
+    #[test]
+    fn the_anthropic_request_sends_nothing_a_current_model_rejects() {
+        let body = anthropic_body();
+        for key in ["thinking", "temperature", "top_p", "top_k"] {
+            assert!(body.get(key).is_none(), "`{key}` is a 400 on a current model");
+        }
+    }
+
+    #[test]
+    fn a_tool_call_is_the_answer_whatever_stands_before_it() {
+        let v = serde_json::json!({
+            "stop_reason": "tool_use",
+            "content": [
+                {"type": "thinking", "thinking": "", "signature": "x"},
+                {"type": "text", "text": "Here is the spec."},
+                {"type": "tool_use", "id": "t1", "name": "emit_parse_spec", "input": {"a": 1}}
+            ]
+        });
+        assert_eq!(anthropic_answer(&v).unwrap(), "{\"a\":1}");
+    }
+
+    /// A model that was not forced may write the spec as text. That is an
+    /// answer like the OpenAI-compatible one, and the loop checks it the same
+    /// way; it used to be the fatal "no tool_use block".
+    #[test]
+    fn a_spec_written_as_text_is_still_an_answer() {
+        let v = serde_json::json!({
+            "stop_reason": "end_turn",
+            "content": [
+                {"type": "thinking", "thinking": "", "signature": "x"},
+                {"type": "text", "text": "```json\n{\"a\":1}\n```"}
+            ]
+        });
+        let text = anthropic_answer(&v).unwrap();
+        assert_eq!(strip_fences(&text), "{\"a\":1}");
+    }
+
+    #[test]
+    fn a_response_with_neither_a_tool_call_nor_text_is_an_error_that_says_so() {
+        let v = serde_json::json!({
+            "stop_reason": "end_turn",
+            "content": [{"type": "thinking", "thinking": "", "signature": "x"}]
+        });
+        let msg = format!("{:#}", anthropic_answer(&v).unwrap_err());
+        assert!(msg.contains("emit_parse_spec") && msg.contains("end_turn"), "{msg}");
+        // Not a transport problem: sending the same prompt again is no fix.
+        assert!(!is_retryable(&anyhow!("{msg}")));
+    }
+
+    #[test]
+    fn a_cut_off_or_declined_response_is_named_before_its_content_is_read() {
+        let cut = serde_json::json!({
+            "stop_reason": "max_tokens",
+            "content": [{"type": "text", "text": "{\"a\":"}]
+        });
+        assert!(format!("{:#}", anthropic_answer(&cut).unwrap_err()).contains("output limit"));
+        let declined = serde_json::json!({
+            "stop_reason": "refusal",
+            "stop_details": {"category": "cyber"},
+            "content": []
+        });
+        assert!(format!("{:#}", anthropic_answer(&declined).unwrap_err()).contains("category: cyber"));
     }
 }
