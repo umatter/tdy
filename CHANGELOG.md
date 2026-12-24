@@ -37,6 +37,14 @@ as a target plus SQL and compared with the published CSV.
 
 ### Fixed
 
+- **The `anthropic` backend works with the current models.** Its request
+  forced the model to call one tool, which Claude Opus 5.5, Sonnet 5.5 and the
+  Fable models refuse with a 400, so `tdy sniff --backend anthropic --model
+  claude-opus-5-5` failed before the model read anything. The request now
+  leaves the choice to the model and the prompt tells it to call the tool; a
+  spec the model writes as text is checked like any other where a missing
+  tool call used to end the run. The inference prompt is `infer-v10`. The
+  default model is unchanged (`claude-opus-5`).
 - **A query gives the same rows and the same sums on every run.** Queries ran
   in one partition per core. Above a scan that is a repartition whose
   branches are merged as they finish, so a `WHERE` over a `dataset()` of

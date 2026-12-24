@@ -2479,8 +2479,8 @@ title block, two-row merged header, merged Region cells, a subtotal row, a
 Total footer, apostrophe-grouped numbers and German month names — the spec it writes must
 produce the same sixteen amounts totalling 21'244.25. The *shape* is left to
 the model (long or wide are both faithful readings); the arithmetic is not.
-`google/gemini-2.5-flash` and `anthropic/claude-sonnet-4.5` pass;
-`openai/gpt-4o-mini` does not.
+`google/gemini-2.5-flash`, `anthropic/claude-sonnet-4.5` and
+`anthropic/claude-opus-5.5` pass; `openai/gpt-4o-mini` does not.
 
 Rust ≥ 1.89 (DataFusion 46). The floor comes from the dependency tree —
 calamine, the spreadsheet reader — not from this crate, and CI checks it against the

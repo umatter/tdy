@@ -20,14 +20,24 @@
 //!   TDY_BASE_URL=http://localhost:11434 cargo test --test live_backend
 //! ```
 //!
+//! The Anthropic backend has a wire format of its own (a tool call, not
+//! `response_format`), which a run through OpenRouter does not exercise:
+//!
+//! ```text
+//! export ANTHROPIC_API_KEY=...
+//! TDY_LIVE_BACKEND=anthropic TDY_LIVE_MODEL=claude-opus-5-5 \
+//!   cargo test --test live_backend -- --nocapture
+//! ```
+//!
 //! These are capability tests as much as integration tests, and the bar is a
 //! real one: the spec the model writes must produce the *same answer* as the
 //! hand-written reference spec in `tests/e2e.rs`. A model that cannot read a
 //! two-row merged header with German month columns cannot be trusted with
 //! your spreadsheets either.
 //!
-//! Observed on `testdata/umsatz.xlsx`: `google/gemini-2.5-flash` and
-//! `anthropic/claude-sonnet-4.5` pass; `openai/gpt-4o-mini` does not. Model
+//! Observed on `testdata/umsatz.xlsx`: `google/gemini-2.5-flash`,
+//! `anthropic/claude-sonnet-4.5` and `anthropic/claude-opus-5.5` (one run,
+//! 2026-12-23) pass, all through OpenRouter; `openai/gpt-4o-mini` does not. Model
 //! output is not deterministic even at temperature 0, so a marginal model
 //! will pass intermittently — that is information, not flakiness.
 
