@@ -2,11 +2,32 @@
 
 Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
 
-## Unreleased
+## 0.6.0 — 2026-12-25
 
 Found by reproducing published cleaned tables from their raw files
 (`results/paired/`): 32 tables from twelve tidytuesday weeks, each declared
 as a target plus SQL and compared with the published CSV.
+
+### What you will notice upgrading from 0.5.0
+
+- **Some members that fit will wait for `--accept`.** A text file that is not
+  valid UTF-8 and is read under a guessed multi-byte encoding (Shift_JIS,
+  GBK, Big5, …) is now a review reason, and tdy's own plans that left
+  `encoding` unset on such a file are planned again at the next `tdy fit`. A
+  guessed single-byte encoding gets a note. `WITH (encoding = '…')` in the
+  target says it once for the pile.
+- **A query returns the same rows and the same float sums on every run.**
+  Queries run in one partition. No cost was measured on filters and
+  aggregates; a join producing 120M rows took 19% longer.
+- **A list item that begins with `"` is a quoted item.** One written that way
+  before this release was matched with its quotes, and the target's
+  fingerprint changes with it.
+- **Sidecars that use the new steps are not read by 0.5.0 or earlier**: an
+  `unpivot` with `levels`, and `section_labels`.
+- **The `tdy fit` report prints more notes** (rows skipped above a header, a
+  dropped trailing summary row, which way a unit is off).
+- **The `anthropic` backend's request changed** and the inference prompt is
+  `infer-v10`. It has not been run against the Anthropic API.
 
 ### Fixed — silent wrong values
 
@@ -34,6 +55,13 @@ as a target plus SQL and compared with the published CSV.
   "a run of 339 line(s) … was not read", and accepting dropped every record
   below it. The split now keeps quote state (under the delimiter the start
   of the file uses most) and such a line is part of its cell.
+- **A retracted `na_values` token on a `TEXT` column is read as a value
+  again.** With `na_values = 'NA'` removed from a `TEXT` column, `tdy fit`
+  said `fits (existing spec)` and queries kept returning NULL where the file
+  says `NA`. The check that plans a member again after a retraction took
+  `NA` for part of the built-in vocabulary, which a text column does not
+  read; there, every nulled token now has to be declared, or the member is
+  planned again.
 
 ### Fixed
 
@@ -66,6 +94,16 @@ as a target plus SQL and compared with the published CSV.
   "3 of the 4 row(s) above the header on row 5 … are not read" where it
   should have named the value. A header with nothing under it is now taken
   only when no other row could be the header.
+- **A target's `timezone` may be spelled `'UTC'`, `'Z'` or `'-0500'`.** It
+  was stored as written while every spec produces `+00:00`, so such a target
+  conformed to nothing (`the target declares TIMESTAMP (offset UTC), the spec
+  produces TIMESTAMP (offset +00:00)`).
+- **A header cut off by a blank row is found over a first record with an
+  empty cell.** The header was matched to the table below it by the width of
+  that table's first row, so one missing value in the first record left the
+  block headerless (`col_1 … col_8`) and the workbook refused, while a
+  neighbour laid out identically fit. The header is now also adopted when it
+  is as wide as the block's widest row.
 
 ### Added
 
@@ -236,29 +274,6 @@ as a target plus SQL and compared with the published CSV.
   part of the lock's fingerprint when set. In a sidecar it is
   `keep_whitespace = true` in the column's `parse`, on `utf8` columns only
   and not beside `strip`.
-
-### Fixed — silent wrong values
-
-- **A retracted `na_values` token on a `TEXT` column is read as a value
-  again.** With `na_values = 'NA'` removed from a `TEXT` column, `tdy fit`
-  said `fits (existing spec)` and queries kept returning NULL where the file
-  says `NA`. The check that plans a member again after a retraction took
-  `NA` for part of the built-in vocabulary, which a text column does not
-  read; there, every nulled token now has to be declared, or the member is
-  planned again.
-
-### Fixed
-
-- **A target's `timezone` may be spelled `'UTC'`, `'Z'` or `'-0500'`.** It
-  was stored as written while every spec produces `+00:00`, so such a target
-  conformed to nothing (`the target declares TIMESTAMP (offset UTC), the spec
-  produces TIMESTAMP (offset +00:00)`).
-- **A header cut off by a blank row is found over a first record with an
-  empty cell.** The header was matched to the table below it by the width of
-  that table's first row, so one missing value in the first record left the
-  block headerless (`col_1 … col_8`) and the workbook refused, while a
-  neighbour laid out identically fit. The header is now also adopted when it
-  is as wide as the block's widest row.
 
 ### Changed
 
