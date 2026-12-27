@@ -1115,7 +1115,11 @@ impl Target {
         // column's values and the cells under them another's. Under a header
         // in several rows, each row may be a key of its own (`row = 'k'`).
         let wide = |w: Wide| columns.iter().filter(|c| c.from == Some(w)).count();
-        let by_row = columns.iter().any(|c| c.header_row.is_some());
+        // (A `row` on a column that is not `from = 'header'` is refused above
+        // and says nothing here: counted, it ran the checks below over no
+        // column at all, and they reported an empty list.)
+        let by_row =
+            columns.iter().any(|c| c.from == Some(Wide::Header) && c.header_row.is_some());
         match (wide(Wide::Header), wide(Wide::Cells)) {
             (0, 0) | (1, 1) => {}
             (h, 1) if h > 1 && by_row => {}
