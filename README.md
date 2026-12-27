@@ -581,8 +581,9 @@ format**, because that is a property of a file: twelve monthly exports with
 twelve different formats all land on one `DATE` column, which is the whole
 point. Where the files leave something open that only you know — which header
 cells mean this column, what the source writes for "no value", a date layout
-tdy does not try — an option says it: `OPTIONS(…)` on the column, or `WITH (…)`
-on the target ([Target options](#target-options)).
+tdy does not try — an option says it: `OPTIONS(…)` on the column
+([Column options](#column-options)), or `WITH (…)` on the target
+([Target options](#target-options)).
 
 Anything a target declares that tdy would not actually enforce is refused
 rather than quietly widened, and the error names the spelling that works:
@@ -827,6 +828,53 @@ tdy keeps its work does not.
 | `verify` | `'full'`, `'head'` | `'full'` | how much of a member is read to prove its values | yes |
 | `provenance` | `'true'`, `'false'` | `'false'` | add `_member` and `_row` to what `dataset()` returns | yes |
 | `plans` | `'sidecars'`, `'lock'` | `'sidecars'` | where each member's plan is kept — see below | **no** |
+
+### Column options
+
+Everything a column's `OPTIONS(…)` may say, each value a quoted string:
+
+```sql
+CREATE TABLE sales (
+  month  DATE          NOT NULL OPTIONS(matches = 'Datum, Monat'),
+  region TEXT                   OPTIONS(if_missing = 'null'),
+  amount DECIMAL(14,2) NOT NULL OPTIONS(matches = 'Betrag', round = 'half_away')
+)
+WITH (files = '2025-*.csv', date_order = 'dmy');
+```
+
+An option outside this table is refused, and the refusal lists the ones there
+are. Every one of them is part of the lock's fingerprint (`target_hash`), so
+declaring, changing or removing one voids the proofs.
+
+| Option | Values | On | What it says | Refused |
+|---|---|---|---|---|
+| `matches` | comma-separated header cells (keys, in a JSON member) | any column | the cells this column may be read from, besides its own name; compared as `match` says | beside `from = 'file_name'`, `'file_stem'` or `'sheet'` |
+| `if_missing` | `'null'` | a nullable column | a member that lacks the column is read with NULL there, with a note and no review | on `NOT NULL`; beside a `from` other than `'section_labels'` |
+| `pointer` | a JSON Pointer (`'/nh/sellPrice/value'`) | a column of a JSON member | where inside the bound key's value this column's value lives | without a leading `/`; beside any `from` |
+| `round` | `'half_away'` | `DECIMAL` | a value with more fractional digits than the scale is rounded, half away from zero; without it such a value is refused | on another type |
+| `format` | a strftime layout (`'%b %d, %Y'`); repeat the option for several | `DATE`, `TIMESTAMP` | the layouts the values are written in; declared, they are the only ones tried — see below | beside `epoch`; `%s` and `%Z`; `%z` off a `TIMESTAMP WITH TIME ZONE`; `%y` without `year_pivot` |
+| `year_pivot` | `'0'` to `'100'` | `DATE`, `TIMESTAMP` | the two-digit year from which 19xx begins: `'30'` reads 29 as 2029 and 30 as 1930 | beside `epoch`; beside `format`s of which none reads `%y` |
+| `epoch` | `'seconds'`, `'milliseconds'`, `'microseconds'`, `'excel_days'` | `DATE`, `TIMESTAMP` | the values are a count (since 1970, or a spreadsheet's days since 1899-12-30); the only reading tried | beside `year_pivot` or `format`; beside a `from` other than `'section_labels'` |
+| `na_values` | comma-separated cells (`'....., x'`) | a nullable column | cells that mean "no value" and are read as NULL, beyond the ones every typed column reads so (empty, `NA`, `n/a`, …); on `TEXT` they are the only ones | on `NOT NULL`; on the `from = 'header'` column; beside `from = 'file_name'`, `'file_stem'` or `'sheet'` |
+| `whitespace` | `'keep'` | `TEXT` | the cells are read exactly as written: nothing trimmed, and a cell of only whitespace a value | on another type; on the `from = 'header'` column; beside `from = 'file_name'`, `'file_stem'` or `'sheet'` |
+| `from` | `'header'`, `'cells'` | one column each | a member with one column per year is read long: its header cells are the `'header'` column's values, the cells under them the `'cells'` column's | one without the other |
+| `keys` | comma-separated header cells (`'Q1, Q2, Q3, Q4'`) | a `from = 'header'` column | which header cells are that column's values, matched as written; required when it is `TEXT` (with `row`, on one such column unless one is typed) | on any other column |
+| `row` | `'1'`, `'2'`, … | a `from = 'header'` column, under `WITH (header_rows = 'N')` | which row of the header holds this column's values, counted from the top — see below | without `header_rows`, or past it; on two columns for one row; on one `from = 'header'` column and not the others |
+| `from` | `'file_name'`, `'file_stem'`, `'sheet'` | a column the files do not hold | the value is the member's file name, that name without its extension, or its sheet's name; with `pattern`, part of it — see below | beside `matches`, `pointer`, `if_missing`, `epoch`, `na_values` or `whitespace`; on every column of the target |
+| `from` | `'section_labels'` | one column | the value is the row that heads each section of the table, a row holding one cell; with `pattern`, only a matching row is one — see below | on a second column; beside `pointer` |
+| `pattern` | a regular expression with one capture group at most | beside `from = 'file_name'`, `'file_stem'`, `'sheet'` or `'section_labels'` | the part of the name or label that is the value: the capture group, or the whole match | without such a `from`; with two groups or more |
+
+`matches`, `keys` and `na_values` are lists, and one said twice is one longer
+list ([a comma inside an item](#a-comma-inside-a-list-item) is quoted).
+`year_pivot`, `epoch`, `pointer`, `row`, `whitespace`, `pattern` and `from` are
+refused when set twice, as is the same `format`.
+
+Four of them have a section below: [`format`](#what-a-file-is-and-how-its-dates-are-written-format),
+[`from = 'file_name'`](#a-column-the-files-do-not-hold-from--file_name),
+[`from = 'section_labels'`](#a-table-printed-in-sections-from--section_labels)
+and [`row`](#a-header-in-several-rows-header_rows). The others are explained,
+each with a file that needs it, under
+[When a file needs a human](#when-a-file-needs-a-human).
 
 ### A comma inside a list item
 
