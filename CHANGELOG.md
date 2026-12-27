@@ -2,6 +2,17 @@
 
 Notable changes to `tdy` and `tdy-tui`. The two crates are versioned together.
 
+## Unreleased
+
+### Fixed
+
+- **`row` on a column that is not `from = 'header'` is refused once.** The
+  refusal was followed by a second line, "every from = 'header' column () is
+  TEXT with no keys", about a list of columns that was empty: the checks over
+  the header columns ran whenever any column carried a `row`. They now run
+  only when a `from = 'header'` column does. Targets that parsed before parse
+  as they did.
+
 ## 0.6.0 — 2026-12-25
 
 Found by reproducing published cleaned tables from their raw files

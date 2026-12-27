@@ -494,6 +494,35 @@ fn the_target_refuses_rows_that_cannot_mean_what_they_say() {
     Target::parse(&t("a BIGINT OPTIONS(from = 'header', row = '1')", two)).unwrap();
 }
 
+/// `row` on a column that is not `from = 'header'` is one mistake and is
+/// reported as one. The checks over the header columns used to run whenever
+/// any column carried a `row`, so with no header column at all the refusal was
+/// followed by "every from = 'header' column () is TEXT with no keys": a
+/// sentence about a list that was empty.
+#[test]
+fn a_row_on_a_column_that_is_not_a_header_column_is_one_refusal() {
+    let not_one = "column `region`: row says which row of the header a from = 'header' \
+                   column reads, and this column is not one";
+
+    let e = refused(
+        "CREATE TABLE t (region TEXT OPTIONS(row = '1'), amount BIGINT) \
+         WITH (files = '*.csv', header_rows = '2')",
+    );
+    assert_eq!(e.lines().collect::<Vec<_>>(), [not_one], "{e}");
+
+    // It does not stand in for the rows the header columns have to declare:
+    // two keys with no row of their own are still one key too many.
+    let e = refused(
+        "CREATE TABLE t (region TEXT OPTIONS(row = '1'), \
+         year BIGINT OPTIONS(from = 'header'), q BIGINT OPTIONS(from = 'header'), \
+         amount BIGINT OPTIONS(from = 'cells')) WITH (files = '*.csv', header_rows = '2')",
+    );
+    assert!(e.contains(not_one), "{e}");
+    assert!(e.contains("from = 'header' is declared on 2 column(s)"), "{e}");
+    assert!(!e.contains("declares its row, so this one must too"), "{e}");
+    assert!(!e.contains("is TEXT with no keys"), "{e}");
+}
+
 /// A typed row says which columns are keys; a TEXT row beside it takes what
 /// its cells hold over those columns, and an empty cell is a NULL where the
 /// column allows one.
