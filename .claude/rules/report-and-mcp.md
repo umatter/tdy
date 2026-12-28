@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/{report,mcp,commands}.rs"
-  - "tests/mcp.rs"
+  - "tests/{mcp,json}.rs"
 ---
 
 # The pile as data, `--json` and MCP
